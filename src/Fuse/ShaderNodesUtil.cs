@@ -686,6 +686,47 @@ public static class ShaderNodesUtil
         return new NodeContextOverride(nodeContext);
     }
 
+    private static readonly List<(VLComputeEffectShader Effect, long ReplacedAt)> ReplacedEffects = new();
+    private const long ReleaseDelayMs = 2000;
+
+    /// <summary>
+    /// Disposes compute effects that a rebuild of the compute graph replaced. Without it a replaced effect is never
+    /// disposed and every Fuse input keeps its parameter collection tracked: each rebuild makes every later value set and
+    /// rebuild slower (issue #189). Call it where a ComputeShaderGraph instance takes over its new effect, with the
+    /// effect it held before (FrameDelay in the same Cache: per-instance state; instances in a loop share a node path,
+    /// so no path or context key). The same effect passing again (Enabled, dispatcher or thread group changes re-run the
+    /// Cache) is left alone. A replaced effect is disposed only after ReleaseDelayMs and at a later call (of any
+    /// instance), never in the frame of the swap: a stage may still dispatch the old one, and a disposed effect
+    /// compiles again with default parameters (numthreads 1,1,1). An effect that comes back as current is kept.
+    /// </summary>
+    // ReSharper disable once UnusedMember.Global
+    // accessed from vl (ComputeShaderGraph)
+    public static VLComputeEffectShader ReleaseReplaced(VLComputeEffectShader previous, VLComputeEffectShader current)
+    {
+        var now = Environment.TickCount64;
+        List<VLComputeEffectShader> release = null;
+        lock (ReplacedEffects)
+        {
+            if (current != null) ReplacedEffects.RemoveAll(r => ReferenceEquals(r.Effect, current));
+            if (previous != null && !ReferenceEquals(previous, current) && !ReplacedEffects.Exists(r => ReferenceEquals(r.Effect, previous)))
+                ReplacedEffects.Add((previous, now));
+            for (int i = ReplacedEffects.Count - 1; i >= 0; i--)
+            {
+                if (now - ReplacedEffects[i].ReplacedAt < ReleaseDelayMs) continue;
+                (release ??= new List<VLComputeEffectShader>()).Add(ReplacedEffects[i].Effect);
+                ReplacedEffects.RemoveAt(i);
+            }
+        }
+        if (release != null)
+            foreach (var old in release)
+            {
+                try { old.Dispose(); }
+                catch (Exception e) { Logging.FuseLogger.Warning($"ReleaseReplaced: disposing a replaced compute effect failed: {e.Message}"); }
+                if (TraceShaderSource) TraceValueInput($"release-replaced effect={old.GetHashCode():X8}");
+            }
+        return current;
+    }
+
     public static uint GetHashCode(NodeContext nodeContext)
     {
         var s = nodeContext.Path.ToString();

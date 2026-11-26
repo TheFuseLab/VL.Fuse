@@ -1514,6 +1514,18 @@
         <member name="M:Fuse.ShaderNodesUtil.GetStableHashCode(System.String)">
             To be checked if hashes are persistent and individual
         </member>
+        <member name="M:Fuse.ShaderNodesUtil.ReleaseReplaced(VL.Stride.Rendering.ComputeEffect.VLComputeEffectShader,VL.Stride.Rendering.ComputeEffect.VLComputeEffectShader)">
+            <summary>
+            Disposes compute effects that a rebuild of the compute graph replaced. Without it a replaced effect is never
+            disposed and every Fuse input keeps its parameter collection tracked: each rebuild makes every later value set and
+            rebuild slower (issue #189). Call it where a ComputeShaderGraph instance takes over its new effect, with the
+            effect it held before (FrameDelay in the same Cache: per-instance state; instances in a loop share a node path,
+            so no path or context key). The same effect passing again (Enabled, dispatcher or thread group changes re-run the
+            Cache) is left alone. A replaced effect is disposed only after ReleaseDelayMs and at a later call (of any
+            instance), never in the frame of the swap: a stage may still dispatch the old one, and a disposed effect
+            compiles again with default parameters (numthreads 1,1,1). An effect that comes back as current is kept.
+            </summary>
+        </member>
         <member name="T:Fuse.TypeHelpers">
             <summary>
             Utility methods for type conversions between C# types and GPU/shader types.
