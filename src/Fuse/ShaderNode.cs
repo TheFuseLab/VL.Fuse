@@ -356,8 +356,8 @@ public enum HandleNullInputMode
     Remove,
 
     /// <summary>
-    /// Mark the node as having null input, causing it to generate default source code.
-    /// This is the default behavior.
+    /// Mark the node as having null input, causing it to generate default source code: its result
+    /// declared with its default value. This is the default behavior.
     /// </summary>
     SetOff
 }
@@ -433,7 +433,9 @@ public class ViewerID
 /// </example>
 public abstract class AbstractShaderNode : IComputeNode
 {
-    private const string DefaultShaderCode = "${resultType} ${resultName};";
+    private const string DefaultShaderCode = "${resultType} ${resultName} = ${default};";
+
+    private const string DeclarationShaderCode = "${resultType} ${resultName};";
 
     /// <summary>Property key for required shader mixins.</summary>
     protected const string Mixins = "Mixins";
@@ -683,6 +685,10 @@ public abstract class AbstractShaderNode : IComputeNode
                     break;
             }
         });
+
+        // The default source declares the result with the default, so the default's own code,
+        // declarations and mixins must be part of the graph like those of an input.
+        if (_hasNullInput && AbstractDefault != null) Ins.Add(AbstractDefault);
     }
 
     public void AddInput(AbstractShaderNode theInput)
@@ -701,11 +707,13 @@ public abstract class AbstractShaderNode : IComputeNode
         if (resultType == "struct")
             return "";
 
-        return ShaderNodesUtil.Evaluate(DefaultShaderCode, new Dictionary<string, string>
+        // A variable declared without a value is uninitialized: FXC refuses to read it (X4000).
+        var shaderCode = AbstractDefault == null ? DeclarationShaderCode : DefaultShaderCode;
+        return ShaderNodesUtil.Evaluate(shaderCode, new Dictionary<string, string>
         {
             { "resultName", ID },
             { "resultType", resultType },
-            { "default", "" }
+            { "default", AbstractDefault?.ID }
         });
     }
 
