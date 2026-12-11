@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using Fuse.compute;
 using Stride.Core.Mathematics;
@@ -298,6 +298,11 @@ public class TextureInput : ChangeableObjectInput<Texture>, ITextureInput, IText
     public Int3 TextureSize()
     {
         return Value == null ? new Int3(1, 1, 1) : new Int3(Value.Width, Value.Height, Value.Depth);
+    }
+
+    public int TextureCoordinateCount()
+    {
+        return TypeHelpers.TextureCoordinateCount(Value);
     }
 
     public ITextureInput GetTextureInput()

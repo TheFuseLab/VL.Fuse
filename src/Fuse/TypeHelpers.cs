@@ -201,6 +201,25 @@ public static class TypeHelpers
         return textureType + "<" + textureDataType + ">";
     }
 
+    /// <summary>
+    /// The number of coordinates that index a texture of the type <see cref="TextureTypeName"/> declares: 1 for a
+    /// Texture1D, 2 for a Texture2D, 3 for a Texture2DArray, Texture3D or TextureCube. Without a texture it is 2, as the
+    /// texture is declared as a Texture2D then.
+    /// </summary>
+    public static int TextureCoordinateCount(Texture theTexture)
+    {
+        if (theTexture == null) return 2;
+
+        return theTexture.Dimension switch
+        {
+            TextureDimension.Texture1D => 1,
+            TextureDimension.Texture2D => theTexture.ArraySize == 1 ? 2 : 3,
+            TextureDimension.Texture3D => 3,
+            TextureDimension.TextureCube => 3,
+            _ => 2
+        };
+    }
+
     public static string BufferTypeName(Buffer theBuffer, string theType, BufferType theBufferType)
     {
         switch (theBufferType)

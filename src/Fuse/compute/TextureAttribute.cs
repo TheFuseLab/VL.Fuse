@@ -1,4 +1,4 @@
-﻿using Fuse.ComputeSystem;
+using Fuse.ComputeSystem;
 using Stride.Core.Mathematics;
 using VL.Core;
 
@@ -23,6 +23,7 @@ public abstract class ITextureAttributeNode<T> : Attribute<T>, ITextureInput, IT
 
     public abstract string TextureID();
     public abstract Int3 TextureSize();
+    public abstract int TextureCoordinateCount();
 
     public ITextureInput GetTextureInput()
     {
@@ -93,5 +94,10 @@ public class TextureAttribute<T> : ITextureAttributeNode<T>, ITextureAttribute w
     public override Int3 TextureSize()
     {
         return Resolution;
+    }
+
+    public override int TextureCoordinateCount()
+    {
+        return TypeHelpers.TextureCoordinateCount(TextureInput?.Value);
     }
 }
