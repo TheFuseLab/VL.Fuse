@@ -51,7 +51,7 @@
               <Choice Kind="NodeFlag" Name="Node" Fixed="true" />
               <Choice Kind="ProcessNode" Name="SphereMesh" />
             </p:NodeReference>
-            <Pin Id="GJLQpMWEeLoL0ALPIICI4z" Name="Radius" Kind="InputPin" />
+            <Pin Id="GJLQpMWEeLoL0ALPIICI4z" Name="Radius" Kind="InputPin" DefaultValue="1.5" />
             <Pin Id="RxkOZLTk33lMzGA3nOGaTW" Name="Tessellation" Kind="InputPin" />
             <Pin Id="BkjMjbDqiKONT2x040SfnP" Name="Scale" Kind="InputPin" />
             <Pin Id="LoplHF9OfHfPNmBqir6Akh" Name="Uv Scale" Kind="InputPin" IsHidden="true" />
@@ -82,7 +82,7 @@
               <Choice Kind="ProcessAppFlag" Name="HelpWindow (3D View)" />
             </p:NodeReference>
             <Pin Id="OCeI6qcDzXCLMU1hthBm3e" Name="Node Context" Kind="InputPin" IsHidden="true" />
-            <Pin Id="SjE899EzryxLLVXmefhpGw" Name="Bounds" Kind="InputPin" DefaultValue="1159, 249, 421, 431" />
+            <Pin Id="SjE899EzryxLLVXmefhpGw" Name="Bounds" Kind="InputPin" DefaultValue="40, 50, 860, 760" />
             <Pin Id="EcJwo77ujLtNLql5ggDDzm" Name="Scene" Kind="InputPin" />
             <Pin Id="HxfryXApCSJPp9Jg69JgD8" Name="Camera" Kind="InputPin" />
             <Pin Id="CC7I9pUk3hsPqaRDmdaDIC" Name="PostFX Enabled" Kind="InputPin" DefaultValue="False" />
@@ -173,7 +173,7 @@
             <Pin Id="NLKyucVmeG1NtWdBRCN7hT" Name="RGB" Kind="OutputPin" />
           </Node>
           <Pad Id="Ni9EFmcJQAJLYTkjAT8ijb" Comment="" Bounds="117,1098,72,75" ShowValueBox="true" isIOBox="true" />
-          <Pad Id="JauI8EcGd0rQTQu5iJyTfy" Bounds="46,135,662,42" ShowValueBox="true" isIOBox="true" Value="You can think of semantics as built-in variables of the graphics pipeline that give us access to specific data in our shader. Let's have a look at some simple ones to understand their purpose and how we can use them :">
+          <Pad Id="JauI8EcGd0rQTQu5iJyTfy" Bounds="46,135,662,42" ShowValueBox="true" isIOBox="true" Value="Semantics let a shader read values from the graphics pipeline. Try the examples below on the same sphere.">
             <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
               <Choice Kind="TypeFlag" Name="String" />
             </p:TypeAnnotation>
@@ -203,7 +203,7 @@
             <Pin Id="RU3lgYnVMgSL1Wzc6xae2T" Name="Index" Kind="InputPin" IsHidden="true" />
             <Pin Id="NHuMeNptp8NMrv3IEddeej" Name="Output" Kind="OutputPin" />
           </Node>
-          <Pad Id="Tu6UyL0wmPpLd2sZD00nVW" Bounds="65,486,153,132" ShowValueBox="true" isIOBox="true" Value="TexCoord (TextureCoordinates) gives the position of a pixel in 2D space. We're using it this value here to sample every pixel of our texture.">
+          <Pad Id="Tu6UyL0wmPpLd2sZD00nVW" Bounds="65,486,153,132" ShowValueBox="true" isIOBox="true" Value="TexCoord reads the UV coordinates of the mesh. Sample uses them to choose a color from the texture.">
             <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
               <Choice Kind="TypeFlag" Name="String" />
             </p:TypeAnnotation>
@@ -252,7 +252,7 @@
               <Choice Kind="ProcessAppFlag" Name="FileTexture" />
             </p:NodeReference>
             <Pin Id="Soqn3LJ4tQLN3iNljChyYE" Name="Node Context" Kind="InputPin" IsHidden="true" />
-            <Pin Id="Q1BwZMZOGV7L86l2HmbE9K" Name="Path" Kind="InputPin" DefaultValue="..\..\..\..\..\..\..\Pictures\camel.jpg" />
+            <Pin Id="Q1BwZMZOGV7L86l2HmbE9K" Name="Path" Kind="InputPin" DefaultValue="..\..\..\resources\textures\Shadertoy\01.jpg" />
             <Pin Id="L2OfrBG2eUvL105d7MAeID" Name="Generate Mipmaps" Kind="InputPin" />
             <Pin Id="P5oU5lvqN9MMgfoJBCz5kQ" Name="Is sRGB" Kind="InputPin" IsHidden="true" />
             <Pin Id="PyFoFHQ8CHRPWi0yB3lB53" Name="Premultiply Alpha" Kind="InputPin" />
@@ -279,7 +279,7 @@
           <Overlay Id="VkzG3Kkq39uQGP6ou1Kymo" Name="TexCoord" Bounds="57,198,177,989">
             <p:ColorIndex p:Type="Int32">10</p:ColorIndex>
           </Overlay>
-          <Pad Id="UCeU9pYrbbIQOMLOei45Wc" Bounds="295,261,477,95" ShowValueBox="true" isIOBox="true" Value="Position can look a bit confusing. It's actually giving you the position of the vertices of your geometry. It might seem counter intuitive that you have a node upsteam that outputs informtion about something that's connected downstream, but this is how it works in shaders : the semantics allow us to access data a various stages of the graphics pipeline.">
+          <Pad Id="UCeU9pYrbbIQOMLOei45Wc" Bounds="295,261,477,95" ShowValueBox="true" isIOBox="true" Value="Position reads each vertex in object space. The mesh supplies this value even though MeshRenderer sits below DrawShaderGraph. PositionWS reads the same vertex in world space.">
             <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
               <Choice Kind="TypeFlag" Name="String" />
             </p:TypeAnnotation>
@@ -288,7 +288,7 @@
               <p:stringtype p:Assembly="VL.Core" p:Type="VL.Core.StringType">Comment</p:stringtype>
             </p:ValueBoxSettings>
           </Pad>
-          <Pad Id="PmNDNgRUTDNM3yNng3FfbA" Bounds="303,671,446,78" ShowValueBox="true" isIOBox="true" Value="The initial setup here is not very interesting : we're just passing the Position semantic to the Position input of our shader. Even you disconnect the Position semantic, nothing changes : Fuse is doing that for you under the hood anyway. Now, try a bunch of things things :&#xD;&#xA;">
+          <Pad Id="PmNDNgRUTDNM3yNng3FfbA" Bounds="303,671,446,78" ShowValueBox="true" isIOBox="true" Value="The sphere starts with its original vertex positions and a texture for color. Disconnect Position to see the default behavior. Fuse passes the vertex positions through automatically.">
             <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
               <Choice Kind="TypeFlag" Name="String" />
             </p:TypeAnnotation>
@@ -322,7 +322,7 @@
               <p:stringtype p:Assembly="VL.Core" p:Type="VL.Core.StringType">Comment</p:stringtype>
             </p:ValueBoxSettings>
           </Pad>
-          <Pad Id="SJS2MWQrpDCMorjc63LcFc" Bounds="303,767,495,79" ShowValueBox="true" isIOBox="true" Value="Insert the + node between the Position node and the Position input. Tweak the second input of the +, the Sphere will be moving in 3d space! This is because you're reading the vertices position from the Semantic and adding to them. Which indeed translates them.">
+          <Pad Id="SJS2MWQrpDCMorjc63LcFc" Bounds="303,767,495,79" ShowValueBox="true" isIOBox="true" Value="Connect the output of + to Position on DrawShaderGraph. Vary X, Y and Z on the second input to move the sphere. Keep W at zero.">
             <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
               <Choice Kind="TypeFlag" Name="String" />
             </p:TypeAnnotation>
@@ -331,7 +331,7 @@
               <p:stringtype p:Assembly="VL.Core" p:Type="VL.Core.StringType">Comment</p:stringtype>
             </p:ValueBoxSettings>
           </Pad>
-          <Pad Id="RxLnci9tCfRQEiDoRUXxl2" Bounds="303,868,503,211" ShowValueBox="true" isIOBox="true" Value="Keep the + as it is and connect the output of the Position semantic to the Color input : each vertex will be colored based on its position in object space. Indeed, you're reading the vertex position and assigning it to the color of the sphere!&#xD;&#xA;&#xD;&#xA;Now, connect the output of the + to the Color input and move the Sphere with the second operand of the + node : this time, when moving the sphere, its colors are changing as it moves. This is because you're offsetting the vertices position and assigning it as the color.&#xD;&#xA;&#xD;&#xA;And if you connect the PositionWS (Position World Space) and use it as a Color, you get the same result. Which makes sense, no?">
+          <Pad Id="RxLnci9tCfRQEiDoRUXxl2" Bounds="303,868,503,211" ShowValueBox="true" isIOBox="true" Value="Replace Sample at the Color input with Position. Move the sphere again. The colors travel with it because they come from the original mesh.&#xD;&#xA;&#xD;&#xA;Now use the output of + for Color as well as Position. The offset changes the colors as you move the sphere. Try PositionWS next and compare the results.">
             <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
               <Choice Kind="TypeFlag" Name="String" />
             </p:TypeAnnotation>
@@ -358,7 +358,7 @@
             <Pin Id="RaB99jjA1o2MEbt3b1L7zQ" Name="Index" Kind="InputPin" IsHidden="true" />
             <Pin Id="RqeDU6QCc8iORq53l5ZgSd" Name="Output" Kind="OutputPin" />
           </Node>
-          <Overlay Id="GSJx9UWudTFQBLww41zV2Z" Name="Position, PositionWS, Color and CameraPosition" Bounds="261,200,559,987">
+          <Overlay Id="GSJx9UWudTFQBLww41zV2Z" Name="Position, PositionWS, Color and Eye" Bounds="261,200,559,987">
             <p:ColorIndex p:Type="Int32">10</p:ColorIndex>
           </Overlay>
           <Node Bounds="577,414,47,19" Id="IeG7YWPf7KxNXy0pxvi4QA">
@@ -371,7 +371,7 @@
             <Pin Id="TP2bi5VUBTYNbMgBrYBJF0" Name="w" Kind="InputPin" />
             <Pin Id="LLvNY3k4nvjNzjaoXV9uiB" Name="Output" Kind="OutputPin" />
           </Node>
-          <Pad Id="MuCndobpPYWOxlbx99TkoS" Bounds="302,1096,469,86" ShowValueBox="true" isIOBox="true" Value="There's a third Semantic we can see : CameraPosition. As the name suggests, it gives us the position of the camera, as seen by the graphics pipeline. Try connecting it to the Color input of DrawShaderGraph (we've placed a swizzle node for convenience) and orbit in the Scene : the color of the sphere changes!">
+          <Pad Id="MuCndobpPYWOxlbx99TkoS" Bounds="302,1096,469,86" ShowValueBox="true" isIOBox="true" Value="Eye reads the camera position. Connect the output of xyz+w to Color and orbit the camera to see the color change.">
             <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
               <Choice Kind="TypeFlag" Name="String" />
             </p:TypeAnnotation>
@@ -389,7 +389,7 @@
               <p:stringtype p:Assembly="VL.Core" p:Type="VL.Core.StringType">Comment</p:stringtype>
             </p:ValueBoxSettings>
           </Pad>
-          <Pad Id="TfHt5ZWns1APmfWP2gosUw" Bounds="63,641,157,194" ShowValueBox="true" isIOBox="true" Value="Values of the TexCoord node are ranging from 0 to 1 on x, and same thing on y. To visualize it, have a look at this stupid snippet : if the value of the TexCoord is superior to 0.5 on X, we output white. Otherwise, we output Black.">
+          <Pad Id="TfHt5ZWns1APmfWP2gosUw" Bounds="63,641,157,194" ShowValueBox="true" isIOBox="true" Value="Connect If to Color. The comparison splits the texture coordinates at U = 0.5. Change the threshold and watch the boundary move across the sphere.">
             <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
               <Choice Kind="TypeFlag" Name="String" />
             </p:TypeAnnotation>
@@ -438,6 +438,7 @@
         <Link Id="NBUefwUEXMePqkXRkFs9IV" Ids="NHuMeNptp8NMrv3IEddeej,HJrdeTo4qiCP5uS7uAWgtH" />
         <Link Id="RqQ9PwKwP4WPVTiyB1EuWs" Ids="NHuMeNptp8NMrv3IEddeej,GrXA38A68kxNvI6Rpywufx" />
         <Link Id="Igg5H30xkO4Mb98R7b7npa" Ids="JEHuoKePTP4OhvjSOPzcXT,BA6iYSXtiUhPec9hajNwXo" />
+        <Link Id="VesdIJ4EZL50Cm4JJ0oFwy" Ids="Fs1maYcPgQaLZE6n5REGwE,OkqYxRYeopFPiSu6tGiGBx" />
       </Patch>
     </Node>
   </Patch>
