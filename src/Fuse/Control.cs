@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using Fuse.compute;
+using TypeRegistry = Fuse.Types.TypeRegistry;
 using VL.Core;
 using VL.Stride.Shaders.ShaderFX;
 
@@ -83,20 +84,23 @@ ${cases}
 
     private static string BuildCases(IEnumerable<AbstractShaderNode> inputs, ShaderNode<T> theDefault)
     {
+        // Missing slots and out-of-range indices must use the same fallback.
+        var fallback = theDefault?.ID ?? (TypeRegistry.TryGet<T>(out var type) && !string.IsNullOrEmpty(type.DefaultValue)
+            ? type.DefaultValue
+            : "(${resultType})0");
         var stringBuilder = new StringBuilder();
         var c = 0;
         inputs.ForEach(input =>
         {
-            var switchVal = input?.ID ?? theDefault?.ID ?? TypeHelpers.GetDefaultForType<T>();
+            var switchVal = input?.ID ?? fallback;
             stringBuilder.Append("    case " + c + ":" + Environment.NewLine);
             stringBuilder.Append("        ${resultName} = " + switchVal + ";" + Environment.NewLine);
             stringBuilder.Append("        break;" + Environment.NewLine);
             c++;
         });
-        if (theDefault == null) return stringBuilder.ToString();
 
         stringBuilder.Append("    default:" + Environment.NewLine);
-        stringBuilder.Append("        ${resultName} = " + theDefault.ID + ";" + Environment.NewLine);
+        stringBuilder.Append("        ${resultName} = " + fallback + ";" + Environment.NewLine);
         stringBuilder.Append("        break;");
         return stringBuilder.ToString();
     }

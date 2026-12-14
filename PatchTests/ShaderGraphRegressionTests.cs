@@ -350,6 +350,41 @@ public class ShaderGraphRegressionTests
     }
 
     [Test]
+    public void SwitchWithoutFallbackAssignsResultForRuntimeIndex()
+    {
+        var context = NodeContext.CurrentRoot;
+        var index = new FunctionParameter<int>(context, null);
+        var node = new SwitchNumeric<int>(context, index,
+            [new ConstantValue<int>(10), new ConstantValue<int>(20), new ConstantValue<int>(30)], null);
+        var source = $@"
+            int {index.ID};
+            float4 main() : SV_Target {{
+                {node.SourceCode}
+                return (float){node.ID};
+            }}";
+        using var compiled = SharpDX.D3DCompiler.ShaderBytecode.Compile(source, "main", "ps_5_0",
+            SharpDX.D3DCompiler.ShaderFlags.WarningsAreErrors);
+        Assert.That(compiled.HasErrors, Is.False, compiled.Message);
+        Assert.That(node.SourceCode, Does.Match($@"default:\s+{node.ID} = 0;"));
+    }
+
+    [Test]
+    public void EmptySwitchUsesVectorDefault()
+    {
+        var node = new SwitchNumeric<Vector3>(NodeContext.CurrentRoot, new ConstantValue<int>(-1), [], null);
+        Assert.That(node.SourceCode, Does.Contain($"{node.ID} = float3(0.0, 0.0, 0.0);"));
+        CompileShader(node.BuildSourceCode(), $"{node.ID}.x");
+    }
+
+    [Test]
+    public void SwitchUsesTypedZeroForStructWithoutRegisteredDefault()
+    {
+        var node = new SwitchNumeric<GpuStruct>(NodeContext.CurrentRoot, new ConstantValue<int>(1), [null], null)
+            { TypeOverride = "Record" };
+        CompileShader(node.BuildSourceCode(), $"{node.ID}.amount", "struct Record { float amount; };");
+    }
+
+    [Test]
     public void SwitchWithoutFallbackRetainsTypeDefaultForEmptyCase()
     {
         var node = new SwitchNumeric<int>(NodeContext.CurrentRoot, new ConstantValue<int>(1),
