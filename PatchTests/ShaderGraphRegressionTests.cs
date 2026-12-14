@@ -349,6 +349,67 @@ public class ShaderGraphRegressionTests
         Assert.That(((ViewerID)node.Property["ViewerID"][0]).ID, Is.EqualTo("b"));
     }
 
+    private sealed class VolumeInput(int coordinates) : ShaderNode<float>(NodeContext.CurrentRoot, "volume"),
+        ITextureInput, ITextureInputProvider
+    {
+        public ITextureInput GetTextureInput() => this;
+        public string TextureID() => ID;
+        public int TextureCoordinateCount() => coordinates;
+        public Int3 TextureSize() => new(1, 1, 1);
+    }
+
+    [TestCase(1)]
+    [TestCase(2)]
+    [TestCase(3)]
+    [TestCase(3, true)]
+    public void VolumeSampleOnlyReadsTexturesWithThreeCoordinates(int coordinates, bool untyped = false)
+    {
+        var context = NodeContext.CurrentRoot;
+        var texture = new VolumeInput(coordinates);
+        var sampler = new SamplerInput(context);
+        var uvw = new FunctionParameter<Vector3>(context, null);
+        var result = new TextureFunction<float>(context, "SampleLevel", texture,
+            [sampler, uvw, new ConstantValue<int>(0)], null);
+        Assert.That(result.SourceCode.Contains(".SampleLevel("), Is.EqualTo(coordinates == 3));
+        Assert.That(result.Ins, Does.Contain(uvw));
+
+        var source = $@"
+            Texture{coordinates}D{(untyped ? "" : "<float>")} {texture.ID};
+            SamplerState {sampler.ID};
+            float4 main(float3 {uvw.ID} : TEXCOORD0) : SV_Target {{
+                {result.SourceCode}
+                {result.ID} = 1 - saturate({result.ID});
+                return {result.ID};
+            }}";
+        using var compiled = SharpDX.D3DCompiler.ShaderBytecode.Compile(source, "main", "ps_5_0",
+            SharpDX.D3DCompiler.ShaderFlags.WarningsAreErrors);
+        Assert.That(compiled.HasErrors, Is.False, compiled.Message);
+    }
+
+    [Test]
+    public void VolumeFallbackDoesNotAffectPlanarSampling()
+    {
+        var context = NodeContext.CurrentRoot;
+        var texture = new VolumeInput(2);
+        var sampler = new SamplerInput(context);
+        var uv = new FunctionParameter<Vector2>(context, null);
+        var result = new TextureFunction<Vector4>(context, "SampleLevel", texture,
+            [sampler, uv, new ConstantValue<int>(0)], null);
+        Assert.That(result.SourceCode, Does.Contain($"{texture.ID}.SampleLevel({sampler.ID}, {uv.ID}, 0)"));
+    }
+
+    [Test]
+    public void VectorVolumeSamplesKeepAllChannels()
+    {
+        var context = NodeContext.CurrentRoot;
+        var texture = new VolumeInput(3);
+        var sampler = new SamplerInput(context);
+        var uvw = new FunctionParameter<Vector3>(context, null);
+        var result = new TextureFunction<Vector4>(context, "SampleLevel", texture,
+            [sampler, uvw, new ConstantValue<int>(0)], null);
+        Assert.That(result.SourceCode, Does.Contain($"{texture.ID}.SampleLevel({sampler.ID}, {uvw.ID}, 0);"));
+    }
+
     [Test]
     public void SwitchWithoutFallbackAssignsResultForRuntimeIndex()
     {
