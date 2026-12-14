@@ -5,6 +5,7 @@ using Fuse.function;
 using Fuse.regions;
 using VL.App.ConsoleHost;
 using NUnit.Framework;
+using Stride.Core.Mathematics;
 using VL.Core;
 
 namespace PatchTests;
@@ -64,23 +65,67 @@ public class ShaderGraphRegressionTests
         Assert.That(layout.Stride, Is.EqualTo(16));
     }
 
-    [Test]
-    public void SiblingIfRegionsEachDeclareTheirSharedExpression()
+    [TestCase("If")]
+    [TestCase("For")]
+    [TestCase("While")]
+    [TestCase("Grid3D")]
+    public void SiblingRegionsEachDeclareTheirSharedExpression(string region)
     {
         var context = NodeContext.CurrentRoot;
-        var check = new ConstantValue<bool>(true);
+        var check = new ConstantValue<bool>(false);
         var shared = new Fuse.Not(context, check);
-        var left = new IfGroup(context, check, [shared]);
-        var right = new IfGroup(context, check, [new DeclareValue<bool>(context, shared)]);
+        var globals = "";
+
+        Group Block(AbstractShaderNode expression)
+        {
+            switch (region)
+            {
+                case "If":
+                    return new IfGroup(context, check, [expression]);
+                case "While":
+                    return new WhileGroup(context, check, [expression]);
+                case "For":
+                    var start = new ConstantValue<int>(0);
+                    var end = new ConstantValue<int>(2);
+                    var loop = new ForRegion(context, start, end, false, false, 0, [], [], [], []);
+                    return new ForGroup(context, loop, start, end, false, false, 0, [expression]);
+                case "Grid3D":
+                    var cell = new ConstantValue<Int3>(new Int3(0));
+                    var size = new ConstantValue<Int3>(new Int3(2));
+                    var pair = new ConstantValue<Int2>(new Int2(0));
+                    var buffer = new BufferInput<Int2>(context, new BufferTypeTracker<Int2>(pair), pair);
+                    var grid = new Grid3DRegion(context, cell, size, buffer, buffer, [], [], [], []);
+                    globals = $"StructuredBuffer<int2> {buffer.ID}; struct Streams {{ uint3 DispatchThreadId; }}; Streams streams;";
+                    return new Grid3DGroup(context, grid, cell, size, buffer, buffer, [expression]);
+                default:
+                    throw new System.ArgumentOutOfRangeException(nameof(region));
+            }
+        }
+
+        var left = Block(shared);
+        var right = Block(new DeclareValue<bool>(context, shared));
         var code = new Group(context, [left, right]).BuildSourceCode();
         var declaration = $"bool {shared.ID} ";
         Assert.That(code.Split(declaration).Length - 1, Is.EqualTo(2), code);
-        CompileShader(code, "1");
+        CompileShader(code, "1", globals);
 
         // A declaration in the enclosing scope is visible in both branches.
         code = new Group(context, [shared, left, right]).BuildSourceCode();
         Assert.That(code.Split(declaration).Length - 1, Is.EqualTo(1), code);
-        CompileShader(code, "1");
+        CompileShader(code, "1", globals);
+    }
+
+    [Test]
+    public void DelegateRegionDeclaresSharedExpressionInItsOwnFunction()
+    {
+        var context = NodeContext.CurrentRoot;
+        var parameter = new FunctionParameter<bool>(context, null);
+        var shared = new Fuse.Not(context, new ConstantValue<bool>(true));
+        var region = new DelegateRegion(context, [parameter], [], [shared], [], []);
+        var function = region.Functions[region.FunctionName];
+        Assert.That(function, Does.Contain($"bool {shared.ID} "));
+        Assert.That(function, Does.Contain($"in bool {parameter.ID}"));
+        CompileShader($"{shared.BuildSourceCode()}\n{region.FunctionName}(true);", shared.ID, function);
     }
 
     [TestCase(0f, false)]

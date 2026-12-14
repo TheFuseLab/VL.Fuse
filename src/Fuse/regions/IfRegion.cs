@@ -35,14 +35,7 @@ public class IfGroup : Group
             )
         );
         theSourceBuilder.AppendLine();
-        var myChildSourceBuilder = new StringBuilder();
-        // Inherit declarations from the enclosing scope. Locals emitted inside
-        // this block must still be declared in sibling and enclosing blocks.
-        var blockHashes = new HashSet<AbstractShaderNode>(theHashes);
-        BuildChildrenSource(myChildSourceBuilder, blockHashes, thePrepend);
-        var myChildSource = myChildSourceBuilder.ToString();
-        myChildSource = ShaderNodesUtil.IndentCode(myChildSource);
-        theSourceBuilder.Append(myChildSource);
+        BuildScopedBody(theSourceBuilder, theHashes, thePrepend);
 
         var source = SourceCode;
         if (!string.IsNullOrWhiteSpace(source.Trim()) && theHashes.Add(this))

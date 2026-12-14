@@ -18,11 +18,9 @@ public class Delegate<T> : ShaderNode<T>, IDelegate
     {
         Parameters = theParameters ?? [];
 
-        if (theDelegate == null) return;
-
         FunctionName = Name + "_" + HashCode;
 
-        BuildFunction(theDelegate);
+        if (theDelegate != null) BuildFunction(theDelegate);
     }
 
     public List<IFunctionParameter> Parameters { get; protected init; }
