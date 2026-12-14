@@ -3,6 +3,7 @@ using Fuse;
 using Fuse.compute;
 using Fuse.function;
 using Fuse.regions;
+using Fuse.Particles;
 using VL.App.ConsoleHost;
 using NUnit.Framework;
 using Stride.Core.Mathematics;
@@ -126,6 +127,50 @@ public class ShaderGraphRegressionTests
         Assert.That(function, Does.Contain($"bool {shared.ID} "));
         Assert.That(function, Does.Contain($"in bool {parameter.ID}"));
         CompileShader($"{shared.BuildSourceCode()}\n{region.FunctionName}(true);", shared.ID, function);
+    }
+
+    [Test]
+    public void CollisionCacheKeepsAlternatingGraphsAndEvictsLeastRecentlyUsed()
+    {
+        var cache = SdfCollisionCache.NewCache();
+        var first = new ConstantValue<bool>(true);
+        var second = new ConstantValue<bool>(true);
+        var normalA = new ConstantValue<Vector3>(Vector3.UnitX);
+        var normalB = new ConstantValue<Vector3>(Vector3.UnitY);
+        var collidingA = new ConstantValue<bool>(true);
+        var collidingB = new ConstantValue<bool>(false);
+
+        Assert.That(SdfCollisionCache.NeedsBuild(cache, null), Is.True);
+        SdfCollisionCache.Resolve(cache, null, normalA, collidingA, out _, out _);
+        SdfCollisionCache.Resolve(cache, first, normalB, collidingB, out _, out _);
+        for (var i = 0; i < 10; i++)
+        {
+            Assert.That(SdfCollisionCache.NeedsBuild(cache, null), Is.False);
+            SdfCollisionCache.Resolve(cache, null, null, null, out var a, out var hitA);
+            Assert.That(a, Is.SameAs(normalA));
+            Assert.That(hitA, Is.SameAs(collidingA));
+            SdfCollisionCache.Resolve(cache, first, null, null, out var b, out var hitB);
+            Assert.That(b, Is.SameAs(normalB));
+            Assert.That(hitB, Is.SameAs(collidingB));
+        }
+
+        Assert.That(SdfCollisionCache.NeedsBuild(cache, second), Is.True);
+        SdfCollisionCache.Resolve(cache, second, normalA, collidingB, out _, out _);
+        Assert.That(SdfCollisionCache.NeedsBuild(cache, null), Is.True);
+        Assert.That(SdfCollisionCache.NeedsBuild(cache, first), Is.False);
+        Assert.That(SdfCollisionCache.NeedsBuild(cache, second), Is.False);
+    }
+
+    [Test]
+    public void CollisionCacheIsLocalAndRetriesIncompleteGraphs()
+    {
+        var cache = SdfCollisionCache.NewCache();
+        var normal = new ConstantValue<Vector3>(Vector3.UnitZ);
+        SdfCollisionCache.Resolve(cache, null, normal, null, out _, out _);
+        Assert.That(SdfCollisionCache.NeedsBuild(cache, null), Is.True);
+        SdfCollisionCache.Resolve(cache, null, normal, new ConstantValue<bool>(true), out _, out _);
+        Assert.That(SdfCollisionCache.NeedsBuild(cache, null), Is.False);
+        Assert.That(SdfCollisionCache.NeedsBuild(SdfCollisionCache.NewCache(), null), Is.True);
     }
 
     [TestCase(0f, false)]
