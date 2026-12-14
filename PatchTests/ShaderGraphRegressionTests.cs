@@ -66,6 +66,59 @@ public class ShaderGraphRegressionTests
         Assert.That(layout.Stride, Is.EqualTo(16));
     }
 
+    [Test]
+    public void NamedFieldsPreserveArrayLengthAndAlias()
+    {
+        var context = NodeContext.CurrentRoot;
+        var flags = new StructuredBufferAttribute<GpuArray<bool>>(context, "inputFlags", theArrayCount: 3);
+        var fields = new Dictionary<string, AbstractShaderNode>
+        {
+            ["flags"] = flags,
+            ["amount"] = new ShaderNode<float>(context, "amount")
+        };
+        var layout = new DynamicStruct<GpuStruct>(context, fields, null);
+        Assert.That(layout.Stride, Is.EqualTo(16));
+        var declaration = layout.StructList()[0];
+        Assert.That(declaration, Does.Contain("bool flags[3];"));
+        CompileShader($"{layout.TypeOverride} record; record.flags[2] = true; record.amount = 2.5;",
+            "record.flags[2] ? record.amount : 0.0", declaration);
+    }
+
+    [Test]
+    public void FixedArrayNodesExposeTheirDeclaredLength()
+    {
+        var context = NodeContext.CurrentRoot;
+        var values = new Fuse.Array<float>(context, 4);
+        var elements = new Fuse.Array<float>(context, new List<ShaderNode<float>>
+        {
+            new ConstantValue<float>(1f), new ConstantValue<float>(2f)
+        });
+        Assert.That(TypeHelpers.IsGpuArray<GpuArray<float>>(), Is.True);
+        Assert.That(TypeHelpers.IsGpuArray<float>(), Is.False);
+        Assert.That(TypeHelpers.IsGpuArray((AbstractShaderNode)values), Is.True);
+        var fields = new Dictionary<string, AbstractShaderNode> { ["samples"] = values, ["weights"] = elements };
+        var layout = new DynamicStruct<GpuStruct>(context, fields, null);
+        Assert.That(layout.Stride, Is.EqualTo(24));
+        var declaration = layout.StructList()[0];
+        Assert.That(declaration, Does.Contain("float samples[4];"));
+        Assert.That(declaration, Does.Contain("float weights[2];"));
+    }
+
+    [Test]
+    public void StructArrayRequiresAFixedPositiveLength()
+    {
+        var context = NodeContext.CurrentRoot;
+        var flags = new StructuredBufferAttribute<GpuArray<bool>>(context, "flags");
+        var error = Assert.Throws<System.ArgumentException>(() =>
+            new DynamicStruct<GpuStruct>(context, [flags], "Record", null));
+        Assert.That(error.Message, Does.Contain("flags"));
+        var fields = new Dictionary<string, AbstractShaderNode>
+        {
+            ["samples"] = new ShaderNode<GpuArray<float>>(context, "input")
+        };
+        Assert.Throws<System.ArgumentException>(() => new DynamicStruct<GpuStruct>(context, fields, null));
+    }
+
     [TestCase("If")]
     [TestCase("For")]
     [TestCase("While")]
