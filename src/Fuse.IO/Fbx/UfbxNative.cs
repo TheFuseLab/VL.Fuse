@@ -29,7 +29,7 @@ internal static class UfbxNative
                 vertices[i]=new(){Position=new(p[0],p[1],p[2]),Normal=new(p[3],p[4],p[5]),Tex=new(p[6],p[7]),Bone=new Int4(0),Weights=new(1,0,0,0)};
                 for(int c=0;c<channels.Length;c++){int o=8+c*4;channels[c].Values[i]=new(p[o],p[o+1],p[o+2],p[o+3]);}
             }
-            model=new(){Mesh=new(){Vertices=vertices,Indices=indices,CustomData=channels,BoneCount=1},BoneNames=["Root"],Skeleton=new(){Parent=[-1],InverseBind=[Matrix.Identity],BindLocal=[Matrix.Identity]},Anim=new(){ClipNames=["StaticPose"],LocalDeltaDq=[new(){Qr=new(0,0,0,1),Qd=Vector4.Zero}],Clips=[new(){BoneCount=1,FrameCount=1,TicksPerSecond=fps,StepTick=1}]}};
+            model=new(){Mesh=new(){Vertices=vertices,Indices=indices,CustomData=channels,BoneCount=1},BoneNames=[FBXLoader.StaticRootBoneName],Skeleton=new(){Parent=[-1],InverseBind=[Matrix.Identity],BindLocal=[Matrix.Identity]},Anim=new(){ClipNames=["StaticPose"],LocalDeltaDq=[new(){Qr=new(0,0,0,1),Qd=Vector4.Zero}],Clips=[new(){BoneCount=1,FrameCount=1,TicksPerSecond=fps,StepTick=1}]}};
             return true;
         }catch(DllNotFoundException){return false;}catch(BadImageFormatException){return false;}catch(EntryPointNotFoundException){return false;}
         finally{if(handle!=IntPtr.Zero)fuse_ufbx_free(handle);}

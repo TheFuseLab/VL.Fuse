@@ -96,7 +96,7 @@ public sealed class TriangleAliasTable
 
 public static class FBXLoader
 {
-    private const string StaticRootBoneName = "StaticRoot";
+    internal const string StaticRootBoneName = "StaticRoot";
 
     private static SkeletonBuildResult BuildRobustSkeleton(Scene scene)
     {
