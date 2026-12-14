@@ -39,15 +39,15 @@ public sealed class Initialization : AssemblyInitializer<Initialization>
 
     public override void Configure(AppHost appHost)
     {
+        // Only the example document imports these bundled nodes. Project scanning stays opt-in.
+        appHost.RegisterNodeFactory("Fuse.MixinNodeFactory.Example", MixinShaderNodes.CreateExample);
+
         var envValue = Environment.GetEnvironmentVariable(EnabledEnvVar);
         var isEnabled = string.Equals(envValue, "1", StringComparison.Ordinal) ||
                         string.Equals(envValue, "true", StringComparison.OrdinalIgnoreCase);
 
         if (!isEnabled)
-        {
-            MixinNodeFactoryLogger.Log($"MixinNodeFactory disabled. Set {EnabledEnvVar}=1 to enable.");
             return;
-        }
 
         MixinNodeFactoryLogger.Log("Configure called - registering factory");
 

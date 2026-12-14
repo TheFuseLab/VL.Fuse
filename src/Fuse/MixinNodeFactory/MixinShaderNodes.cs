@@ -20,9 +20,15 @@ namespace Fuse.MixinNodeFactory;
 /// </summary>
 public static class MixinShaderNodes
 {
-    static MixinShaderNodes()
+    internal static NodeBuilding.FactoryImpl CreateExample(IVLNodeDescriptionFactory factory)
     {
-        MixinNodeFactoryLogger.Log("MixinShaderNodes static constructor called");
+        const string file = "FuseExportedMixin.sdsl";
+        using var stream = typeof(MixinShaderNodes).Assembly.GetManifestResourceStream(file);
+        using var reader = new StreamReader(stream);
+        var functions = new MixinFunctionParser().ParseContent(reader.ReadToEnd(), file);
+        return NodeBuilding.NewFactoryImpl(nodes: functions
+            .Select(function => CreateNodeDescription(factory, function))
+            .ToImmutableArray());
     }
 
     /// <summary>
@@ -271,8 +277,6 @@ public static class MixinShaderNodes
         var category = MixinNodeFactory.GetCategory(func);
         var name = func.Name;
         var summary = func.Metadata.Summary ?? $"Mixin function from {func.MixinName}";
-
-        MixinNodeFactoryLogger.Log($"Creating node: {name} in category: {category}");
 
         return factory.NewNodeDescription(
             name: name,

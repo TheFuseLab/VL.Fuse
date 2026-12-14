@@ -21,10 +21,8 @@ namespace Fuse.Tests
         {
             var exe = Environment.GetEnvironmentVariable("VVVV_EXE")
                 ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
-                    "vvvv", "vvvv_gamma_7.1-win-x64", "vvvv.exe");
-            var nugets = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                "vvvv", "gamma", "nugets");
-            testEnvironment = TestEnvironmentLoader.Load(exe, [Directory.GetParent(PackageRoot).FullName, nugets]);
+                    "vvvv", "vvvv_gamma_8.0-win-x64", "vvvv.exe");
+            testEnvironment = TestEnvironmentLoader.Load(exe, [Directory.GetParent(PackageRoot).FullName]);
         }
 
         [OneTimeTearDown]
