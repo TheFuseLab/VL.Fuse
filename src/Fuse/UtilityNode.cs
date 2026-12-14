@@ -52,6 +52,7 @@ public class PassThroughDelegate<T> : Delegate<T>
         // ReSharper disable once VirtualMemberCallInConstructor
 
         Input = theValue as Delegate<T>;
+        if (Input != null) CapturedIndices = Input.CapturedIndices;
         SetInputs(new List<AbstractShaderNode> { Input });
     }
 

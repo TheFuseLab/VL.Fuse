@@ -115,7 +115,7 @@ public class PropertiesTypedVisitor<TProperty> : IShaderNodeVisitor
         foreach (var kv in node.Property)
         {
             var values = kv.Value.OfType<TProperty>();
-            if (values.IsEmpty()) return;
+            if (values.IsEmpty()) continue;
 
             if (!Result.ContainsKey(kv.Key))
             {
@@ -452,6 +452,9 @@ public abstract class AbstractShaderNode : IComputeNode
     /// <summary>Property key for custom struct definitions.</summary>
     protected const string Structs = "Structs";
 
+    // Delegate bodies are stored separately from Ins, but their properties propagate to callers.
+    protected const string BufferCounterMutation = "BufferCounterMutation";
+
     /// <summary>Property key for constant array definitions.</summary>
     protected const string ConstantArrays = "ConstantArrays";
 
@@ -653,7 +656,18 @@ public abstract class AbstractShaderNode : IComputeNode
 
     public void SetViewerID(string theID)
     {
+        if (Property.TryGetValue("ViewerID", out var ids) && ids.Count == 1 &&
+            ids[0] is ViewerID current && current.ID == theID) return;
+
         SetProperty("ViewerID", new ViewerID(theID));
+    }
+
+    // Neither viewer may execute an append/consume graph outside its simulation pass.
+    public void SelectPreview(bool hasViewer, out bool useViewer, out bool useFallback)
+    {
+        var safe = !PropertyIdsForTree().Contains(BufferCounterMutation);
+        useViewer = safe && hasViewer;
+        useFallback = safe && !hasViewer;
     }
 
     public void CallPrepareGraph()

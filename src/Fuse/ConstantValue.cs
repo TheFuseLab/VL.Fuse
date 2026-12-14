@@ -42,6 +42,7 @@ public static class ConstantHelper
 
     public static AbstractShaderNode AbstractFromFloat(Type theType, float theValue)
     {
+        if (theType == typeof(bool)) return FromFloat<bool>(theValue);
         if (theType == typeof(float)) return new ConstantValue<float>(theValue);
         if (theType == typeof(Vector2)) return new ConstantValue<Vector2>(new Vector2(theValue, theValue));
         if (theType == typeof(Vector3)) return new ConstantValue<Vector3>(new Vector3(theValue, theValue, theValue));

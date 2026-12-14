@@ -1,0 +1,213 @@
+using System.Collections.Generic;
+using Fuse;
+using Fuse.compute;
+using Fuse.function;
+using Fuse.regions;
+using VL.App.ConsoleHost;
+using NUnit.Framework;
+using VL.Core;
+
+namespace PatchTests;
+
+[TestFixture]
+public class ShaderGraphRegressionTests
+{
+    private ConsoleAppHost host;
+    private System.IDisposable scope;
+
+    private static void CompileShader(string body, string result, string functions = "")
+    {
+        var source = $"{functions}\nfloat4 main() : SV_Target {{\n{body}\nreturn (float)({result});\n}}";
+        using var compiled = SharpDX.D3DCompiler.ShaderBytecode.Compile(source, "main", "ps_5_0");
+        Assert.That(compiled.HasErrors, Is.False, compiled.Message);
+    }
+
+    [SetUp]
+    public void SetUp()
+    {
+        host = new ConsoleAppHost(_ => new object(), state => state);
+        scope = host.MakeCurrent();
+    }
+
+    [TearDown]
+    public void TearDown()
+    {
+        scope?.Dispose();
+        host?.Dispose();
+    }
+
+    [Test]
+    public void BooleanBufferLayout()
+    {
+        Assert.That(TypeHelpers.GetSizeInBytes<bool>(), Is.EqualTo(4));
+        var context = NodeContext.CurrentRoot;
+        var flag = new ShaderNode<bool>(context, "flag");
+        var amount = new ShaderNode<float>(context, "amount");
+        Assert.That(TypeHelpers.GetSizeInBytes(flag), Is.EqualTo(4));
+        Assert.That(TypeHelpers.GetSizeInBytes((AbstractShaderNode)flag), Is.EqualTo(4));
+        Assert.That(flag.Dimension(), Is.EqualTo(1));
+        var layout = new DynamicStruct<GpuStruct>(context, [flag, amount], "Record", null);
+        Assert.That(layout.Stride, Is.EqualTo(8));
+        var fields = new Dictionary<string, AbstractShaderNode> { ["flag"] = flag, ["amount"] = amount };
+        Assert.That(new DynamicStruct<GpuStruct>(context, fields, null).Stride, Is.EqualTo(8));
+    }
+
+    [Test]
+    public void BooleanArrayIncludesAllElements()
+    {
+        var context = NodeContext.CurrentRoot;
+        var flags = new StructuredBufferAttribute<GpuArray<bool>>(context, "flags", theArrayCount: 3);
+        var amount = new ShaderNode<float>(context, "amount");
+        Assert.That(TypeHelpers.GetSizeInBytes(flags), Is.EqualTo(4));
+        Assert.That(TypeHelpers.GetSizeInBytes((AbstractShaderNode)flags), Is.EqualTo(4));
+        var layout = new DynamicStruct<GpuStruct>(context, [flags, amount], "Record", null);
+        Assert.That(layout.Stride, Is.EqualTo(16));
+    }
+
+    [TestCase(0f, false)]
+    [TestCase(1f, true)]
+    public void RegionCanCreateBooleanConstant(float value, bool expected)
+    {
+        var literal = AbstractCreation.AbstractConstant(typeof(ShaderNode<bool>), value);
+        Assert.That(literal, Is.TypeOf<ConstantValue<bool>>());
+        Assert.That(((ConstantValue<bool>)literal).Value, Is.EqualTo(expected));
+    }
+
+    [Test]
+    public void FunctionInsideForCapturesLocalIndexOnceAfterExplicitArguments()
+    {
+        var context = NodeContext.CurrentRoot;
+        using var scope = IndexNode.MakeCurrent(context);
+        var index = new IndexNode(context);
+        var argument = new FunctionParameter<int>(context, null);
+        var expression = new SwitchNumeric<int>(context, argument, [index, new IndexNode(context)], index);
+        var function = new Delegate1In1Out<int, int>(context, expression, argument);
+        var call = new Invoke1In1Out<int, int>(context, function, new ConstantValue<int>(1));
+        var carried = new DeclareValue<int>(context, new ConstantValue<int>(0));
+        var loop = new ForRegion(context, new ConstantValue<int>(0), new ConstantValue<int>(3),
+            false, false, 0, [carried], [call], [], []);
+        Assert.That(index.ID, Is.EqualTo(loop.IndexName));
+        Assert.That(function.Functions[function.FunctionName],
+            Does.Contain($"(in int {argument.ID}, in int {index.ID})"));
+        Assert.That(loop.BuildSourceCode(), Does.Contain($"{function.FunctionName}(1, {index.ID})"));
+        CompileShader(loop.BuildSourceCode(), carried.ID, function.Functions[function.FunctionName]);
+        var outer = new Delegate0In1Out<int>(context, (ShaderNode<int>)loop.OptionalOutputs[0], "Outer");
+        Assert.That(outer.Functions[outer.FunctionName], Does.Contain($"{outer.FunctionName}()"));
+    }
+
+    [Test]
+    public void NestedInvocationsForwardLoopIndex()
+    {
+        var context = NodeContext.CurrentRoot;
+        using var scope = IndexNode.MakeCurrent(context);
+        var index = new IndexNode(context);
+        var inner = new Delegate0In1Out<int>(context, index, "Inner");
+        var outer = new Delegate0In1Out<int>(context, new Invoke0In1Out<int>(context, inner), "Outer");
+        Assert.That(inner.Functions[inner.FunctionName], Does.Contain($"(in int {index.ID})"));
+        Assert.That(outer.Functions[outer.FunctionName], Does.Contain($"(in int {index.ID})"));
+        Assert.That(outer.Functions[outer.FunctionName], Does.Contain($"{inner.FunctionName}({index.ID})"));
+        CompileShader("", $"{outer.FunctionName}(2)",
+            inner.Functions[inner.FunctionName] + outer.Functions[outer.FunctionName]);
+    }
+
+    [Test]
+    public void ForRegionDeclaresWritableDefaultForMissingBooleanInput()
+    {
+        var context = NodeContext.CurrentRoot;
+        var loop = new ForRegion(context, new ConstantValue<int>(0), new ConstantValue<int>(3),
+            false, false, 0, [null], [new ConstantValue<bool>(true)], [],
+            [new VL.Core.PublicAPI.BorderControlPointDescription("flag", typeof(ShaderNode<bool>), 0, false)]);
+        var code = loop.BuildSourceCode();
+        Assert.That(code, Does.Match(@"(?s)bool (\w+) = false;.*for\(int .*?\1 = true;"));
+        CompileShader(code, loop.OptionalOutputs[0].ID);
+    }
+
+    [Test]
+    public void ForRegionCarriesAndUpdatesBoolean()
+    {
+        var context = NodeContext.CurrentRoot;
+        var seed = (ShaderNode<bool>)AbstractCreation.AbstractConstant(typeof(ShaderNode<bool>), 0);
+        var carried = new DeclareValue<bool>(context, seed);
+        var toggle = new Fuse.Not(context, carried);
+        var loop = new ForRegion(context, new ConstantValue<int>(0), new ConstantValue<int>(3),
+            false, false, 0, [carried], [toggle], [], []);
+        var code = loop.BuildSourceCode();
+        Assert.That(code, Does.Contain($"bool {carried.ID} = false;"));
+        Assert.That(code, Does.Contain("for(int " + loop.IndexName));
+        Assert.That(code, Does.Contain($"{carried.ID} = {toggle.ID};"));
+        CompileShader(code, carried.ID);
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public void PreviewCannotChangeLiveBufferCounters(bool custom)
+    {
+        var context = NodeContext.CurrentRoot;
+        var value = new ConstantValue<int>(3);
+        var buffer = new BufferInput<int>(context, new BufferTypeTracker<int>(value), value);
+        var typed = new ShaderNode<Stride.Graphics.Buffer<int>>(context, "buffer");
+        var consume = new BufferConsume<int>(context, buffer, null);
+        AbstractShaderNode[] unsafeNodes = [
+            new DeclareValue<int>(context, consume),
+            new Invoke0In1Out<int>(context, new Delegate0In1Out<int>(context, consume)),
+            new TypedBufferConsume<int>(context, typed, null),
+            new BufferAppend<int>(context, buffer, value),
+            new TypedBufferAppend<int>(context, typed, value)
+        ];
+        foreach (var node in unsafeNodes)
+        {
+            node.SelectPreview(custom, out var viewer, out var fallback);
+            Assert.That(viewer || fallback, Is.False, node.GetType().Name);
+        }
+        Assert.That(consume.SourceCode, Does.Contain(".Consume()"));
+        value.SelectPreview(custom, out var useViewer, out var useFallback);
+        Assert.That(useViewer, Is.EqualTo(custom));
+        Assert.That(useFallback, Is.EqualTo(!custom));
+    }
+
+    [Test]
+    public void TypedMetadataAfterCounterFlagRemainsVisible()
+    {
+        var node = new ShaderNode<int>(NodeContext.CurrentRoot, "node");
+        node.SetProperty("flag", true);
+        node.SetViewerID("view");
+        Assert.That(node.PropertiesForTree<ViewerID>()["ViewerID"][0].ID, Is.EqualTo("view"));
+    }
+
+    [Test]
+    public void RepeatedViewerIdReusesMetadataUntilChanged()
+    {
+        var node = new ShaderNode<float>(NodeContext.CurrentRoot, "node");
+        node.SetViewerID("a");
+        var original = node.Property["ViewerID"];
+        node.SetViewerID("a");
+        Assert.That(node.Property["ViewerID"], Is.SameAs(original));
+        node.SetViewerID("b");
+        Assert.That(node.Property["ViewerID"].Count, Is.EqualTo(1));
+        Assert.That(((ViewerID)node.Property["ViewerID"][0]).ID, Is.EqualTo("b"));
+    }
+
+    [Test]
+    public void SwitchWithoutFallbackRetainsTypeDefaultForEmptyCase()
+    {
+        var node = new SwitchNumeric<int>(NodeContext.CurrentRoot, new ConstantValue<int>(1),
+            [null, new ConstantValue<int>(7)], null);
+        Assert.That(node.SourceCode, Does.Match(@"case 0:\s+\w+ = 0;"));
+        Assert.That(node.SourceCode, Does.Match(@"case 1:\s+\w+ = 7;"));
+    }
+
+    [Test]
+    public void SwitchPreservesMissingSlot()
+    {
+        var context = NodeContext.CurrentRoot;
+        var fallback = new ConstantValue<int>(99);
+        var node = new SwitchNumeric<int>(context, new ConstantValue<int>(1),
+            [new ConstantValue<int>(10), null, new ConstantValue<int>(30)], fallback);
+        var code = node.SourceCode;
+        Assert.That(code, Does.Match(@"case 0:\s+\w+ = 10;"));
+        Assert.That(code, Does.Match(@"case 1:\s+\w+ = 99;"));
+        Assert.That(code, Does.Match(@"case 2:\s+\w+ = 30;"));
+        Assert.That(code, Does.Match(@"default:\s+\w+ = 99;"));
+        CompileShader(node.BuildSourceCode(), node.ID);
+    }
+}

@@ -568,7 +568,7 @@ public static class TypeHelpers
             ShaderNode<Matrix> => 64,
             ShaderNode<Matrix3> => 36,
             ShaderNode<Matrix2> => 16,
-            ShaderNode<bool> => 1,
+            ShaderNode<bool> => TypeRegistry.GetByteSize<bool>(),
             ShaderNode<int> => 4,
             ShaderNode<uint> => 4,
             // TODO: BUG - ushort is 2 bytes, not 4. TypeRegistry correctly has ByteSize: 2.
@@ -586,7 +586,7 @@ public static class TypeHelpers
             ShaderNode<GpuArray<Matrix>> => 64,
             ShaderNode<GpuArray<Matrix3>> => 36,
             ShaderNode<GpuArray<Matrix2>> => 16,
-            ShaderNode<GpuArray<bool>> => 1,
+            ShaderNode<GpuArray<bool>> => TypeRegistry.GetByteSize<bool>(),
             ShaderNode<GpuArray<int>> => 4,
             ShaderNode<GpuArray<uint>> => 4,
             ShaderNode<GpuArray<ushort>> => 4,
