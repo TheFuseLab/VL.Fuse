@@ -119,6 +119,37 @@ public class ShaderGraphRegressionTests
         Assert.Throws<System.ArgumentException>(() => new DynamicStruct<GpuStruct>(context, fields, null));
     }
 
+    [TestCase("x,y,z,nx,ny,nz", 3, 4, 5)]
+    [TestCase("nz,x,ny,y,nx,z", 4, 2, 0)]
+    public void PlyNormalUsesComponentOffsets(string names, int nx, int ny, int nz)
+    {
+        var context = NodeContext.CurrentRoot;
+        var value = new ConstantValue<float>(0);
+        var input = new BufferInput<float>(context, new BufferTypeTracker<float>(value), value);
+        Fuse.io.ply.PlyAttributes.ReadNormal(context, input, new ConstantValue<int>(12),
+            names.Split(','), out var normal);
+
+        var offsets = normal.Ins.ConvertAll(read => ((ConstantValue<int>)read.Ins[1].Ins[1]).Value);
+        Assert.That(offsets, Is.EqualTo(new[] { nx, ny, nz }));
+        CompileShader(normal.BuildSourceCode(), normal.ID + ".x", $"StructuredBuffer<float> {input.ID};");
+    }
+
+    [TestCase("x,y,z,f_dc_0,f_dc_1,f_dc_2")]
+    [TestCase("x,y,z,nx,ny,opacity")]
+    [TestCase("x,y,z,nxx,ny,nz")]
+    public void MissingPlyNormalDoesNotReadTheBuffer(string names)
+    {
+        var context = NodeContext.CurrentRoot;
+        var value = new ConstantValue<float>(0);
+        var input = new BufferInput<float>(context, new BufferTypeTracker<float>(value), value);
+        Fuse.io.ply.PlyAttributes.ReadNormal(context, input, new ConstantValue<int>(0),
+            names.Split(','), out var normal);
+
+        Assert.That(normal, Is.TypeOf<ConstantValue<Vector3>>());
+        Assert.That(((ConstantValue<Vector3>)normal).Value, Is.EqualTo(Vector3.Zero));
+        Assert.That(normal.Ins, Is.Empty);
+    }
+
     [TestCase("If")]
     [TestCase("For")]
     [TestCase("While")]
