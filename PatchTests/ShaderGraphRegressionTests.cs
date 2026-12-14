@@ -64,6 +64,25 @@ public class ShaderGraphRegressionTests
         Assert.That(layout.Stride, Is.EqualTo(16));
     }
 
+    [Test]
+    public void SiblingIfRegionsEachDeclareTheirSharedExpression()
+    {
+        var context = NodeContext.CurrentRoot;
+        var check = new ConstantValue<bool>(true);
+        var shared = new Fuse.Not(context, check);
+        var left = new IfGroup(context, check, [shared]);
+        var right = new IfGroup(context, check, [new DeclareValue<bool>(context, shared)]);
+        var code = new Group(context, [left, right]).BuildSourceCode();
+        var declaration = $"bool {shared.ID} ";
+        Assert.That(code.Split(declaration).Length - 1, Is.EqualTo(2), code);
+        CompileShader(code, "1");
+
+        // A declaration in the enclosing scope is visible in both branches.
+        code = new Group(context, [shared, left, right]).BuildSourceCode();
+        Assert.That(code.Split(declaration).Length - 1, Is.EqualTo(1), code);
+        CompileShader(code, "1");
+    }
+
     [TestCase(0f, false)]
     [TestCase(1f, true)]
     public void RegionCanCreateBooleanConstant(float value, bool expected)

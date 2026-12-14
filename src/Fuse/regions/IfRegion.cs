@@ -36,7 +36,10 @@ public class IfGroup : Group
         );
         theSourceBuilder.AppendLine();
         var myChildSourceBuilder = new StringBuilder();
-        BuildChildrenSource(myChildSourceBuilder, theHashes, thePrepend);
+        // Inherit declarations from the enclosing scope. Locals emitted inside
+        // this block must still be declared in sibling and enclosing blocks.
+        var blockHashes = new HashSet<AbstractShaderNode>(theHashes);
+        BuildChildrenSource(myChildSourceBuilder, blockHashes, thePrepend);
         var myChildSource = myChildSourceBuilder.ToString();
         myChildSource = ShaderNodesUtil.IndentCode(myChildSource);
         theSourceBuilder.Append(myChildSource);
