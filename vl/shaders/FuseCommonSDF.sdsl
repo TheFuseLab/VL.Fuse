@@ -683,45 +683,126 @@ shader FuseCommonSDF : FuseCoreMath, FuseCoreTransform, FuseCoreDomain, FuseCore
 
 	/////////////////////////////////////////////////////////////////////
 	// 3 point Bezier
-	// http://research.microsoft.com/en-us/um/people/hoppe/ravg.pdf
-	// https://www.shadertoy.com/view/ldj3Wh
-	// TODO add 2D versions
+	// The closest point is an endpoint or a stationary point of squared distance.
+	// Use the same polynomial for 2D and 3D, without normalizing a curve plane.
 	/////////////////////////////////////////////////////////////////////
 	float det( float2 a, float2 b ) { return a.x*b.y-b.x*a.y; }
-	float3 getClosest( float2 b0, float2 b1, float2 b2 )
+
+	// Cubic solver adapted from the 2D Bezier evaluation
+	// posted by Trisomie21
+
+	float fBezierCuberoot( float x )
 	{
-	
-		float a = det(b0,b2);
-		float b = 2.0*det(b1,b0);
-		float d = 2.0*det(b2,b1);
-		float f = b*d - a*a;
-		float2  d21 = b2-b1;
-		float2  d10 = b1-b0;
-		float2  d20 = b2-b0;
-		float2  gf = 2.0*(b*d21+d*d10+a*d20); gf = float2(gf.y,-gf.x);
-		float2  pp = -f*gf/dot(gf,gf);
-		float2  d0p = b0-pp;
-		float ap = det(d0p,d20);
-		float bp = 2.0*det(d10,d0p);
-		float t = clamp( (ap+bp)/(2.0*a+b+d), 0.0 ,1.0 );
-		return float3( lerp(lerp(b0,b1,t), lerp(b1,b2,t),t), t );
+		return sign(x) * pow(abs(x), 1.0/3.0);
 	}
 
-	//returns distance, phase
-	float2 fBezier(float3 p,  float3 a, float3 b, float3 c) 
+	int fBezierSolfloatubic(in float a,float b,float c, out float r[3])
 	{
-		float3 w = normalize( cross( c-b, a-b ) );
-		float3 u = normalize( c-b );
-		float3 v = normalize( cross( w, u ) );
-	
-		float2 a2 = float2( dot(a-b,u), dot(a-b,v) );
-		float2 b2 = 0.0 ;
-		float2 c2 = float2( dot(c-b,u), dot(c-b,v) );
-		float3 p3 = float3( dot(p-b,u), dot(p-b,v), dot(p-b,w) );
-	
-		float3 cp = getClosest( a2-p3.xy, b2-p3.xy, c2-p3.xy );
-	
-		return float2( sqrt(dot(cp.xy,cp.xy)+p3.z*p3.z), cp.z);
+		float  p = b - a*a / 3.0;
+		float  q = a * (2.0*a*a - 9.0*b) / 27.0 + c;
+		float p3 = p*p*p;
+		float  d = q*q + 4.0*p3 / 27.0;
+		float offset = -a / 3.0;
+		if(d >= 0.0) { // Single solution
+			// Avoid subtracting nearly equal numbers when one cube root is small.
+			float z = sqrt(d);
+			float u = fBezierCuberoot(-0.5 * (q + (q < 0.0 ? -z : z)));
+			float v = u == 0.0 ? 0.0 : -p / (3.0 * u);
+			r[0] = offset + u + v;
+			r[1] = r[0];
+			r[2] = r[0];
+			return 1;
+		}
+		float u = sqrt(-p / 3.0);
+		float v = acos(clamp(-q / (2.0*u*u*u), -1.0, 1.0)) / 3.0;
+		float m = cos(v), n = sin(v)*1.732050808;
+		r[0] = offset + u * (m + m);
+		r[1] = offset - u * (n + m);
+		r[2] = offset + u * (n - m);
+		return 3;
+	}
+
+
+	float2 fBezierCandidate(float3 offset, float3 axis, float3 bend, float t)
+	{
+		t = clamp(t, -1.0, 1.0);
+		float3 delta = offset + (axis + bend * t) * t;
+		return float2(dot(delta, delta), t);
+	}
+
+	// Distance and phase. Center the parameter on [-1,1] so symmetric curves
+	// have zero quadratic coefficient in the stationarity equation.
+	float2 fBezier(float3 p, float3 a, float3 b, float3 c)
+	{
+		float3 axis = (c - a) * 0.5;
+		float3 bend = ((a - b) + (c - b)) * 0.25;
+		float3 offset = (b - p) + bend;
+		float cubic = 2.0 * dot(bend, bend);
+		float quadratic = 3.0 * dot(bend, axis);
+		float slope = dot(axis, axis) + 2.0 * dot(bend, offset);
+		float bias = dot(offset, axis);
+
+		if (cubic == 0.0)
+		{
+			if (slope == 0.0) return float2(length(a - p), 0.0);
+			float phase = saturate(0.5 - 0.5 * bias / slope);
+			return float2(length(lerp(a, c, phase) - p), phase);
+		}
+
+		float2 best = float2(dot(a - p, a - p), -1.0);
+		float endDist = dot(c - p, c - p);
+		if (endDist < best.x) best = float2(endDist, 1.0);
+
+		// Near a straight line the cubic formula loses precision. Here the
+		// derivative is strictly increasing, so refine its single root directly.
+		if (slope > 16.0 * (abs(quadratic) + cubic))
+		{
+			float t = clamp(-bias / slope, -1.0, 1.0);
+			float value = ((cubic * t + quadratic) * t + slope) * t + bias;
+			float gradient = (3.0 * cubic * t + 2.0 * quadratic) * t + slope;
+			t = clamp(t - value / gradient, -1.0, 1.0);
+			float2 hit = fBezierCandidate(offset, axis, bend, t);
+			if (hit.x < best.x) best = hit;
+		}
+		else
+		{
+			float roots[3];
+			int count = fBezierSolfloatubic(quadratic / cubic, slope / cubic, bias / cubic, roots);
+			float2 hit = fBezierCandidate(offset, axis, bend, roots[0]);
+			if (hit.x < best.x) best = hit;
+			if (count > 1)
+			{
+				hit = fBezierCandidate(offset, axis, bend, roots[1]);
+				if (hit.x < best.x) best = hit;
+				hit = fBezierCandidate(offset, axis, bend, roots[2]);
+				if (hit.x < best.x) best = hit;
+			}
+		}
+
+		// Refine the chosen root in the original coordinates. Near the curve
+		// the cubic solution can lose enough precision to change a thin stroke.
+		float t = best.y;
+		float3 delta = offset + (axis + bend * t) * t;
+		float3 velocity = axis + 2.0 * bend * t;
+		float curvature = dot(velocity, velocity) + 2.0 * dot(bend, delta);
+		if (curvature > 0.0 && abs(t) < 1.0)
+		{
+			float2 refined = fBezierCandidate(offset, axis, bend, t - dot(delta, velocity) / curvature);
+			if (refined.x < best.x) best = refined;
+		}
+
+		return float2(sqrt(best.x), 0.5 * (best.y + 1.0));
+	}
+
+	float fBezier(float2 p, float2 a, float2 b, float2 c)
+	{
+		return fBezier(float3(p, 0), float3(a, 0), float3(b, 0), float3(c, 0)).x;
+	}
+
+	float3 getClosest(float2 b0, float2 b1, float2 b2)
+	{
+		float t = fBezier(float3(0, 0, 0), float3(b0, 0), float3(b1, 0), float3(b2, 0)).y;
+		return float3(lerp(lerp(b0, b1, t), lerp(b1, b2, t), t), t);
 	}
 
 	//returns distance, phase
@@ -749,20 +830,10 @@ shader FuseCommonSDF : FuseCoreMath, FuseCoreTransform, FuseCoreDomain, FuseCore
 	}
 
 	//returns distance, tangent
-	float4 fBezierTang(float3 p,  float3 a, float3 b, float3 c) 
+	float4 fBezierTang(float3 p, float3 a, float3 b, float3 c)
 	{
-		float3 w = normalize( cross( c-b, a-b ) );
-		float3 u = normalize( c-b );
-		float3 v = normalize( cross( w, u ) );
-	
-		float2 a2 = float2( dot(a-b,u), dot(a-b,v) );
-		float2 b2 = 0.0 ;
-		float2 c2 = float2( dot(c-b,u), dot(c-b,v) );
-		float3 p3 = float3( dot(p-b,u), dot(p-b,v), dot(p-b,w) );
-	
-		float3 cp = getClosest( a2-p3.xy, b2-p3.xy, c2-p3.xy );
-		float3 tangent = lerp(b-a, c-b, c.z);
-		return float4( sqrt(dot(cp.xy,cp.xy)+p3.z*p3.z), tangent);
+		float2 hit = fBezier(p, a, b, c);
+		return float4(hit.x, lerp(b - a, c - b, hit.y));
 	}
 
 	//returns distance, tangent
@@ -782,83 +853,6 @@ shader FuseCommonSDF : FuseCoreMath, FuseCoreTransform, FuseCoreDomain, FuseCore
 				if(result.x > bezSegment.x) result = bezSegment; //Union operation
 			}
 		return result;
-	}
-
-	// 2D version
-
-	// quadratic bezier 2D curve evaluation
-	// posted by Trisomie21
-
-	//Helpers
-	float fBezierCuberoot( float x )
-	{
-		if( x<0.0 ) return -pow(-x,1.0/3.0);
-		return pow(x,1.0/3.0);
-	}
-
-	int fBezierSolfloatubic(in float a,float b,float c, out float r[3])
-	{
-		float  p = b - a*a / 3.0;
-		float  q = a * (2.0*a*a - 9.0*b) / 27.0 + c;
-		float p3 = p*p*p;
-		float  d = q*q + 4.0*p3 / 27.0;
-		float offset = -a / 3.0;
-		if(d >= 0.0) { // Single solution
-			float z = sqrt(d);
-			float u = (-q + z) / 2.0;
-			float v = (-q - z) / 2.0;
-			u = fBezierCuberoot(u);
-			v = fBezierCuberoot(v);
-			r[0] = offset + u + v;
-			return 1;
-		}
-		float u = sqrt(-p / 3.0);
-		float v = acos(-sqrt( -27.0 / p3) * q / 2.0) / 3.0;
-		float m = cos(v), n = sin(v)*1.732050808;
-		r[0] = offset + u * (m + m);
-		r[1] = offset - u * (n + m);
-		r[2] = offset + u * (n - m);
-		return 3;
-	}
-
-
-	// Here's the function
-	float fBezier(float2 p, float2 P0, float2 P1, float2 P2)
-	{
-		float dis = 1e20;
-		float2  sb = (P1 - P0) * 2.0;
-		float2  sc = P0 - P1 * 2.0 + P2;
-		float2  sd = P1 - P0;
-		float sA = 1.0 / dot(sc, sc);
-		float sB = 3.0 * dot(sd, sc);
-		float sC = 2.0 * dot(sd, sd);
-	
-		float2  D = P0 - p;
-
-		float a = sA;
-		float b = sB;
-		float c = sC + dot(D, sc);
-		float d = dot(D, sd);
-
-		float res[3];
-		int n = fBezierSolfloatubic(b*a, c*a, d*a, res);
-
-		float t = clamp(res[0],0.0, 1.0);
-		float2 pos = P0 + (sb + sc*t)*t;
-		dis = min(dis, length(pos - p));
-	
-		if(n>1) 
-		{
-			t = clamp(res[1],0.0, 1.0);
-			pos = P0 + (sb + sc*t)*t;
-			dis = min(dis, length(pos - p));
-			
-			t = clamp(res[2],0.0, 1.0);
-			pos = P0 + (sb + sc*t)*t;
-			dis = min(dis, length(pos - p));	    
-		}
-
-		return dis;
 	}
 
 	// Strut Lattices
