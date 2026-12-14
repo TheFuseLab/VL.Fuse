@@ -1175,6 +1175,12 @@
             Interface for components that need to prepare the shader graph before compilation.
             </summary>
         </member>
+        <member name="T:Fuse.CheckIdsVisitor">
+            <summary>
+            Gives nodes with the same hash code unique names: the n-th one visited is named after its base name with "_n",
+            except the first. The names are given anew in each visit, as the visit order can differ from one shader to the next.
+            </summary>
+        </member>
         <member name="T:Fuse.ShaderCompilationResult">
             <summary>
             Result of a unified shader compilation pass that collects all properties,
@@ -1228,8 +1234,8 @@
         </member>
         <member name="F:Fuse.HandleNullInputMode.SetOff">
             <summary>
-            Mark the node as having null input, causing it to generate default source code.
-            This is the default behavior.
+            Mark the node as having null input, causing it to generate default source code: its result
+            declared with its default value. This is the default behavior.
             </summary>
         </member>
         <member name="T:Fuse.InlineDecision">
@@ -1390,6 +1396,12 @@
             <param name="depth">Remaining depth for nested inlining.</param>
             <returns>The expression wrapped in parentheses, or the ID if no expression available.</returns>
         </member>
+        <member name="M:Fuse.AbstractShaderNode.SetInstanceName(System.UInt32)">
+            <summary>
+            Names this node as the <paramref name="instance"/>-th node with its hash code in a shader: with its base name
+            for the first, and with "_" and the number for the others.
+            </summary>
+        </member>
         <member name="P:Fuse.AbstractShaderNode.SemanticName">
             <summary>
             Optional user-friendly name for this node, used to generate more readable shader code.
@@ -1526,6 +1538,11 @@
             compiles again with default parameters (numthreads 1,1,1). An effect that comes back as current is kept.
             </summary>
         </member>
+        <member name="M:Fuse.ITextureInput.TextureCoordinateCount">
+            <summary>
+            The number of coordinates that index the texture as it is declared in the shader.
+            </summary>
+        </member>
         <member name="T:Fuse.TypeHelpers">
             <summary>
             Utility methods for type conversions between C# types and GPU/shader types.
@@ -1535,6 +1552,13 @@
             Pattern-matching overloads for <see cref="T:Fuse.AbstractShaderNode"/> are provided
             for runtime type resolution.
             </remarks>
+        </member>
+        <member name="M:Fuse.TypeHelpers.TextureCoordinateCount(Stride.Graphics.Texture)">
+            <summary>
+            The number of coordinates that index a texture of the type <see cref="M:Fuse.TypeHelpers.TextureTypeName(Stride.Graphics.Texture,System.Boolean)"/> declares: 1 for a
+            Texture1D, 2 for a Texture2D, 3 for a Texture2DArray, Texture3D or TextureCube. Without a texture it is 2, as the
+            texture is declared as a Texture2D then.
+            </summary>
         </member>
         <member name="M:Fuse.TypeHelpers.IsRawBuffer(Stride.Graphics.Buffer)">
             <summary>
