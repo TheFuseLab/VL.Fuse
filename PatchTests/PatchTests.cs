@@ -1,9 +1,8 @@
 ﻿using System;
 using NUnit.Framework;
-using NUnit.Framework.Internal;
 using System.Collections.Generic;
 using System.IO;
-using System.Reflection;
+using System.Linq;
 using System.Threading.Tasks;
 using VL.TestFramework;
 
@@ -20,65 +19,40 @@ namespace Fuse.Tests
         [OneTimeSetUp]
         public void Setup()
         {
-            testEnvironment = CreateEnvironment();
+            var exe = Environment.GetEnvironmentVariable("VVVV_EXE")
+                ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
+                    "vvvv", "vvvv_gamma_7.1-win-x64", "vvvv.exe");
+            var nugets = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "vvvv", "gamma", "nugets");
+            testEnvironment = TestEnvironmentLoader.Load(exe, [Directory.GetParent(PackageRoot).FullName, nugets]);
         }
 
         [OneTimeTearDown]
         public void TearDown()
         {
-            testEnvironment.Dispose();
+            testEnvironment?.Dispose();
             testEnvironment = null;
         }
 
-        private static TestEnvironment CreateEnvironment()
-        {
-            var vvvvExePath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "vvvv", "vvvv_gamma_7.0-win-x64", "vvvv.exe");
-            return TestEnvironmentLoader.Load(vvvvExePath, [MainLibPath, RepositoriesPath]);
-        }
+        // Discover only this checkout, even when other VL.Fuse versions are installed.
+        private static readonly string PackageRoot =
+            Path.GetFullPath(Path.Combine(TestContext.CurrentContext.TestDirectory, "../../../.."));
 
         public static IEnumerable<TestCaseData> NormalPatches()
         {
-            using var testEnv = CreateEnvironment();
-            foreach (var p in testEnv.GetPackages())
+            var files = Directory.EnumerateFiles(PackageRoot, "*.vl")
+                .Concat(Directory.EnumerateFiles(Path.Combine(PackageRoot, "vl"), "*.vl"))
+                .Concat(Directory.EnumerateFiles(Path.Combine(PackageRoot, "help"), "*.vl", SearchOption.AllDirectories));
+
+            foreach (var file in files.OrderBy(path => path, StringComparer.OrdinalIgnoreCase))
             {
-                if (p.Identity.Id != "VL.Fuse")
-                    continue;
-
-                foreach (var f in p.Files)
-                {
-                    if (Path.GetExtension(f.AbsolutePath) != ".vl")
-                        continue;
-
-                    if (f.PackagePath.Contains("R&D"))
-                        continue;
-                    if (f.PackagePath.Contains("help obsolete"))
-                        continue;
-                    if (f.PackagePath.Contains("help_to_check"))
-                        continue;
-
-                    var testCase = new TestCaseData(f.AbsolutePath)
-                        .SetCategory(p.Identity.ToString())
-                        .SetArgDisplayNames(f.PackagePath);
-
-                    if (f.PackagePath.Contains("Nodevember23"))
-                        testCase = testCase.Ignore("Needs Fuse.SketchBook");
-
-                    yield return testCase;
-                }
+                var relative = Path.GetRelativePath(PackageRoot, file).Replace('\\', '/');
+                var testCase = new TestCaseData(file).SetCategory("VL.Fuse").SetArgDisplayNames(relative);
+                if (relative.Contains("Nodevember23"))
+                    testCase.Ignore("Needs Fuse.SketchBook");
+                yield return testCase;
             }
         }
-
-
-        public static string MainLibPath;
-        public static string RepositoriesPath;
-
-        static PatchTests()
-        {
-            var currentDirectory = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location);
-            MainLibPath = @"D:\development\vl\repo";
-            RepositoriesPath =  @"C:\Users\Christian\AppData\Local\vvvv\gamma\nugets";
-        }
-
 
         /// <summary>
         /// Checks if the document comes with compile time errors (e.g. red nodes). Doesn't actually run the patches.

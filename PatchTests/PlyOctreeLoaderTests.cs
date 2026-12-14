@@ -16,7 +16,8 @@ namespace PatchTests;
 [TestFixture]
 public class PlyOctreeLoaderTests
 {
-    private const string TestPlyFile = @"D:\development\imaginary friends\DL_2023_06_DATALAND ASSETS\ga_art_v1\global\forest_scenebuilder_exports\scene.ply";
+    private static readonly string TestPlyFile = Environment.GetEnvironmentVariable("FUSE_TEST_PLY")
+        ?? Path.GetFullPath(Path.Combine(TestContext.CurrentContext.TestDirectory, "../../../../resources/models/Tree.ply"));
 
     [SetUp]
     public void Setup()
