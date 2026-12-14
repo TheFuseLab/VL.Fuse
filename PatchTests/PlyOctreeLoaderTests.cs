@@ -55,6 +55,8 @@ public class PlyOctreeLoaderTests
         Assert.That(loader.FieldOrder.Length, Is.GreaterThan(0), "Should have field order");
         Assert.That(loader.NodeBufferData.Length, Is.GreaterThan(0), "Should have node buffer");
         Assert.That(loader.IndexBufferData.Length, Is.GreaterThan(0), "Should have index buffer");
+        Assert.That(OctreeLodHelper.ValidateIndexBuffer(loader.IndexBufferData, loader.IndexCount,
+            loader.VertexCount, out var error), Is.True, error);
 
         Console.WriteLine($"Loaded {loader.VertexCount:N0} vertices, {loader.NodeCount:N0} nodes");
     }
@@ -326,7 +328,8 @@ public class PlyOctreeLoaderTests
         Assert.That(loader2.IndexCount, Is.EqualTo(loader1.IndexCount), "Index count should match");
         Assert.That(loader2.FieldOrder, Is.EqualTo(loader1.FieldOrder), "Field order should match");
         Assert.That(loader2.NodeBufferData.Length, Is.EqualTo(loader1.NodeBufferData.Length), "Node buffer size should match");
-        Assert.That(loader2.IndexBufferData.Length, Is.EqualTo(loader1.IndexBufferData.Length), "Index buffer size should match");
+        Assert.That(loader2.IndexBufferData.AsSpan().SequenceEqual(loader1.IndexBufferData), Is.True,
+            "The cached octree must preserve the progressive point order within each leaf");
     }
 
     #endregion
