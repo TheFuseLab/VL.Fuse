@@ -55,10 +55,9 @@ public abstract class AbstractRegion : ShaderNode<GpuVoid>
 
                     break;
                 default:
-                    var myInput = inputs[i] == null
-                        ? AbstractCreation.AbstractConstant(descriptions[i].TypeInfo, 0f)
-                        : inputs[i];
-                    //var myDeclareValue = AbstractCreation.AbstractDeclareValueAssigned(subContextFactory, myInput);
+                    // The loop writes back to this slot. A literal cannot be the assignment target.
+                    var myInput = inputs[i] ?? AbstractCreation.AbstractDeclareValueAssigned(
+                        subContextFactory, AbstractCreation.AbstractConstant(descriptions[i].TypeInfo, 0f));
                     myInputs.Add(myInput);
 
                     var myOutput = i >= outputs.Count

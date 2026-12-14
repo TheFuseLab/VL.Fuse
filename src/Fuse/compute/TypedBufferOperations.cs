@@ -122,6 +122,7 @@ public class TypedBufferAppend<T> : AbstractTypedFunction<T, GpuVoid> where T : 
     public TypedBufferAppend(NodeContext nodeContext, ShaderNode<Buffer<T>> theBuffer, ShaderNode<T> theValue) : base(
         nodeContext, "appendBuffer")
     {
+        SetProperty(BufferCounterMutation, true);
         _buffer = theBuffer;
         _value = theValue;
 
@@ -156,6 +157,7 @@ public class TypedBufferConsume<T> : AbstractTypedFunction<T, T> where T : unman
     public TypedBufferConsume(NodeContext nodeContext, ShaderNode<Buffer<T>> theBuffer, ShaderNode<T> theDefault) :
         base(nodeContext, "consumeBuffer", theDefault)
     {
+        SetProperty(BufferCounterMutation, true);
         _buffer = theBuffer;
         SetInputs(new List<AbstractShaderNode> { theBuffer });
     }

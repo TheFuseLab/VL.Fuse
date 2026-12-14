@@ -73,7 +73,9 @@ ${cases}
         _cases = inputs.ToList();
         _default = theDefault;
         var myIns = new List<AbstractShaderNode> { _check };
-        myIns.AddRange(_cases);
+        // Preserve empty case slots for indexing, but only traverse connected nodes.
+        // A null graph input would disable code generation for the entire switch.
+        myIns.AddRange(_cases.Where(input => input != null));
         if (theDefault != null) myIns.Add(theDefault);
 
         SetInputs(myIns);
@@ -85,7 +87,7 @@ ${cases}
         var c = 0;
         inputs.ForEach(input =>
         {
-            var switchVal = input != null ? input.ID : TypeHelpers.GetDefaultForType<T>();
+            var switchVal = input?.ID ?? theDefault?.ID ?? TypeHelpers.GetDefaultForType<T>();
             stringBuilder.Append("    case " + c + ":" + Environment.NewLine);
             stringBuilder.Append("        ${resultName} = " + switchVal + ";" + Environment.NewLine);
             stringBuilder.Append("        break;" + Environment.NewLine);

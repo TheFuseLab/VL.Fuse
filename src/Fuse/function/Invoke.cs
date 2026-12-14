@@ -71,6 +71,7 @@ public class Invoke<T> : ShaderNode<T>
             }
         }
 
+        inputs.AddRange(theDelegate.CapturedIndices);
         SetInputs(inputs);
     }
 
