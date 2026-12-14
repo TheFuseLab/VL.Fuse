@@ -1,0 +1,44 @@
+shader FuseCameraDepth
+{
+    // Some draw paths bind Projection but leave Camera's depth fields at the
+    // Stride defaults. Recover distances for standard right-handed projections.
+    float2 fuseClipRange(float4x4 projection, float2 fallback)
+    {
+        float a = projection._33;
+        float b = projection._43;
+        if (projection._34 == -1.0 && projection._44 == 0.0 && a <= -1.0 && b < 0.0)
+        {
+            float farDistance = fallback.y;
+            if (a < -1.0) farDistance = b / (a + 1.0);
+            return float2(b / a, farDistance);
+        }
+        if (projection._34 == 0.0 && projection._44 == 1.0 && a < 0.0 && b <= 0.0)
+            return float2(b / a, (b - 1.0) / a);
+
+        return fallback;
+    }
+
+    float fuseNearClipPlane(float supplied, float4x4 projection)
+    {
+        if (supplied != 1.0) return supplied;
+        return fuseClipRange(projection, float2(supplied, 0.0)).x;
+    }
+
+    float fuseFarClipPlane(float supplied, float4x4 projection)
+    {
+        if (supplied != 100.0) return supplied;
+        return fuseClipRange(projection, float2(0.0, supplied)).y;
+    }
+
+    float2 fuseZProjection(float2 supplied, float4x4 projection)
+    {
+        if (any(supplied != 0.0)) return supplied;
+        if (projection._34 == -1.0 && projection._44 == 0.0 && projection._33 <= -1.0 && projection._43 < 0.0)
+            return float2(-projection._33, projection._43);
+
+        float2 planes = fuseClipRange(projection, float2(0.0, 0.0));
+        if (planes.y <= planes.x) return supplied;
+        float scale = planes.y / (planes.y - planes.x);
+        return float2(scale, -scale * planes.x);
+    }
+};
