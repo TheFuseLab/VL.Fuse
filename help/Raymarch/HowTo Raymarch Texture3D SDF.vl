@@ -37,7 +37,7 @@
             <Pin Id="PAF7Bq0oYFrM8kxFoN9YSJ" Name="value" Kind="InputPin" />
             <Pin Id="LqyCSMGlmnFLiBILKKbQBs" Name="Output" Kind="OutputPin" />
           </Node>
-          <Pad Id="HxWD9AuMNgSOL7lyxWmp3O" Comment="Format" Bounds="336,335,173,15" ShowValueBox="true" isIOBox="true" Value="R32G32B32A32_Float">
+          <Pad Id="HxWD9AuMNgSOL7lyxWmp3O" Comment="Format" Bounds="336,335,173,15" ShowValueBox="true" isIOBox="true" Value="R32_Float">
             <p:TypeAnnotation LastCategoryFullName="Stride.API.Graphics" LastDependency="VL.Stride.vl">
               <Choice Kind="TypeFlag" Name="PixelFormat" />
             </p:TypeAnnotation>
@@ -140,7 +140,7 @@
               <p:stringtype p:Assembly="VL.Core" p:Type="VL.Core.StringType">Comment</p:stringtype>
             </p:ValueBoxSettings>
           </Pad>
-          <Pad Id="TMlZIQUf7bGPZJB7cdGg7o" Bounds="122,167,341,42" ShowValueBox="true" isIOBox="true" Value="Using Compute shader we can write into a texture. &#xD;&#xA;Using Raymarch (Basic) we can raymarch it">
+          <Pad Id="TMlZIQUf7bGPZJB7cdGg7o" Bounds="122,167,440,64" ShowValueBox="true" isIOBox="true" Value="RendererScheduler runs the compute graph each frame to write signed noise into the 3D texture. VolumeSDF samples it. RayMarch (Basic) draws the zero surface.">
             <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
               <Choice Kind="TypeFlag" Name="String" />
             </p:TypeAnnotation>
@@ -150,7 +150,7 @@
             </p:ValueBoxSettings>
           </Pad>
           <Pad Id="ROv1FhpyuMBLDKKqnNjmXS" Comment="Time" Bounds="365,583,52,17" ShowValueBox="true" isIOBox="true" />
-          <Node Bounds="769,920,85,19" Id="CZbdg71mqq1Obvq8FLI0pM">
+          <Node Bounds="1012,1040,85,19" Id="CZbdg71mqq1Obvq8FLI0pM">
             <p:NodeReference LastCategoryFullName="Stride" LastDependency="VL.Stride.Runtime.vl">
               <Choice Kind="NodeFlag" Name="Node" Fixed="true" />
               <Choice Kind="ProcessAppFlag" Name="Group" />
@@ -168,13 +168,13 @@
             </Pin>
             <Pin Id="P0JRZqYcMcqQDN3dqVe88A" Name="Output" Kind="OutputPin" />
           </Node>
-          <Node Bounds="749,960,225,19" Id="Syo1SqcrzeUQTybYvlIgho">
+          <Node Bounds="992,1100,225,19" Id="Syo1SqcrzeUQTybYvlIgho">
             <p:NodeReference LastCategoryFullName="Fuse.Common.Draw" LastDependency="VL.Fuse.vl">
               <Choice Kind="NodeFlag" Name="Node" Fixed="true" />
               <Choice Kind="ProcessAppFlag" Name="HelpWindow (3D View)" />
             </p:NodeReference>
             <Pin Id="OzeLP25Df9MNooHa7h0kp2" Name="Node Context" Kind="InputPin" IsHidden="true" />
-            <Pin Id="KlveANQsGVfLyFgWrpnAoI" Name="Bounds" Kind="InputPin" DefaultValue="1886, 644, 1112, 988" />
+            <Pin Id="KlveANQsGVfLyFgWrpnAoI" Name="Bounds" Kind="InputPin" DefaultValue="40, 50, 860, 760" />
             <Pin Id="PIPCBH7ZR8xNjYreiVoaUS" Name="Scene" Kind="InputPin" />
             <Pin Id="PThWYm7nSugN0vB47fDfuB" Name="Camera" Kind="InputPin" />
             <Pin Id="MsU21PfT40ZLCQ1hRqL4bf" Name="PostFX Enabled" Kind="InputPin" DefaultValue="False" />
@@ -371,11 +371,11 @@
             <Pin Id="U7ybwkYjNbgMQwjp83CNkp" Name="Bump Strength" Kind="InputPin" IsHidden="true" />
             <Pin Id="BUA3Jrgf450OjUzO6Z24YV" Name="Bounding Box Position" Kind="InputPin" />
             <Pin Id="TEf24O0LyBdProVvfaMQlM" Name="Bounding Box Size" Kind="InputPin" />
-            <Pin Id="JMGGpivontaMkFJUC0L624" Name="Maximum Iterations" Kind="InputPin" />
+            <Pin Id="JMGGpivontaMkFJUC0L624" Name="Maximum Iterations" Kind="InputPin" DefaultValue="180" />
             <Pin Id="E2IDBjJSazkLxvla8aR0wX" Name="Is Shadow Caster" Kind="InputPin" />
             <Pin Id="TeX13rBW2yWQYugz4pgZMe" Name="Camera" Kind="InputPin" IsHidden="true" />
             <Pin Id="O1aGE7VXL9WPZ7VslpzRsj" Name="Renderer BoundingBox" Kind="InputPin" IsHidden="true" />
-            <Pin Id="EasUVnMS8PoL04UkCr74J7" Name="Enabled" Kind="InputPin" DefaultValue="False" />
+            <Pin Id="EasUVnMS8PoL04UkCr74J7" Name="Enabled" Kind="InputPin" DefaultValue="True" />
             <Pin Id="JZp4II9qVrLL7tmNk1s9OU" Name="Output" Kind="OutputPin" />
             <Pin Id="LqSubQGoUQ3OqiiKi7DRAg" Name="Last Error" Kind="OutputPin" IsHidden="true" />
             <Pin Id="BfSa8uy7g2kNf12r96nCXP" Name="Shader Code" Kind="OutputPin" IsHidden="true" />
@@ -455,6 +455,24 @@
               <Choice Kind="TypeFlag" Name="Float32" />
             </p:TypeAnnotation>
           </Pad>
+          <Node Bounds="189,1010,101,19" Id="SmX9W9P4JXBQFiutzotmde">
+            <p:NodeReference LastCategoryFullName="Stride.Utils" LastDependency="VL.Stride.Runtime.vl">
+              <Choice Kind="NodeFlag" Name="Node" Fixed="true" />
+              <Choice Kind="ProcessAppFlag" Name="RendererScheduler" />
+            </p:NodeReference>
+            <Pin Id="HpxnOWASOirOcf67HWojZt" Name="Node Context" Kind="InputPin" IsHidden="true" />
+            <Pin Id="OSRs4whukMrPnu5GceZP8Q" Name="Renderer" Kind="InputPin" />
+            <Pin Id="Id6Tki1JnvDNnyswLgDQ6A" Name="Output" Kind="OutputPin" />
+          </Node>
+          <Pad Id="C4wU9OijaLpwogGrUoQtGo" Bounds="730,310,268,85" ShowValueBox="true" isIOBox="true" Value="For a volume preview, replace the RayMarch (Basic) connection on Group with Raymarch (Volume). Use w to adjust opacity.">
+            <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
+              <Choice Kind="TypeFlag" Name="String" />
+            </p:TypeAnnotation>
+            <p:ValueBoxSettings>
+              <p:fontsize p:Type="Int32">9</p:fontsize>
+              <p:stringtype p:Assembly="VL.Core" p:Type="VL.Core.StringType">Comment</p:stringtype>
+            </p:ValueBoxSettings>
+          </Pad>
         </Canvas>
         <Patch Id="MHHUhHpA9aeL5KnoHWfNVd" Name="Create" />
         <Patch Id="K2vf7tXNmtoLPfaTW44wad" Name="Update" />
@@ -495,7 +513,7 @@
         <Link Id="OYidPpCJnLCOaXFiiSlVtq" Ids="UacewEjsivSOYiAhUuWQpV,UOQPJmf8m8QO13B9wQ1lUi" />
         <Link Id="VcY8mJps4P5MGek45D1hPd" Ids="UacewEjsivSOYiAhUuWQpV,Lp6ZOvheyRdPg48fjIwMyP" />
         <Link Id="Ho2CmLrVmvrP8jN6pftJCL" Ids="UacewEjsivSOYiAhUuWQpV,CpLe3w7ar92NuUGjeu6Ehl" />
-        <Link Id="GpUilmaqgECOU30wlWxhH5" Ids="FZVOU5dnWrJNaaxvCWSlND,KFRr8DTWWZ9PqCagqW7bpa" />
+        <Link Id="GpUilmaqgECOU30wlWxhH5" Ids="JZp4II9qVrLL7tmNk1s9OU,KFRr8DTWWZ9PqCagqW7bpa" />
         <Link Id="DJU7ZieRYhRNmtnjAuFFeK" Ids="OV1g0L7B4VONIaGsJEA3I8,PAF7Bq0oYFrM8kxFoN9YSJ" />
         <Link Id="SainwDls7RtPcIwvDItAYW" Ids="P0JRZqYcMcqQDN3dqVe88A,PIPCBH7ZR8xNjYreiVoaUS" />
         <Link Id="S2IoTOk20MGPveA7IHhmdb" Ids="KVeHHizpRx3PKKE70xitRS,NEWAEJHZqlgLY6HRWgyij0" />
@@ -505,6 +523,7 @@
         <Link Id="BbtFUBYHKe5LCecNlZ4VYO" Ids="RtLdrl6vm9hQFaTqOJfn9r,Ghw1KhkBNhDMNlJoR3HnSg" />
         <Link Id="RSJOnWh6T4nQLTiKVQOnN0" Ids="FPzVXxHH5dBQJSfpHlo8pU,G2txBQHk57ONHgaV1Xu0Yk" />
         <Link Id="S1bw6sx9nSgLd0CJxrcXiF" Ids="Vl8alk9pe3vPmQCPXvenuU,En9TVKVUrODMZwdjEK4QLv" />
+        <Link Id="VhRRMTzMH7mH4YPv7ZIwse" Ids="SsyWo5HpRIPNMiSdLTWjKC,OSRs4whukMrPnu5GceZP8Q" />
       </Patch>
     </Node>
   </Patch>
