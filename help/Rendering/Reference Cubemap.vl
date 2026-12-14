@@ -232,7 +232,7 @@
               <Choice Kind="ProcessAppFlag" Name="HelpWindow (3D View)" />
             </p:NodeReference>
             <Pin Id="Me5AWQWmchpNcKgXKs0wsN" Name="Node Context" Kind="InputPin" IsHidden="true" />
-            <Pin Id="Ejdd9lF3E30O87oVqscDrl" Name="Bounds" Kind="InputPin" DefaultValue="1418, 313, 1115, 988" />
+            <Pin Id="Ejdd9lF3E30O87oVqscDrl" Name="Bounds" Kind="InputPin" DefaultValue="50, 50, 860, 760" />
             <Pin Id="QrSDbfayvU9NXGPP27qndK" Name="Scene" Kind="InputPin" />
             <Pin Id="UmjZXArrwo4OeMJbZwJP9Q" Name="Camera" Kind="InputPin" />
             <Pin Id="HAmt1HwuqJCN772Z5A7EEL" Name="PostFX Enabled" Kind="InputPin" DefaultValue="False" />
@@ -243,7 +243,7 @@
             <Pin Id="NpGCYalzgiVOipqC0o0Bwh" Name="Stage Enabled" Kind="InputPin" />
             <Pin Id="QHVsT96i6TYMhOmRsS6H0o" Name="LightPreset" Kind="InputPin" />
             <Pin Id="KpB17HyYEKJMa5DBI68JGq" Name="Background Enabled" Kind="InputPin" />
-            <Pin Id="LpusmAJnqcCNxG5WbKVdHM" Name="Title" Kind="InputPin" IsHidden="true" />
+            <Pin Id="LpusmAJnqcCNxG5WbKVdHM" Name="Title" Kind="InputPin" IsHidden="true" DefaultValue="Cubemap from mesh normals" />
             <Pin Id="VV5pPErIqzbPIQXAIzZ4uJ" Name="Enabled" Kind="InputPin" />
             <Pin Id="Fhzzm6L324mNhmMaCK0wUy" Name="Output" Kind="OutputPin" />
             <Pin Id="TwYaIU5G9B7OOYRhvpxvLE" Name="Game Window" Kind="OutputPin" />
@@ -274,7 +274,7 @@
             <Pin Id="FgdbZhvoEpBQdflnA0nJWV" Name="Enabled" Kind="InputPin" />
             <Pin Id="Spp4xqgl48JOH7MjsoOBH9" Name="Output" Kind="OutputPin" />
           </Node>
-          <Pad Id="BKe92SmK30GQXopvPd3Tnp" Comment="Radius" Bounds="269,907,35,15" ShowValueBox="true" isIOBox="true" Value="0.97">
+          <Pad Id="BKe92SmK30GQXopvPd3Tnp" Comment="Radius" Bounds="269,907,35,15" ShowValueBox="true" isIOBox="true" Value="1.65">
             <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
               <Choice Kind="TypeFlag" Name="Float32" />
             </p:TypeAnnotation>
@@ -312,7 +312,7 @@
             <Pin Id="Q9Db2hzp9CTO6YZvlb11nF" Name="Input 2" Kind="InputPin" />
             <Pin Id="QC99BehoroaLPo2rxgh8qa" Name="Output" Kind="OutputPin" />
           </Node>
-          <Pad Id="Pz72Jii0cJjNsrJSg5id0I" Comment="Condition" Bounds="160,669,35,35" ShowValueBox="true" isIOBox="true" Value="True">
+          <Pad Id="Pz72Jii0cJjNsrJSg5id0I" Comment="Use FilePath" Bounds="160,669,35,35" ShowValueBox="true" isIOBox="true" Value="True">
             <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
               <Choice Kind="ImmutableTypeFlag" Name="Boolean" />
             </p:TypeAnnotation>
@@ -320,7 +320,16 @@
               <p:buttonmode p:Assembly="VL.UI.Forms" p:Type="VL.HDE.PatchEditor.Editors.ButtonModeEnum">Toggle</p:buttonmode>
             </p:ValueBoxSettings>
           </Pad>
-          <Pad Id="Gt4NQJXhVZaLNwggwE6wms" Bounds="882,564,344,216" ShowValueBox="true" isIOBox="true" Value="creates a cube map based on a filepath to work with it keep the following naming scheme &#xD;&#xA;first file does just have the filename  &#xD;&#xA;following files get a counter prepend &#xD;&#xA;e.g. &#xD;&#xA;file 1 -&gt; pos_x -&gt; cubemap.jpg&#xD;&#xA;file 2 -&gt; neg_x -&gt; cubemap_1.jpg&#xD;&#xA;file 3 -&gt; pos_y -&gt; cubemap_2.jpg&#xD;&#xA;file 4 -&gt; neg_y -&gt; cubemap_3.jpg&#xD;&#xA;file 5 -&gt; pos_z -&gt; cubemap_4.jpg&#xD;&#xA;file 6 -&gt; neg_z -&gt; cubemap_5.jpg&#xD;&#xA;">
+          <Pad Id="Gt4NQJXhVZaLNwggwE6wms" Bounds="882,564,344,216" ShowValueBox="true" isIOBox="true" Value="CubeMap (FilePath) loads six square images from one folder. Select the first file. The suffix sets the face.&#xD;&#xA;&#xD;&#xA;+X   gallery.jpg&#xD;&#xA;-X    gallery_1.jpg&#xD;&#xA;+Y   gallery_2.jpg&#xD;&#xA;-Y    gallery_3.jpg&#xD;&#xA;+Z   gallery_4.jpg&#xD;&#xA;-Z    gallery_5.jpg">
+            <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
+              <Choice Kind="TypeFlag" Name="String" />
+            </p:TypeAnnotation>
+            <p:ValueBoxSettings>
+              <p:fontsize p:Type="Int32">9</p:fontsize>
+              <p:stringtype p:Assembly="VL.Core" p:Type="VL.Core.StringType">Comment</p:stringtype>
+            </p:ValueBoxSettings>
+          </Pad>
+          <Pad Id="CXp2NM27N896Jsmrz5yHkh" Bounds="476,777,360,127" ShowValueBox="true" isIOBox="true" Value="Use FilePath switches between the gallery (on) and the six basilica images (off). Orbit the sphere to inspect the faces. Sample uses the mesh normal as a 3D direction. Keep X, Y and Z connected to select the correct face.">
             <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
               <Choice Kind="TypeFlag" Name="String" />
             </p:TypeAnnotation>

@@ -87,15 +87,15 @@ public class TextureFunction<T> : ShaderNode<T>
     {
         if (ShaderNodesUtil.HasNullValue(_arguments) || _texture == null) return GenerateDefaultSource();
 
-        // Keep the coordinate graph and a writable result while a volume still exposes a
-        // lower-dimensional placeholder. Once ready, sample all three coordinates.
-        var volumeSample = _functionName == "SampleLevel" && _arguments.Count >= 3 &&
-                           _arguments[1] is ShaderNode<Vector3>;
-        if (volumeSample && _texture.TextureCoordinateCount() < 3)
+        // A cubemap or volume can still expose a 2D placeholder while loading. Keep the
+        // direction in the graph and the result writable until all three coordinates are valid.
+        var sample3D = _functionName is "Sample" or "SampleLevel" &&
+                       _arguments.Count >= 2 && _arguments[1] is ShaderNode<Vector3>;
+        if (sample3D && _texture.TextureCoordinateCount() < 3)
             return "${resultType} ${resultName} = (${resultType})0;";
 
-        // Stride declares untyped textures in pixel shaders, so a scalar density uses the red channel.
-        var channel = volumeSample && typeof(T) == typeof(float) ? ".x" : "";
+        // Stride declares untyped textures in pixel shaders, so scalar results use the red channel.
+        var channel = sample3D && typeof(T) == typeof(float) ? ".x" : "";
         return ShaderNodesUtil.Evaluate("${resultType} ${resultName} = ${texture}.${function}(${arguments})" + channel + ";",
             new Dictionary<string, string>
             {

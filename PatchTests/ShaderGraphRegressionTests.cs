@@ -429,6 +429,43 @@ public class ShaderGraphRegressionTests
         Assert.That(result.SourceCode, Does.Contain($"{texture.ID}.SampleLevel({sampler.ID}, {uv.ID}, 0)"));
     }
 
+    [TestCase(2, "Texture2D")]
+    [TestCase(3, "TextureCube")]
+    public void CubeSampleKeepsTheDirectionUntilTheCubeIsReady(int coordinates, string declaration)
+    {
+        var context = NodeContext.CurrentRoot;
+        var texture = new VolumeInput(coordinates);
+        var sampler = new SamplerInput(context);
+        var normal = new FunctionParameter<Vector3>(context, null);
+        var result = new TextureFunction<Vector4>(context, "Sample", texture, [sampler, normal], null);
+        var source = $@"
+            {declaration} {texture.ID};
+            SamplerState {sampler.ID};
+            float4 main(float3 {normal.ID} : NORMAL) : SV_Target {{
+                {result.SourceCode}
+                return {result.ID};
+            }}";
+        using var compiled = SharpDX.D3DCompiler.ShaderBytecode.Compile(source, "main", "ps_5_0",
+            SharpDX.D3DCompiler.ShaderFlags.WarningsAreErrors);
+        Assert.That(compiled.HasErrors, Is.False, compiled.Message);
+        Assert.That(result.Ins, Does.Contain(normal));
+        if (coordinates == 3)
+            Assert.That(result.SourceCode, Does.Contain($"{texture.ID}.Sample({sampler.ID}, {normal.ID});"));
+        else
+            Assert.That(result.SourceCode, Does.Contain($"{result.ID} = (float4)0;"));
+    }
+
+    [Test]
+    public void PlanarSampleStillUsesBothTextureCoordinates()
+    {
+        var context = NodeContext.CurrentRoot;
+        var texture = new VolumeInput(2);
+        var sampler = new SamplerInput(context);
+        var uv = new FunctionParameter<Vector2>(context, null);
+        var result = new TextureFunction<Vector4>(context, "Sample", texture, [sampler, uv], null);
+        Assert.That(result.SourceCode, Does.Contain($"{texture.ID}.Sample({sampler.ID}, {uv.ID});"));
+    }
+
     [Test]
     public void VectorVolumeSamplesKeepAllChannels()
     {
