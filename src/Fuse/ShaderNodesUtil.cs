@@ -69,10 +69,28 @@ public static class ShaderNodesUtil
     public static bool DebugShaderGeneration = false;
     public static bool DebugVisit = false;
     public static bool TimeShaderGeneration = false;
-    public static bool TraceShaderSource { get; set; } =
+    // The environment variables win over the setters: app patches set TraceShaderSource / ShaderDumpDirectory every
+    // frame (e.g. from an IOBox = False), which would otherwise switch an env-requested trace off after the first frame.
+    private static readonly bool TraceShaderSourceFromEnvironment =
         string.Equals(Environment.GetEnvironmentVariable("FUSE_TRACE_SHADER_SOURCE"), "1", StringComparison.Ordinal);
-    public static string ShaderDumpDirectory { get; set; } =
+    private static readonly string ShaderDumpDirectoryFromEnvironment =
         Environment.GetEnvironmentVariable("FUSE_SHADER_DUMP_DIR");
+    private static bool _traceShaderSource;
+    private static string _shaderDumpDirectory;
+
+    public static bool TraceShaderSource
+    {
+        get => TraceShaderSourceFromEnvironment || _traceShaderSource;
+        set => _traceShaderSource = value;
+    }
+
+    public static string ShaderDumpDirectory
+    {
+        get => string.IsNullOrWhiteSpace(ShaderDumpDirectoryFromEnvironment)
+            ? _shaderDumpDirectory
+            : ShaderDumpDirectoryFromEnvironment;
+        set => _shaderDumpDirectory = value;
+    }
     public static bool ValidateGeneratedShaderSource { get; set; } = false;
     public static bool ThrowOnInvalidGeneratedShader { get; set; } = false;
 
@@ -275,6 +293,67 @@ public static class ShaderNodesUtil
         catch (Exception ex)
         {
             Logging.FuseLogger.Warning($"Failed to dump shader source for {shaderName}: {ex.Message}");
+        }
+    }
+
+    // ValueInput trace (FUSE_TRACE_SHADER_SOURCE=1): writes <dump dir>\value_inputs.log. FUSE_TRACE_INPUT_FILTER limits
+    // the per-input lines to inputs whose ID or node path contains the given text (the per-shader lines are always written).
+    private static readonly string ValueInputTraceFilter = Environment.GetEnvironmentVariable("FUSE_TRACE_INPUT_FILTER");
+    private static readonly object ValueInputTraceLock = new();
+
+    internal static bool ValueInputTraceMatches(string id, NodeContext nodeContext)
+    {
+        if (string.IsNullOrEmpty(ValueInputTraceFilter)) return true;
+        if (id != null && id.Contains(ValueInputTraceFilter, StringComparison.Ordinal)) return true;
+        return nodeContext != null && nodeContext.Path.ToString().Contains(ValueInputTraceFilter, StringComparison.Ordinal);
+    }
+
+    internal static string CollectionTag(ParameterCollection parameters) =>
+        parameters == null ? "null" : "P" + System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(parameters).ToString("X8");
+
+    internal static void TraceValueInput(string line)
+    {
+        try
+        {
+            lock (ValueInputTraceLock)
+            {
+                File.AppendAllText(Path.Combine(ResolveShaderDumpDirectory(), "value_inputs.log"),
+                    $"{DateTime.Now:HH:mm:ss.fff} T{Environment.CurrentManagedThreadId} {line}{Environment.NewLine}");
+            }
+        }
+        catch (Exception ex)
+        {
+            Logging.FuseLogger.Warning($"Failed to write value input trace: {ex.Message}");
+        }
+    }
+
+    private static readonly HashSet<string> RawBindingsSeen = new();
+
+    /// <summary>
+    /// Trace aid for D3D "not a Structured Buffer" mismatches: logs once per (node path, stride, flags) when a buffer
+    /// without the StructuredBuffer flag is bound to a BufferInput (whose declaration is always a StructuredBuffer).
+    /// The path holds the VL element IDs of the consuming node, so it can be looked up in the .vl documents.
+    /// </summary>
+    public static void DumpRawBufferBinding(Stride.Graphics.Buffer buffer, NodeContext nodeContext, string declaration)
+    {
+        if ((buffer.Flags & Stride.Graphics.BufferFlags.StructuredBuffer) != 0)
+            return;
+        try
+        {
+            var path = nodeContext?.Path.ToString() ?? "?";
+            var line = $"stride={buffer.StructureByteStride} size={buffer.SizeInBytes} flags={buffer.Flags} " +
+                       $"view={buffer.ViewFormat} decl={declaration} path={path}";
+            lock (RawBindingsSeen)
+            {
+                if (!RawBindingsSeen.Add($"{path}|{buffer.StructureByteStride}|{buffer.Flags}"))
+                    return;
+                File.AppendAllText(Path.Combine(ResolveShaderDumpDirectory(), "raw_buffer_bindings.log"),
+                    $"{DateTime.Now:HH:mm:ss.fff} {line}{Environment.NewLine}");
+            }
+        }
+        catch (Exception ex)
+        {
+            Logging.FuseLogger.Warning($"Failed to log raw buffer binding: {ex.Message}");
         }
     }
 
@@ -605,6 +684,47 @@ public static class ShaderNodesUtil
     public static NodeContextOverride SetParentContext(NodeContext nodeContext)
     {
         return new NodeContextOverride(nodeContext);
+    }
+
+    private static readonly List<(VLComputeEffectShader Effect, long ReplacedAt)> ReplacedEffects = new();
+    private const long ReleaseDelayMs = 2000;
+
+    /// <summary>
+    /// Disposes compute effects that a rebuild of the compute graph replaced. Without it a replaced effect is never
+    /// disposed and every Fuse input keeps its parameter collection tracked: each rebuild makes every later value set and
+    /// rebuild slower (issue #189). Call it where a ComputeShaderGraph instance takes over its new effect, with the
+    /// effect it held before (FrameDelay in the same Cache: per-instance state; instances in a loop share a node path,
+    /// so no path or context key). The same effect passing again (Enabled, dispatcher or thread group changes re-run the
+    /// Cache) is left alone. A replaced effect is disposed only after ReleaseDelayMs and at a later call (of any
+    /// instance), never in the frame of the swap: a stage may still dispatch the old one, and a disposed effect
+    /// compiles again with default parameters (numthreads 1,1,1). An effect that comes back as current is kept.
+    /// </summary>
+    // ReSharper disable once UnusedMember.Global
+    // accessed from vl (ComputeShaderGraph)
+    public static VLComputeEffectShader ReleaseReplaced(VLComputeEffectShader previous, VLComputeEffectShader current)
+    {
+        var now = Environment.TickCount64;
+        List<VLComputeEffectShader> release = null;
+        lock (ReplacedEffects)
+        {
+            if (current != null) ReplacedEffects.RemoveAll(r => ReferenceEquals(r.Effect, current));
+            if (previous != null && !ReferenceEquals(previous, current) && !ReplacedEffects.Exists(r => ReferenceEquals(r.Effect, previous)))
+                ReplacedEffects.Add((previous, now));
+            for (int i = ReplacedEffects.Count - 1; i >= 0; i--)
+            {
+                if (now - ReplacedEffects[i].ReplacedAt < ReleaseDelayMs) continue;
+                (release ??= new List<VLComputeEffectShader>()).Add(ReplacedEffects[i].Effect);
+                ReplacedEffects.RemoveAt(i);
+            }
+        }
+        if (release != null)
+            foreach (var old in release)
+            {
+                try { old.Dispose(); }
+                catch (Exception e) { Logging.FuseLogger.Warning($"ReleaseReplaced: disposing a replaced compute effect failed: {e.Message}"); }
+                if (TraceShaderSource) TraceValueInput($"release-replaced effect={old.GetHashCode():X8}");
+            }
+        return current;
     }
 
     public static uint GetHashCode(NodeContext nodeContext)

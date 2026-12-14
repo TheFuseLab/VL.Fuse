@@ -348,6 +348,11 @@ public class BufferTypeTracker<T> : GpuTypeTracker<Buffer>
     public BufferType BufferType { get; set; }
 
     /// <summary>
+    /// Keeps a raw buffer declared as StructuredBuffer, see <see cref="compute.IBufferDeclaration"/>.
+    /// </summary>
+    public bool RequireStructured { get; set; }
+
+    /// <summary>
     /// Also reports a change the first time the wrapped buffer actually exists, even when the
     /// declaration text is unchanged (which it is whenever <see cref="BufferType"/> is pinned
     /// rather than left at <see cref="BufferType.Auto"/>).
@@ -360,23 +365,28 @@ public class BufferTypeTracker<T> : GpuTypeTracker<Buffer>
     /// into a single declaration - cannot do so against a null. Treating "the resource I was
     /// declared against has come into existence" as a declaration change gives the graph exactly one
     /// rebuild at that moment, with real buffers in hand. It fires once per buffer input, on the
-    /// null -> non-null edge only.
+    /// first null -> non-null edge only.
+    /// A buffer that goes away afterwards keeps its declaration, and its return is no change unless
+    /// the declaration differs from the one before. A buffer made from data whose count drops to 0
+    /// (tracked visitors, hands, culled instances) is null in between; reporting those edges built
+    /// every shader that reads the buffer again, each time adding a parameter collection to every
+    /// input that is never removed, so the main thread got slower with every edge.
     /// </remarks>
     public override bool CheckDeclaration(Buffer value)
     {
+        if (value == null && _hadBuffer) return false;
+
         var changed = base.CheckDeclaration(value);
+        if (value == null || _hadBuffer) return changed;
 
-        var hasBuffer = value != null;
-        if (hasBuffer == _hadBuffer) return changed;
-
-        _hadBuffer = hasBuffer;
+        _hadBuffer = true;
         return true;
     }
 
     protected override string DefineGpuType(Buffer value)
     {
         return TypeHelpers.BufferTypeName(value, _type == null ? TypeHelpers.GetGpuType<T>() : _type.TypeName(),
-            BufferType);
+            BufferType, !RequireStructured);
     }
 
     protected override string DefineComputeGpuType(Buffer value)
@@ -419,7 +429,7 @@ public interface IBufferInputIdentity
     string DeclarationTypeName { get; }
 }
 
-public class BufferInput<T> : ChangeableObjectInput<Buffer>, IBufferInput<T>, IBufferInputIdentity
+public class BufferInput<T> : ChangeableObjectInput<Buffer>, IBufferInput<T>, IBufferInputIdentity, IBufferDeclaration
 {
     private readonly BufferTypeTracker<T> _typeTracker;
 
@@ -436,9 +446,34 @@ public class BufferInput<T> : ChangeableObjectInput<Buffer>, IBufferInput<T>, IB
 
     public ShaderNode<T> Type { get; }
 
+    public override Buffer Value
+    {
+        get => base.Value;
+        set
+        {
+            if (ShaderNodesUtil.TraceShaderSource && value != null && !ReferenceEquals(value, _value))
+                ShaderNodesUtil.DumpRawBufferBinding(value, NodeContext, _typeTracker.GpuType);
+            base.Value = value;
+        }
+    }
+
     public Buffer BufferValue => _value;
 
     public string DeclarationTypeName => _typeTracker.GpuType + "|" + _typeTracker.ComputeGpuType;
+
+    /// <summary>
+    /// Derived from the current declaration so access nodes and declaration never disagree: true while a raw
+    /// buffer is bound and the element type allows Load/Store, see <see cref="TypeHelpers.UseByteAddressBuffer"/>.
+    /// </summary>
+    public bool IsByteAddressBuffer => _typeTracker.GpuType is "ByteAddressBuffer" or "RWByteAddressBuffer";
+
+    public void RequireStructuredDeclaration()
+    {
+        if (_typeTracker.RequireStructured) return;
+        _typeTracker.RequireStructured = true;
+        _typeTracker.CheckDeclaration(Value);
+        SetFieldDeclaration(_typeTracker.GpuType, _typeTracker.ComputeGpuType);
+    }
 
     public BufferType BufferType
     {
@@ -448,7 +483,7 @@ public class BufferInput<T> : ChangeableObjectInput<Buffer>, IBufferInput<T>, IB
             _typeTracker.BufferType = value;
             // Recalculate the type strings with the new BufferType
             _typeTracker.CheckDeclaration(Value);
-            SetFieldDeclaration(_typeTracker.ComputeGpuType, _typeTracker.GpuType);
+            SetFieldDeclaration(_typeTracker.GpuType, _typeTracker.ComputeGpuType);
         }
     }
 
@@ -480,6 +515,8 @@ public class ValueInput<T> : AbstractInput<T, ValueParameterKey<T>, ValueParamet
             SemanticName = ShaderNodesUtil.FixName(semanticName);
         ParameterKey = new ValueParameterKey<T>(ID);
         SetFieldDeclaration(TypeHelpers.GetGpuType<T>());
+        if (ShaderNodesUtil.TraceShaderSource && ShaderNodesUtil.ValueInputTraceMatches(ID, nodeContext))
+            ShaderNodesUtil.TraceValueInput($"create {typeof(T).Name} id={ID} path={nodeContext?.Path}");
     }
 
     public void SetAbstractValue(object Value)
@@ -492,6 +529,21 @@ public class ValueInput<T> : AbstractInput<T, ValueParameterKey<T>, ValueParamet
         return new ValueParameterUpdater<T>();
     }
 
+    // Trace only (FUSE_TRACE_SHADER_SOURCE=1): the parameter collections this input was attached to, so the value a
+    // shader really holds can be read back and compared with the CPU value.
+    private List<WeakReference<ParameterCollection>> _traceCollections;
+    private long _traceLastReadback;
+
+    public override T Value
+    {
+        get => base.Value;
+        set
+        {
+            base.Value = value;
+            if (ShaderNodesUtil.TraceShaderSource) TraceReadback(false);
+        }
+    }
+
     public override void OnPassContext(ShaderGeneratorContext nodeContext)
     {
         try
@@ -499,9 +551,61 @@ public class ValueInput<T> : AbstractInput<T, ValueParameterKey<T>, ValueParamet
             Updater.Track(nodeContext, ParameterKey);
             Updater.Value = _value;
         }
-        catch (Exception)
+        catch (Exception e)
         {
-            // Console.WriteLine(e);
+            if (ShaderNodesUtil.TraceShaderSource)
+                ShaderNodesUtil.TraceValueInput($"track-FAILED id={ID} key={ParameterKey?.Name} " +
+                                                $"coll={ShaderNodesUtil.CollectionTag(nodeContext?.Parameters)} {e.GetType().Name}: {e.Message}");
+        }
+
+        if (!ShaderNodesUtil.TraceShaderSource || !ShaderNodesUtil.ValueInputTraceMatches(ID, NodeContext)) return;
+        var parameters = nodeContext?.Parameters;
+        if (parameters != null)
+        {
+            _traceCollections ??= new List<WeakReference<ParameterCollection>>();
+            if (!_traceCollections.Exists(w => w.TryGetTarget(out var c) && ReferenceEquals(c, parameters)))
+                _traceCollections.Add(new WeakReference<ParameterCollection>(parameters));
+        }
+
+        ShaderNodesUtil.TraceValueInput($"track id={ID} key={ParameterKey?.Name} coll={ShaderNodesUtil.CollectionTag(parameters)} " +
+                                        $"cpu={_value} param={ReadParameter(parameters)} " +
+                                        $"trackedByUpdater={IsTracked(parameters)} trackedCount={Updater.GetTrackedCollections().Length}");
+    }
+
+    private string ReadParameter(ParameterCollection parameters)
+    {
+        try
+        {
+            if (parameters == null) return "no-collection";
+            return parameters.ContainsKey(ParameterKey) ? parameters.Get(ParameterKey).ToString() : "ABSENT";
+        }
+        catch (Exception e)
+        {
+            return "read-failed:" + e.GetType().Name;
+        }
+    }
+
+    private bool IsTracked(ParameterCollection parameters)
+    {
+        if (parameters == null) return false;
+        foreach (var c in Updater.GetTrackedCollections())
+            if (ReferenceEquals(c, parameters)) return true;
+        return false;
+    }
+
+    // Logs, at most every 3 s per input, what every collection this input was attached to holds for its key.
+    private void TraceReadback(bool force)
+    {
+        if (_traceCollections == null || _traceCollections.Count == 0) return;
+        var now = System.Diagnostics.Stopwatch.GetTimestamp();
+        if (!force && now - _traceLastReadback < 3 * System.Diagnostics.Stopwatch.Frequency) return;
+        _traceLastReadback = now;
+        _traceCollections.RemoveAll(w => !w.TryGetTarget(out _));
+        foreach (var w in _traceCollections)
+        {
+            if (!w.TryGetTarget(out var c)) continue;
+            ShaderNodesUtil.TraceValueInput($"readback id={ID} key={ParameterKey?.Name} coll={ShaderNodesUtil.CollectionTag(c)} " +
+                                            $"cpu={_value} param={ReadParameter(c)} trackedByUpdater={IsTracked(c)}");
         }
     }
 
@@ -512,8 +616,11 @@ public class ValueInput<T> : AbstractInput<T, ValueParameterKey<T>, ValueParamet
 
     public override void OnUpdateName()
     {
+        var oldKey = ParameterKey?.Name;
         ParameterKey = new ValueParameterKey<T>(ID);
         SetFieldDeclaration(TypeHelpers.GetGpuType<T>());
+        if (ShaderNodesUtil.TraceShaderSource && oldKey != ParameterKey.Name)
+            ShaderNodesUtil.TraceValueInput($"rename old={oldKey} new={ParameterKey.Name}");
     }
 
     // Called by IMonadicValue

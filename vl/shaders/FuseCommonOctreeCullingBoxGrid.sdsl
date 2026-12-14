@@ -4,7 +4,7 @@ shader FuseCommonOctreeCullingBoxGrid : FuseRenderingBoxGridProject,FuseCommonOc
     static const int DBG_BG_ROOM_AABB_FAIL   = 1 << 16;  // early-out in room AABB test
     static const int DBG_BG_CORNER_TESTED    = 1 << 17;  // at least one corner processed
     static const int DBG_BG_ANY_CORNER_HIT   = 1 << 18;  // some corner projected to a face
-    static const int DBG_BG_ALL_CORNERS_FAIL = 1 << 19;  // BoxGridNodeIsVisible returned false
+    static const int DBG_BG_ALL_CORNERS_FAIL = 1 << 19;  // BoxGridNodeVisibility returned outside
     static const int DBG_BG_USED_IN_PASS1    = 1 << 20;
     static const int DBG_BG_USED_IN_PASS2    = 1 << 21;
 
@@ -14,7 +14,8 @@ shader FuseCommonOctreeCullingBoxGrid : FuseRenderingBoxGridProject,FuseCommonOc
            (rMin.y <= gMax.y && rMax.y >= gMin.y);
     }
     
-    
+
+    // Fixed-viewer corner test, kept for the BoxGridNodeIsVisible node; the cull passes use BoxGridNodeVisibility.
     // Returns true if ANY corner of the node's AABB projects onto the boxgrid
     // (i.e. ray from viewer → corner hits one of the 6 faces AND inside zoomRegion / faceLayout).
     // Returns: 0 = outside, 1 = intersecting, 2 = fully inside
@@ -43,6 +44,7 @@ shader FuseCommonOctreeCullingBoxGrid : FuseRenderingBoxGridProject,FuseCommonOc
                 (i & 4) != 0 ? boundsMax.z : boundsMin.z
             );
 
+            float3 tempHitPoint;
             int tempFaceIndex;
             float2 tempFaceUV01;
             float2 normalizedUV; 
@@ -55,6 +57,7 @@ shader FuseCommonOctreeCullingBoxGrid : FuseRenderingBoxGridProject,FuseCommonOc
                 roomDimensions,
                 zoomRegion,
                 viewerPosition,
+                tempHitPoint,
                 tempFaceIndex,
                 tempFaceUV01,
                 normalizedUV,
@@ -76,6 +79,201 @@ shader FuseCommonOctreeCullingBoxGrid : FuseRenderingBoxGridProject,FuseCommonOc
         return 1; // intersecting
     }
 
+    // --------------------------------------------------------------------------------------
+    // Node atlas UVs
+    // --------------------------------------------------------------------------------------
+    // Culling does not project here. A separate pass (OctreePlyCullBoxGrid, "Project Node Points")
+    // projects 17 points of every node with ProjectPosition (360 To BoxGrid), the same node the particles
+    // use, including their View Warp. It writes one float3 per point:
+    // xy = UV in the crop (0..1 inside, also written outside), z = face index the ray leaves the room
+    // through (0 floor .. 5, -1 = none). It projects with a huge UV margin so the face is kept outside the crop.
+    // Layout per node (NODE_POINT_COUNT entries from nodeID * NODE_POINT_COUNT):
+    //   0      centre
+    //   1..8   corners of the node (BoundsMin..BoundsMax): its size, for the LOD
+    //   9..16  corners of the widened node (BoundsMin - expandMin .. BoundsMax + expandMax): its reach, for the
+    //          in/out test (the consumer moves points by up to that much after the cull)
+    // Without expansion both corner sets are the same and the result is that of the plain node.
+
+    static const int NODE_POINT_COUNT = 17;
+    static const int NODE_CORNERS = 1;
+    static const int NODE_REACH_CORNERS = 9;
+
+    float3 OctreeNodeCorner(float3 bmin, float3 bmax, int i)
+    {
+        return float3(
+            (i & 1) != 0 ? bmax.x : bmin.x,
+            (i & 2) != 0 ? bmax.y : bmin.y,
+            (i & 4) != 0 ? bmax.z : bmin.z);
+    }
+
+    // Point k of a node in octree space (layout above), for the projection pass.
+    float3 OctreeNodePoint(StructuredBuffer<GPUOctreeNode> GpuOctreeNodes, int pointIndex, float3 expandMin, float3 expandMax)
+    {
+        GPUOctreeNode node = GpuOctreeNodes[pointIndex / NODE_POINT_COUNT];
+        int k = pointIndex % NODE_POINT_COUNT;
+        if (k == 0)
+            return (node.BoundsMin + node.BoundsMax) * 0.5f;
+        if (k < NODE_REACH_CORNERS)
+            return OctreeNodeCorner(node.BoundsMin, node.BoundsMax, k - NODE_CORNERS);
+        return OctreeNodeCorner(node.BoundsMin - max(expandMin, 0.0f), node.BoundsMax + max(expandMax, 0.0f), k - NODE_REACH_CORNERS);
+    }
+
+    // UV rectangle of the centre and 8 corners starting at `first`; false when they leave through different faces.
+    bool NodeRect(int nodeID, RWStructuredBuffer<float3> NodeUVs, int first, out float2 minUV, out float2 maxUV)
+    {
+        float3 c = NodeUVs[nodeID * NODE_POINT_COUNT];
+        int face = (int)round(c.z);
+        bool oneFace = face >= 0;
+        minUV = c.xy;
+        maxUV = c.xy;
+        [unroll]
+        for (int i = 0; i < 8; ++i)
+        {
+            float3 p = NodeUVs[nodeID * NODE_POINT_COUNT + first + i];
+            oneFace = oneFace && ((int)round(p.z) == face);
+            minUV = min(minUV, p.xy);
+            maxUV = max(maxUV, p.xy);
+        }
+        return oneFace;
+    }
+
+    // Visibility of a node in the crop from its projected points.
+    // Returns 0 = outside, 1 = intersecting, 2 = fully inside.
+    // screenSize: larger side of the node's UV rectangle in crop pixels (uv extent * viewportHeight), the same unit
+    // as ApproxScreenSpaceSize in the frustum path; from the node itself, so the expansion does not change the LOD.
+    //
+    // NodeUVs z holds the face the ray from the viewer leaves the room through (0..5, -1 = no face),
+    // xy the crop UV of that hit, also outside 0..1 (ProjectOctreeNodePoints projects with a UV margin
+    // so large that the face index is never cleared).
+    // All nine points of a box on one face: for a fixed viewer every ray to the box leaves through that face (the box
+    // lies in the convex pyramid viewer -> face) and the map to the crop is a perspective projection followed by an
+    // affine one, so the box's image is the convex hull of its corner UVs. If the rectangle of the widened box misses
+    // the crop, the node is outside and dropped (e.g. nodes towards the ceiling or the open end of the room).
+    // Points on different faces: the box spans a room edge and the atlas is not continuous there. Its own points
+    // (LOD) then count as "large", so the node is refined. Its reach is tested per face, see ReachMeetsCropPerFace.
+    // Until 2026-11 such a node was kept without a test: with 6 m of expansion that was 36.7 of 50.5 million forest
+    // points on every machine, whatever its crop.
+    // A View Warp that moves the viewer per point breaks the hull argument a little (Forest Reference: walls
+    // <= 0.03 m, floor <= 0.36 m, ceiling more; work/fps_drift/cullcheck.py); the expansion covers that too.
+    // Until 2026-11 z was the face index read as a hit flag: floor hits (0) and every point outside the
+    // crop counted as "no hit", such nodes were kept at full size, and over budget they thinned the
+    // whole visible cloud.
+    // Point k (0 = centre, 1..8 = widened corners) of a node's reach.
+    float3 ReachPoint(int nodeID, RWStructuredBuffer<float3> NodeUVs, int k)
+    {
+        int pointIndex = (k == 0) ? 0 : (NODE_REACH_CORNERS + k - 1);
+        return NodeUVs[nodeID * NODE_POINT_COUNT + pointIndex];
+    }
+
+    int ReachPointFace(int nodeID, RWStructuredBuffer<float3> NodeUVs, int k)
+    {
+        return (int)round(ReachPoint(nodeID, NodeUVs, k).z);
+    }
+
+    // In/out test for a widened node whose nine points (centre, 8 widened corners) leave through several faces.
+    // Per face that holds some of the points: the UV rectangle of those points, stretched without limit towards
+    // every other face that holds points too (the box image crosses that room edge somewhere between them).
+    // The node is in when one of these rectangles meets the crop. Kept without a test: a point without a face, or
+    // points on two opposite faces (the box wraps around the viewer).
+    // Directions: face u grows with UV.x, face v with -UV.y (ProjectOctreeNodePoints flips y like projectParticleRaw).
+    // Not exact: where the box image reaches a face that holds none of the nine points, or is wider along a room
+    // edge than the points on that face, a part of it is missed. Measured on the Gallery A forest with 6 m of
+    // expansion: nothing lost at rest, at most 0.9 % of a crop's points after 5 m of random movement
+    // (work/forest_cull_budget/perface3.py).
+    bool ReachMeetsCropPerFace(int nodeID, RWStructuredBuffer<float3> NodeUVs, float uvMargin)
+    {
+        int present = 0;
+        bool noFace = false;
+        [unroll]
+        for (int i = 0; i < 9; ++i)
+        {
+            int face = ReachPointFace(nodeID, NodeUVs, i);
+            if (face < 0 || face > 5)
+                noFace = true;
+            else
+                present = present | (1 << face);
+        }
+
+        // opposite pairs: floor/ceiling (0, 1), right/left (2, 4), back/front (3, 5)
+        bool wraps = ((present & 3) == 3) || ((present & 20) == 20) || ((present & 40) == 40);
+        bool meets = noFace || wraps;
+
+        float2 cropMin = float2(-uvMargin, -uvMargin);
+        float2 cropMax = float2(1.0f + uvMargin, 1.0f + uvMargin);
+        const float UNBOUNDED = 1000000000.0f;
+
+        [unroll]
+        for (int f = 0; f < 6; ++f)
+        {
+            float2 lo = float2(UNBOUNDED, UNBOUNDED);
+            float2 hi = float2(-UNBOUNDED, -UNBOUNDED);
+            [unroll]
+            for (int k = 0; k < 9; ++k)
+            {
+                if (ReachPointFace(nodeID, NodeUVs, k) == f)
+                {
+                    float2 uv = ReachPoint(nodeID, NodeUVs, k).xy;
+                    lo = min(lo, uv);
+                    hi = max(hi, uv);
+                }
+            }
+
+            [unroll]
+            for (int g = 0; g < 6; ++g)
+            {
+                if (g != f && (present & (1 << g)) != 0)
+                {
+                    int axis = FaceFixedAxis[g];
+                    float axisSign = FaceAxisSign[g];
+                    float3 towards = float3(axis == 0 ? axisSign : 0.0f, axis == 1 ? axisSign : 0.0f, axis == 2 ? axisSign : 0.0f);
+                    float alongU = dot(FaceTangents[f], towards);
+                    float alongV = dot(FaceBitangents[f], towards);
+                    if (alongU > 0.5f) hi.x = UNBOUNDED;
+                    if (alongU < -0.5f) lo.x = -UNBOUNDED;
+                    if (alongV > 0.5f) lo.y = -UNBOUNDED;
+                    if (alongV < -0.5f) hi.y = UNBOUNDED;
+                }
+            }
+
+            if ((present & (1 << f)) != 0 && RectsOverlap(lo, hi, cropMin, cropMax))
+                meets = true;
+        }
+
+        return meets;
+    }
+
+    uint BoxGridNodeVisibility(
+        int nodeID,
+        RWStructuredBuffer<float3> NodeUVs,
+        float uvMargin,
+        float viewportHeight,
+        out float screenSize)
+    {
+        float2 minUV, maxUV;
+        bool oneFace = NodeRect(nodeID, NodeUVs, NODE_CORNERS, minUV, maxUV);
+        float2 extent = maxUV - minUV;
+        screenSize = oneFace ? max(extent.x, extent.y) * viewportHeight : viewportHeight;
+
+        uint visibility;
+        if (!NodeRect(nodeID, NodeUVs, NODE_REACH_CORNERS, minUV, maxUV))
+        {
+            visibility = ReachMeetsCropPerFace(nodeID, NodeUVs, uvMargin) ? 1 : 0;
+        }
+        else if (!RectsOverlap(minUV, maxUV, float2(-uvMargin, -uvMargin), float2(1.0f + uvMargin, 1.0f + uvMargin)))
+        {
+            visibility = 0;
+        }
+        else
+        {
+            bool allInside = minUV.x >= 0.0f && minUV.y >= 0.0f && maxUV.x <= 1.0f && maxUV.y <= 1.0f;
+            visibility = allInside ? 2 : 1;
+        }
+
+        return visibility;
+    }
+
+
+    // Debug: projects centre and corners with one fixed viewer into NodeDraw (Output 3 of OctreePlyCullBoxGrid).
     void projectNode(
         int nodeID,
         float4x4 ParticleToBoxGrid,
@@ -88,6 +286,7 @@ shader FuseCommonOctreeCullingBoxGrid : FuseRenderingBoxGridProject,FuseCommonOc
         float4 crossLayoutInfo,
         RWStructuredBuffer<float3> NodeDraw
     ){
+        float3 hitPoint;
         int   faceIndex;
         float2 faceUV01;
         float2 UV;
@@ -100,11 +299,13 @@ shader FuseCommonOctreeCullingBoxGrid : FuseRenderingBoxGridProject,FuseCommonOc
                 roomDimensions,
                 zoomRegion,
                 viewerPosition,
+                hitPoint,
                 faceIndex,
                 faceUV01,
                 UV,
                 faceLayoutInfo,
-                crossLayoutInfo
+                crossLayoutInfo,
+                0.0f
             );
             //NodeDraw[nodeID *9] = float3(UV,0.0);
 
@@ -124,11 +325,13 @@ shader FuseCommonOctreeCullingBoxGrid : FuseRenderingBoxGridProject,FuseCommonOc
                 roomDimensions,
                 zoomRegion,
                 viewerPosition,
+                hitPoint,
                 faceIndex,
                 faceUV01,
                 UV,
                 faceLayoutInfo,
-                crossLayoutInfo
+                crossLayoutInfo,
+                0.0f
             );
             //NodeDraw[nodeID *9 + 1 + i] = float3(UV,0.0);
 
@@ -141,45 +344,28 @@ shader FuseCommonOctreeCullingBoxGrid : FuseRenderingBoxGridProject,FuseCommonOc
     }
 
 
-    // Simple LOD metric: approximate "screen size" by boundsSize / distance.
-    // You can tune LODScale to match your setup.
-    float ComputeBoxGridScreenSize(
-        float3 boundsMin,
-        float3 boundsMax,
-        float3 viewerPosition,
-        float LODScale)
-    {
-        float3 center = 0.5f * (boundsMin + boundsMax);
-        float  size   = max(max(boundsMax.x - boundsMin.x,
-                                boundsMax.y - boundsMin.y),
-                                boundsMax.z - boundsMin.z);
-
-        float  dist   = distance(center, viewerPosition);
-        dist = max(dist, 0.0001f);
-
-        return (size / dist) * LODScale;
-    }
-
-    // PASS 1: Generate work items using ONLY BoxGrid culling
+    // PASS 1: Generate work items from the node atlas UVs.
+    // Runs in a single thread, so it only distributes the visible subtrees at MinWorkItemDepth (at most 8^depth
+    // work items) and leaves LOD selection to the parallel pass 2, which applies the same visibility and LOD rules.
+    // It used to keep descending while a node was larger than 2 * LODScreenSpaceThreshold, down to
+    // MinWorkItemDepth + 3. With the BoxGrid screen size (UV extent * viewport height, 7138eaa7) almost every node is
+    // "large" and few are outside, so that single thread visited nearly the whole tree to depth 6:
+    // ~17 ms per run in ForestReferenceScene (Forest/Occtree BoxGrid/Generate Work Items), now ~0.2 ms.
     void GenerateWorkItems_BoxGrid(
-        float3 viewerPosition,
-        float3 roomCenter,
-        float3 roomDimensions,
-        float4x4 ParticleToBoxGrid,
-        float4 zoomRegion,
-        float  LODScreenSpaceThreshold, // interpreted with ComputeBoxGridScreenSize
-        float  LODScale,                // tweakable scale factor
+        RWStructuredBuffer<float3> NodeUVs,
+        float  uvMargin,
+        float  viewportHeight,
+        float  LODScreenSpaceThreshold, // pixels in the crop
         int    MinWorkItemDepth,
         int    startID,
         StructuredBuffer<GPUOctreeNode> GpuOctreeNodes,
-        StructuredBuffer<float4> FaceLayoutInfo,
-        float4 crossLayoutInfo,
         RWStructuredBuffer<int> WorkItems,
         RWStructuredBuffer<int> WorkItemCounter,
         RWStructuredBuffer<int> NodeDebugFlags
     ){
-        int nodeStack[1024];
-        int insideStack[1024];
+        // Depth-first down to MinWorkItemDepth needs at most 7 * depth + 1 entries (128 covers depth 18).
+        int nodeStack[128];
+        int insideStack[128];
         int stackTop = 0;
 
         if (startID >= 0)
@@ -189,39 +375,22 @@ shader FuseCommonOctreeCullingBoxGrid : FuseRenderingBoxGridProject,FuseCommonOc
             stackTop++;
         }
 
-        while (stackTop > 0 && stackTop < 1024)
+        while (stackTop > 0 && stackTop < 128)
         {
             --stackTop;
             int nodeID = nodeStack[stackTop];
             int parentFullyInside = insideStack[stackTop];
             GPUOctreeNode node = GpuOctreeNodes[nodeID];
 
-            // FIXED: Validate node first
             if (!IsValidNode(node))
                 continue;
 
-            uint bgVisibility;
+            float screenSize;
+            uint bgVisibility = BoxGridNodeVisibility(nodeID, NodeUVs, uvMargin, viewportHeight, screenSize);
             if (parentFullyInside != 0)
-            {
-                // Parent was fully inside — skip visibility test
                 bgVisibility = 2;
-            }
-            else
-            {
-                // BoxGrid visibility test
-                bgVisibility = BoxGridNodeIsVisible(
-                        node.BoundsMin,
-                        node.BoundsMax,
-                        ParticleToBoxGrid,
-                        roomCenter,
-                        roomDimensions,
-                        zoomRegion,
-                        viewerPosition,
-                        FaceLayoutInfo,
-                        crossLayoutInfo);
-                if (bgVisibility == 0)
-                    continue;
-            }
+            else if (bgVisibility == 0)
+                continue;
 
             // Leaf node => always create work item if it has points
             if (node.ChildStartIndex == 0xFFFFFFFF || node.ChildStartIndex == -1)
@@ -235,30 +404,13 @@ shader FuseCommonOctreeCullingBoxGrid : FuseRenderingBoxGridProject,FuseCommonOc
                 continue;
             }
 
-            // --- LOD decision based on viewer distance & node size
-            float screenSize = ComputeBoxGridScreenSize(
-                node.BoundsMin,
-                node.BoundsMax,
-                viewerPosition,
-                LODScale
-            );
-
-            bool shouldTraverseDeeper =
-                (screenSize > LODScreenSpaceThreshold * 2.0f) &&
-                (node.LODLevel < MinWorkItemDepth + 3);
-
-            bool canCreateWorkItem =
-                (node.LODLevel >= MinWorkItemDepth) &&
-                (screenSize <= LODScreenSpaceThreshold * 4.0f);
-
             int childInside = (bgVisibility == 2) ? 1 : 0;
 
-            if (shouldTraverseDeeper)
+            if ((int)node.LODLevel < MinWorkItemDepth)
             {
-                // traverse children
                 for (uint i = 0; i < 8; ++i)
                 {
-                    if (stackTop < 1023)
+                    if (stackTop < 127)
                     {
                         nodeStack[stackTop] = node.ChildStartIndex + i;
                         insideStack[stackTop] = childInside;
@@ -266,43 +418,26 @@ shader FuseCommonOctreeCullingBoxGrid : FuseRenderingBoxGridProject,FuseCommonOc
                     }
                 }
             }
-            else if (canCreateWorkItem)
+            else
             {
                 uint writeIndex;
                 InterlockedAdd(WorkItemCounter[0], 1, writeIndex);
                 WorkItems[writeIndex] = nodeID;
             }
-            else
-            {
-                // fallback: traverse children
-                for (uint i = 0; i < 8; ++i)
-                {
-                    if (stackTop < 1023)
-                    {
-                        nodeStack[stackTop] = node.ChildStartIndex + i;
-                        insideStack[stackTop] = childInside;
-                        stackTop++;
-                    }
-                }
-            }
         }
     }
 
-
+    // PASS 2: Process work items and select LOD from the node atlas UVs.
+    // Same rules as ProcessWorkItem_AndSelectLOD in FuseCommonOctreeCulling.
     void ProcessWorkItem_AndSelectLOD_BoxGrid(
         int  globalThreadID,
-        float3 viewerPosition,
-        float3 roomCenter,
-        float3 roomDimensions,
-        float4x4 ParticleToBoxGrid,
-        float4 zoomRegion,
-        float  LODScreenSpaceThreshold,
-        float  LODScale,
+        RWStructuredBuffer<float3> NodeUVs,
+        float  uvMargin,
+        float  viewportHeight,
+        float  LODScreenSpaceThreshold, // pixels in the crop
         RWStructuredBuffer<int> WorkItems,
         RWStructuredBuffer<int> WorkItemCounter,
         StructuredBuffer<GPUOctreeNode> GpuOctreeNodes,
-        StructuredBuffer<float4> FaceLayoutInfo,
-        float4 crossLayoutInfo,
         RWStructuredBuffer<int> VisibleNodeIDs,
         RWStructuredBuffer<int> VisibleNodeCounter,
         RWStructuredBuffer<int> TotalPointCounter,
@@ -327,42 +462,17 @@ shader FuseCommonOctreeCullingBoxGrid : FuseRenderingBoxGridProject,FuseCommonOc
             int parentFullyInside = insideStack[stackTop];
             GPUOctreeNode node = GpuOctreeNodes[nodeID];
 
-            // Validate node
             if (!IsValidNode(node))
                 continue;
 
-            uint bgVisibility;
+            float screenSize;
+            uint bgVisibility = BoxGridNodeVisibility(nodeID, NodeUVs, uvMargin, viewportHeight, screenSize);
             if (parentFullyInside != 0)
-            {
-                // Parent was fully inside — skip visibility test
                 bgVisibility = 2;
-            }
-            else
-            {
-                // BoxGrid visibility check
-                bgVisibility = BoxGridNodeIsVisible(
-                        node.BoundsMin,
-                        node.BoundsMax,
-                        ParticleToBoxGrid,
-                        roomCenter,
-                        roomDimensions,
-                        zoomRegion,
-                        viewerPosition,
-                        FaceLayoutInfo,
-                        crossLayoutInfo);
-                if (bgVisibility == 0)
-                    continue;
-            }
+            else if (bgVisibility == 0)
+                continue;
 
-            // LOD metric
-            float screenSize = ComputeBoxGridScreenSize(
-                node.BoundsMin,
-                node.BoundsMax,
-                viewerPosition,
-                LODScale
-            );
-
-            // too small: discard
+            // too small for this LOD: discard
             if (screenSize < LODScreenSpaceThreshold * 0.5f)
                 continue;
 

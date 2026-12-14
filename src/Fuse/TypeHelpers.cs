@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Fuse.compute;
 using Fuse.function;
 using Fuse.Types;
@@ -220,8 +221,22 @@ public static class TypeHelpers
         };
     }
 
-    public static string BufferTypeName(Buffer theBuffer, string theType, BufferType theBufferType)
+    public static string BufferTypeName(Buffer theBuffer, string theType, BufferType theBufferType,
+        bool theAllowByteAddress = true)
     {
+        // A raw buffer (VL.Stride DynamicDrawArgsBuffer, DispatchArgs) cannot be structured: D3D11 refuses
+        // D3D11_RESOURCE_MISC_DRAWINDIRECT_ARGS together with D3D11_RESOURCE_MISC_BUFFER_STRUCTURED. Declaring it
+        // StructuredBuffer gives DEVICE_*VIEW_BUFFER_TYPE_MISMATCH on every draw and dispatch, so it is declared as
+        // ByteAddressBuffer and the access nodes switch to Load/Store (see ByteAddressAccess). Not when the buffer is
+        // handed to a shader function, whose parameter is a StructuredBuffer (IBufferDeclaration).
+        if (theAllowByteAddress && theBufferType is BufferType.Auto or BufferType.Normal or BufferType.RW &&
+            UseByteAddressBuffer(theBuffer, theType))
+        {
+            var readWrite = theBufferType == BufferType.RW ||
+                            (theBuffer.Flags & BufferFlags.UnorderedAccess) == BufferFlags.UnorderedAccess;
+            return readWrite ? "RWByteAddressBuffer" : "ByteAddressBuffer";
+        }
+
         switch (theBufferType)
         {
             case BufferType.Append:
@@ -234,11 +249,68 @@ public static class TypeHelpers
                 return "RWStructuredBuffer<" + theType + ">";
         }
 
+        // Auto: a read-only buffer with a typed view (e.g. VL.Stride DynamicBuffer of Vector3, view R32G32B32_Float) is
+        // a typed buffer for D3D; declaring it StructuredBuffer gives "not a Structured Buffer" on every draw/dispatch.
+        if (IsTypedReadOnlyBuffer(theBuffer, theType))
+            return "Buffer<" + theType + ">";
+
         // Auto: detect from buffer flags
         if (theBuffer != null && (theBuffer.Flags & BufferFlags.UnorderedAccess) == BufferFlags.UnorderedAccess)
             return "RWStructuredBuffer<" + theType + ">";
 
         return "StructuredBuffer<" + theType + ">";
+    }
+
+    /// <summary>
+    /// True for a buffer created with raw views and without the structured flag, e.g. the VL.Stride
+    /// DynamicDrawArgsBuffer and DispatchArgsBuffer.
+    /// </summary>
+    public static bool IsRawBuffer(Buffer theBuffer)
+    {
+        return theBuffer != null && (theBuffer.Flags & BufferFlags.RawBuffer) != 0 &&
+               (theBuffer.Flags & BufferFlags.StructuredBuffer) == 0;
+    }
+
+    /// <summary>
+    /// True when <paramref name="theBuffer"/> is raw and <paramref name="theType"/> can be read and written through
+    /// ByteAddressBuffer Load/Store: int, uint, float and their 2 to 4 component vectors, scalar bool. Other element
+    /// types (structs, matrices) keep the structured declaration.
+    /// </summary>
+    public static bool UseByteAddressBuffer(Buffer theBuffer, string theType)
+    {
+        return IsRawBuffer(theBuffer) && compute.ByteAddressAccess.Supports(theType);
+    }
+
+    /// <summary>
+    /// True for a shader-resource-only buffer without structured/raw flags whose view format matches
+    /// <paramref name="theType"/> in base type and component count (R32G32B32_Float ↔ float3, R32_UInt ↔ uint).
+    /// </summary>
+    private static bool IsTypedReadOnlyBuffer(Buffer theBuffer, string theType)
+    {
+        if (theBuffer == null || theBuffer.ViewFormat == PixelFormat.None)
+            return false;
+        const BufferFlags notTyped = BufferFlags.StructuredBuffer | BufferFlags.RawBuffer | BufferFlags.UnorderedAccess;
+        if ((theBuffer.Flags & notTyped) != 0 || (theBuffer.Flags & BufferFlags.ShaderResource) == 0)
+            return false;
+
+        var format = theBuffer.ViewFormat.ToString();
+        var underscore = format.IndexOf('_');
+        if (underscore < 0) return false;
+        var channels = format.Substring(0, underscore);
+        var formatBase = format.Substring(underscore + 1) switch
+        {
+            "Float" => "float",
+            "UInt" => "uint",
+            "SInt" => "int",
+            _ => null
+        };
+        if (formatBase == null || channels.Any(char.IsDigit) == false) return false;
+        var count = channels.Count(c => c is 'R' or 'G' or 'B' or 'A');
+        if (channels.Replace("32", "").Length != count) return false;   // 32-bit components only
+
+        var typeBase = theType.TrimEnd('1', '2', '3', '4');
+        var typeCount = theType.Length > typeBase.Length ? theType[^1] - '0' : 1;
+        return typeBase == formatBase && typeCount == count;
     }
 
     #endregion

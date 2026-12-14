@@ -72,9 +72,102 @@
             padFloats = padBytes / 4   // 0..3
             </summary>
         </member>
+        <member name="P:Fuse.compute.IBufferInput`1.IsByteAddressBuffer">
+            <summary>
+            True while the buffer is declared as (RW)ByteAddressBuffer because a raw buffer is bound, see
+            <see cref="M:Fuse.TypeHelpers.UseByteAddressBuffer(Stride.Graphics.Buffer,System.String)"/>. Access nodes then emit Load/Store instead of indexing.
+            </summary>
+        </member>
+        <member name="T:Fuse.compute.IBufferDeclaration">
+            <summary>
+            A buffer input whose declaration can be forced to stay structured. Function-call nodes (mixin, custom, intrinsic,
+            region and delegate calls) request this for every buffer they pass on, because hand-written shader functions
+            declare their parameters as StructuredBuffer and cannot take a ByteAddressBuffer.
+            </summary>
+        </member>
+        <member name="T:Fuse.compute.ByteAddressAccess">
+            <summary>
+            Shader code for element access on a raw (ByteAddressBuffer) binding. Elements are addressed by byte offset
+            (index * 4 * components); Load/Store work on uint, so int and float go through asint/asuint/asfloat.
+            </summary>
+        </member>
+        <member name="M:Fuse.compute.ByteAddressAccess.Offset(System.String,System.String,System.Int32)">
+            <summary>Byte offset of element <paramref name="theIndex"/>, optionally of one of its components.</summary>
+        </member>
+        <member name="M:Fuse.compute.ByteAddressAccess.Interlocked(System.String,System.String,System.String,System.String,System.String,System.String)">
+            <summary>
+            Interlocked on a raw buffer: the ByteAddressBuffer method takes a byte offset and uint values, one component
+            at a time. Only int and uint elements are meaningful, as for the structured variant.
+            </summary>
+        </member>
         <member name="M:Fuse.ConstantHelper.AbstractFromObject(System.Type,System.Object)">
             <summary>
             Creates a ConstantValue from an object value. Falls back to zero if value is null.
+            </summary>
+        </member>
+        <member name="T:Fuse.Diagnostics.D3D11DebugMessages">
+            <summary>
+            Counts the D3D11 debug layer messages of a graphics device in-process through ID3D11InfoQueue, so a test run does
+            not depend on OutputDebugString listeners (DebugView, dbwin) that can be taken over by other tools.
+            </summary>
+            <remarks>
+            The debug layer must be active for the process (dxcpl "Force On" for the executable, or a device created with the
+            debug flag); without it the device has no InfoQueue and <see cref="P:Fuse.Diagnostics.D3D11DebugMessages.IsAvailable"/> stays false, which a test can
+            report instead of counting zero. Call <see cref="M:Fuse.Diagnostics.D3D11DebugMessages.Attach(Stride.Graphics.GraphicsDevice)"/> once with the app's device and <see cref="M:Fuse.Diagnostics.D3D11DebugMessages.Drain"/>
+            every frame from the main loop: the queue keeps at most <see cref="F:Fuse.Diagnostics.D3D11DebugMessages.MessageCountLimit"/> messages, everything
+            beyond that is discarded and counted in <c>Discarded</c>. Messages are grouped as the dbwin log reader does,
+            "SEVERITY MESSAGE_ID" (e.g. "ERROR DEVICE_SHADERRESOURCEVIEW_BUFFER_TYPE_MISMATCH"), with one sample text per
+            group. <see cref="P:Fuse.Diagnostics.D3D11DebugMessages.MuteDebugOutput"/> stops the layer's OutputDebugString output, which costs frame time when
+            thousands of messages are written per frame.
+            </remarks>
+        </member>
+        <member name="P:Fuse.Diagnostics.D3D11DebugMessages.IsAvailable">
+            <summary>True while the debug layer is active and the queue is attached.</summary>
+        </member>
+        <member name="P:Fuse.Diagnostics.D3D11DebugMessages.State">
+            <summary>"on", or why no messages can be counted.</summary>
+        </member>
+        <member name="M:Fuse.Diagnostics.D3D11DebugMessages.Attach(Stride.Graphics.GraphicsDevice)">
+            <summary>
+            Attaches to the device's InfoQueue. Returns false when the debug layer is not active for this process.
+            Attaching the same device again is a no-op.
+            </summary>
+        </member>
+        <member name="M:Fuse.Diagnostics.D3D11DebugMessages.Drain">
+            <summary>Reads and clears the stored messages; call once per frame on the main loop.</summary>
+        </member>
+        <member name="M:Fuse.Diagnostics.D3D11DebugMessages.Snapshot(System.Boolean)">
+            <summary>Counts since the last reset (or attach). With <paramref name="theReset"/> the counters start over.</summary>
+        </member>
+        <member name="P:Fuse.Diagnostics.D3D11DebugMessages.MuteDebugOutput">
+            <summary>Stops or restores the debug layer's OutputDebugString output (the InfoQueue keeps counting).</summary>
+        </member>
+        <member name="M:Fuse.Diagnostics.D3D11DebugMessages.MacroName(System.String)">
+            <summary>
+            SharpDX enum name to the D3D11_MESSAGE_ macro spelling as far as it can be derived: "MessageIdDeviceDrawSamplerNotSet"
+            becomes "DEVICE_DRAW_SAMPLER_NOT_SET". Words the macro writes without underscore (UNORDEREDACCESSVIEW) come out
+            separated (UNORDERED_ACCESS_VIEW); compare keys with underscores removed when matching dbwin log output.
+            </summary>
+        </member>
+        <member name="T:Fuse.Compute.ResourceIndexSource">
+            <summary>Which element of a structured resource a draw shader vertex reads (variant A draw path).</summary>
+        </member>
+        <member name="F:Fuse.Compute.ResourceIndexSource.VertexID">
+            <summary>SV_VertexID: one vertex per element (points, sprites, quads expanded in the geometry stage).</summary>
+        </member>
+        <member name="F:Fuse.Compute.ResourceIndexSource.InstanceID">
+            <summary>SV_InstanceID: one instance per element (instanced meshes).</summary>
+        </member>
+        <member name="F:Fuse.Compute.ResourceIndexSource.IndicesVertexID">
+            <summary>Indices[SV_VertexID]: indexed draws (lines/strips) drawn non-indexed, the index read in the shader.</summary>
+        </member>
+        <member name="M:Fuse.Compute.ResourceIndexSourceUtil.SelectIndex``1(Fuse.Compute.ResourceIndexSource,Fuse.ShaderNode{``0},Fuse.ShaderNode{``0},Fuse.ShaderNode{``0})">
+            <summary>Picks the element index for <paramref name="source"/>; falls back to the vertex id when the
+            chosen source is not connected (e.g. Indices unset).</summary>
+        </member>
+        <member name="P:Fuse.BufferTypeTracker`1.RequireStructured">
+            <summary>
+            Keeps a raw buffer declared as StructuredBuffer, see <see cref="T:Fuse.compute.IBufferDeclaration"/>.
             </summary>
         </member>
         <member name="M:Fuse.BufferTypeTracker`1.CheckDeclaration(Stride.Graphics.Buffer)">
@@ -91,7 +184,12 @@
             into a single declaration - cannot do so against a null. Treating "the resource I was
             declared against has come into existence" as a declaration change gives the graph exactly one
             rebuild at that moment, with real buffers in hand. It fires once per buffer input, on the
-            null -> non-null edge only.
+            first null -> non-null edge only.
+            A buffer that goes away afterwards keeps its declaration, and its return is no change unless
+            the declaration differs from the one before. A buffer made from data whose count drops to 0
+            (tracked visitors, hands, culled instances) is null in between; reporting those edges built
+            every shader that reads the buffer again, each time adding a parameter collection to every
+            input that is never removed, so the main thread got slower with every edge.
             </remarks>
         </member>
         <member name="T:Fuse.IBufferInputIdentity">
@@ -116,6 +214,12 @@
             The generated declaration type, e.g. <c>RWStructuredBuffer&lt;float3&gt;</c>. Two inputs may
             only share an identity when this matches - a read-only and a read-write view of one buffer
             are genuinely different declarations.
+            </summary>
+        </member>
+        <member name="P:Fuse.BufferInput`1.IsByteAddressBuffer">
+            <summary>
+            Derived from the current declaration so access nodes and declaration never disagree: true while a raw
+            buffer is bound and the element type allows Load/Store, see <see cref="M:Fuse.TypeHelpers.UseByteAddressBuffer(Stride.Graphics.Buffer,System.String)"/>.
             </summary>
         </member>
         <member name="M:Fuse.ValueInput`1.#ctor(VL.Core.NodeContext)">
@@ -852,6 +956,31 @@
              - QuadMin/QuadMax bounds (if drawable)
             </summary>
         </member>
+        <member name="T:Fuse.Rendering.VertexIdMesh">
+            <summary>
+            Mesh for drawing a structured resource per SV_VertexID / SV_InstanceID: the draw shader reads its attributes from
+            the StructuredBuffer, so no resource data goes through the input assembler.
+            </summary>
+            <remarks>
+            D3D11 needs at least one input element, otherwise CreateInputLayout fails and Stride binds against a stale
+            pipeline state (NRE in ResourceBinder.BindResources). The mesh therefore carries one dummy vertex buffer with
+            stride 0 (every vertex reads element 0, filled with zeros). Its declaration is PositionNormalTexture plus the
+            optional <paramref name="extraDeclaration"/> (e.g. the resource's vertex declaration), so a draw shader that
+            still reads resource attributes as vertex streams gets a valid layout and reads zeros instead of failing.
+            With <c>drawArgs</c> the draw is non-indexed indirect (VL.Stride issues DrawInstancedIndirect when a
+            MeshDrawIndirect has DrawArgs and no index buffer; a DrawIndexed argument layout works as long as StartIndex and
+            BaseVertex are 0).
+            </remarks>
+        </member>
+        <member name="M:Fuse.Rendering.VertexIdMesh.ForOwner(System.Object,Stride.Graphics.GraphicsDevice,System.Int32,Stride.Graphics.PrimitiveType,Stride.Core.Mathematics.BoundingBox,Stride.Graphics.VertexDeclaration,Stride.Graphics.Buffer)">
+            <summary>
+            Stateless entry for VL (Fuse imports this class without a process node): one mesh per <paramref name="owner"/>
+            (the drawn resource), topology and <paramref name="drawArgs"/>, kept alive as long as the owner is. The draw
+            args are part of the key because one resource can be drawn through several index lists (e.g. a sprite and a
+            point list): with one shared mesh the last list would set the count of every draw. Null owner or device
+            gives null.
+            </summary>
+        </member>
         <member name="T:Fuse.ShaderConstants">
             <summary>
             Constants used throughout the shader generation system.
@@ -1014,6 +1143,15 @@
             </para>
             </remarks>
         </member>
+        <member name="M:Fuse.ShaderFX.AbstractToShaderFX`1.DeferredShaderCode(System.String)">
+            <summary>
+            Minimal valid shader class used while the graph is incomplete (see <see cref="M:Fuse.ShaderFX.AbstractToShaderFX`1.IncompleteReason(System.String)"/>);
+            null = this shader kind is never deferred.
+            </summary>
+        </member>
+        <member name="M:Fuse.ShaderFX.AbstractToShaderFX`1.IncompleteReason(System.String)">
+            <summary>Why the generated code cannot compile yet, or null when it is complete.</summary>
+        </member>
         <member name="T:Fuse.ShaderFX.GenerationUtil">
             <summary>
             Utility class for shader generation operations.
@@ -1022,6 +1160,15 @@
             This class is currently a placeholder. Future shader generation utilities
             should be added here or this class should be removed if not needed.
             </remarks>
+        </member>
+        <member name="M:Fuse.ShaderFX.ToComputeFx`1.DeferredShaderCode(System.String)">
+            <summary>Does nothing until the graph is complete (see AbstractToShaderFX.IncompleteReason).</summary>
+        </member>
+        <member name="M:Fuse.ShaderFX.ToDrawFX.DeferredShaderCode(System.String)">
+            <summary>
+            Draws nothing until the graph is complete (see AbstractToShaderFX.IncompleteReason). No vertex inputs, so any
+            mesh layout is accepted (Stride builds the input layout from the mesh, not from the shader).
+            </summary>
         </member>
         <member name="T:Fuse.IPrepareGraph">
             <summary>
@@ -1357,8 +1504,27 @@
         <member name="M:Fuse.ResultNode`1.GetInlineExpression(System.Int32)">
             <inheritdoc />
         </member>
+        <member name="M:Fuse.ShaderNodesUtil.DumpRawBufferBinding(Stride.Graphics.Buffer,VL.Core.NodeContext,System.String)">
+            <summary>
+            Trace aid for D3D "not a Structured Buffer" mismatches: logs once per (node path, stride, flags) when a buffer
+            without the StructuredBuffer flag is bound to a BufferInput (whose declaration is always a StructuredBuffer).
+            The path holds the VL element IDs of the consuming node, so it can be looked up in the .vl documents.
+            </summary>
+        </member>
         <member name="M:Fuse.ShaderNodesUtil.GetStableHashCode(System.String)">
             To be checked if hashes are persistent and individual
+        </member>
+        <member name="M:Fuse.ShaderNodesUtil.ReleaseReplaced(VL.Stride.Rendering.ComputeEffect.VLComputeEffectShader,VL.Stride.Rendering.ComputeEffect.VLComputeEffectShader)">
+            <summary>
+            Disposes compute effects that a rebuild of the compute graph replaced. Without it a replaced effect is never
+            disposed and every Fuse input keeps its parameter collection tracked: each rebuild makes every later value set and
+            rebuild slower (issue #189). Call it where a ComputeShaderGraph instance takes over its new effect, with the
+            effect it held before (FrameDelay in the same Cache: per-instance state; instances in a loop share a node path,
+            so no path or context key). The same effect passing again (Enabled, dispatcher or thread group changes re-run the
+            Cache) is left alone. A replaced effect is disposed only after ReleaseDelayMs and at a later call (of any
+            instance), never in the frame of the swap: a stage may still dispatch the old one, and a disposed effect
+            compiles again with default parameters (numthreads 1,1,1). An effect that comes back as current is kept.
+            </summary>
         </member>
         <member name="T:Fuse.TypeHelpers">
             <summary>
@@ -1369,6 +1535,25 @@
             Pattern-matching overloads for <see cref="T:Fuse.AbstractShaderNode"/> are provided
             for runtime type resolution.
             </remarks>
+        </member>
+        <member name="M:Fuse.TypeHelpers.IsRawBuffer(Stride.Graphics.Buffer)">
+            <summary>
+            True for a buffer created with raw views and without the structured flag, e.g. the VL.Stride
+            DynamicDrawArgsBuffer and DispatchArgsBuffer.
+            </summary>
+        </member>
+        <member name="M:Fuse.TypeHelpers.UseByteAddressBuffer(Stride.Graphics.Buffer,System.String)">
+            <summary>
+            True when <paramref name="theBuffer"/> is raw and <paramref name="theType"/> can be read and written through
+            ByteAddressBuffer Load/Store: int, uint, float and their 2 to 4 component vectors, scalar bool. Other element
+            types (structs, matrices) keep the structured declaration.
+            </summary>
+        </member>
+        <member name="M:Fuse.TypeHelpers.IsTypedReadOnlyBuffer(Stride.Graphics.Buffer,System.String)">
+            <summary>
+            True for a shader-resource-only buffer without structured/raw flags whose view format matches
+            <paramref name="theType"/> in base type and component count (R32G32B32_Float ↔ float3, R32_UInt ↔ uint).
+            </summary>
         </member>
         <member name="M:Fuse.TypeHelpers.GetDefaultForType``1(``0)">
             <summary>
