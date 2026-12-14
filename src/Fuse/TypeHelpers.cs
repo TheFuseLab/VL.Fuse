@@ -322,30 +322,30 @@ public static class TypeHelpers
     /// </summary>
     public static string GetDefaultForType<T>(T theValue)
     {
-        if (typeof(T) == typeof(float)) return theValue.ToString();
+        if (typeof(T) == typeof(float)) return ((float)(object)theValue).ToString(System.Globalization.CultureInfo.InvariantCulture);
 
         if (typeof(T) == typeof(Vector2))
         {
             var vec2 = (Vector2)Convert.ChangeType(theValue, typeof(Vector2));
-            return $"float2({vec2.X},{vec2.Y})";
+            return FormattableString.Invariant($"float2({vec2.X},{vec2.Y})");
         }
 
         if (typeof(T) == typeof(Vector3))
         {
             var vec3 = (Vector3)Convert.ChangeType(theValue, typeof(Vector3));
-            return $"float3({vec3.X},{vec3.Y},{vec3.Z})";
+            return FormattableString.Invariant($"float3({vec3.X},{vec3.Y},{vec3.Z})");
         }
 
         if (typeof(T) == typeof(Vector4))
         {
             var vec4 = (Vector4)Convert.ChangeType(theValue, typeof(Vector4));
-            return $"float4({vec4.X},{vec4.Y},{vec4.Z},{vec4.W})";
+            return FormattableString.Invariant($"float4({vec4.X},{vec4.Y},{vec4.Z},{vec4.W})");
         }
 
         if (typeof(T) == typeof(Color4))
         {
             var color4 = (Color4)Convert.ChangeType(theValue, typeof(Color4));
-            return $"float4({color4.R},{color4.G},{color4.B},{color4.A})";
+            return FormattableString.Invariant($"float4({color4.R},{color4.G},{color4.B},{color4.A})");
         }
 
         if (typeof(T) == typeof(int)) return theValue.ToString();
