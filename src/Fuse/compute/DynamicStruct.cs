@@ -18,6 +18,26 @@ public class DynamicStruct<T> : ShaderNode<T>
         return name;
     }
 
+    private static int AppendField(StringBuilder members, string name, AbstractShaderNode input)
+    {
+        var count = 1;
+        members.Append("        ").Append(TypeHelpers.GetGpuType(input)).Append(' ').Append(name);
+        if (TypeHelpers.IsGpuArray(input))
+        {
+            count = input switch
+            {
+                IStructureBufferAttribute attribute => attribute.ArrayCount,
+                IGpuArrayNode array => array.Size,
+                _ => 0
+            };
+            if (count <= 0)
+                throw new ArgumentException($"Struct field '{name}' requires a positive, fixed array length.", nameof(input));
+            members.Append('[').Append(count).Append(']');
+        }
+        members.AppendLine(";");
+        return checked(TypeHelpers.GetSizeInBytes(input) * count);
+    }
+
     public DynamicStruct(NodeContext nodeContext, IEnumerable<AbstractShaderNode> theInputs, string theName, T instance, bool addStructDefinition = true)
         : base(nodeContext, "GPUAttributeStruct")
     {
@@ -30,21 +50,8 @@ ${structMembers}
         
         var myStride = 0;
         var call = new StringBuilder();
-        theInputs.ForEach(input =>
-        {
-            if (TypeHelpers.IsGpuArray(input))
-            {
-                var arrayCount = input is IStructureBufferAttribute structBuffer ? structBuffer.ArrayCount : 1;
-                call.Append("        " + TypeHelpers.GetGpuType(input) + " " + input.Name + "[" + arrayCount + "];" +
-                            Environment.NewLine);
-                myStride += TypeHelpers.GetSizeInBytes(input) * arrayCount;
-            }
-            else
-            {
-                call.Append("        " + TypeHelpers.GetGpuType(input) + " " + input.Name + ";" + Environment.NewLine);
-                myStride += TypeHelpers.GetSizeInBytes(input);
-            }
-        });
+        foreach (var input in theInputs)
+            myStride = checked(myStride + AppendField(call, input.Name, input));
         var structString = ShaderNodesUtil.Evaluate(shaderCode, new Dictionary<string, string>
         {
             { "structName", _structName },
@@ -81,10 +88,7 @@ ${structMembers}
         var myStride = 0;
         var call = new StringBuilder();
         foreach (var kv in theInputs)
-        {
-            call.Append("        " + TypeHelpers.GetGpuType(kv.Value) + " " + kv.Key + ";" + Environment.NewLine);
-            myStride += TypeHelpers.GetSizeInBytes(kv.Value);
-        }
+            myStride = checked(myStride + AppendField(call, kv.Key, kv.Value));
 
         var structString = ShaderNodesUtil.Evaluate(shaderCode, new Dictionary<string, string>
         {

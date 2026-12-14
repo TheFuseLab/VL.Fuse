@@ -80,19 +80,17 @@ public static class TypeHelpers
         return type.IsGenericType && type.GetGenericTypeDefinition() == typeof(GpuArray<>);
     }
 
-    // TODO: BUG - This method name suggests it checks for GpuArray<T>, but it actually
-    // checks IsStructType. This is likely a copy-paste error. Should be:
-    // return IsGpuArray(typeof(T));
-    // Keeping current behavior to avoid breaking changes - verify before fixing.
-    public static bool IsGpuArray<T>() => IsStructType(typeof(T));
+    public static bool IsGpuArray<T>() => IsGpuArray(typeof(T));
 
     public static bool IsGpuArray<T>(ShaderNode<T> shaderNode) => IsGpuArray(typeof(T));
 
     public static bool IsGpuArray(AbstractShaderNode theValue)
     {
-        if (theValue == null || !theValue.GetType().IsGenericType) return false;
-        var genericType = theValue.GetType().GetGenericArguments()[0];
-        return genericType.IsGenericType && genericType.GetGenericTypeDefinition() == typeof(GpuArray<>);
+        // A derived node such as Array<float> has ShaderNode<GpuArray<float>> as its base.
+        for (var type = theValue?.GetType(); type != null; type = type.BaseType)
+            if (type.IsGenericType && type.GetGenericTypeDefinition() == typeof(ShaderNode<>))
+                return IsGpuArray(type.GetGenericArguments()[0]);
+        return false;
     }
 
     public static bool IsDelegate(AbstractShaderNode theValue)

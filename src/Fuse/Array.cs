@@ -9,7 +9,12 @@ public class GpuArray<T> where T : struct
 {
 }
 
-public class Array<T> : ShaderNode<GpuArray<T>> where T : struct
+internal interface IGpuArrayNode
+{
+    int Size { get; }
+}
+
+public class Array<T> : ShaderNode<GpuArray<T>>, IGpuArrayNode where T : struct
 {
     private readonly string _sourceTemplate = "";
 
@@ -85,6 +90,7 @@ ${arrayContent}
             { "arrayName", ID },
             { "arraySize", theInputs.Count.ToString() }
         });
+        Size = theInputs.Count;
         SetInputs(new List<AbstractShaderNode>(theInputs));
     }
 
