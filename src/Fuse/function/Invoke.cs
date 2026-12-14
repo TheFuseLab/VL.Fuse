@@ -27,7 +27,11 @@ public class Invoke<T> : ShaderNode<T>
 
     private void SetInputs(Delegate<T> theDelegate, IEnumerable<AbstractShaderNode> theValues)
     {
-        if (theDelegate == null) return;
+        if (theDelegate == null)
+        {
+            SetInputs(new AbstractShaderNode[] { null });
+            return;
+        }
 
 
         var inputs = new List<AbstractShaderNode> { theDelegate };

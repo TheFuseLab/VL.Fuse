@@ -1,4 +1,5 @@
 ﻿using System.Collections.Generic;
+using Fuse.Function;
 using Stride.Core.Mathematics;
 using VL.Core;
 
@@ -300,7 +301,9 @@ public class ToFloat4 : ResultNode<Vector4>
 
     protected override string ImplementationTemplate()
     {
-        var shader = _x.Dimension() switch
+        // A function has no value to show: its ID is the name of the function
+        var dimension = _x is IDelegate ? 0 : _x.Dimension();
+        var shader = dimension switch
         {
             1 => "float4(${x},${x},${x},1.0)",
             2 => "float4(${x}.xy,0.0,1.0)",

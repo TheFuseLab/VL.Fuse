@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using System.Linq;
 using Fuse.compute;
 using Stride.Core.Mathematics;
@@ -11,6 +11,11 @@ public interface ITextureInput
     public string TextureID();
 
     public Int3 TextureSize();
+
+    /// <summary>
+    /// The number of coordinates that index the texture as it is declared in the shader.
+    /// </summary>
+    public int TextureCoordinateCount();
 }
 
 public interface ITextureInputProvider

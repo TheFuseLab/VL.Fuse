@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -169,7 +169,10 @@ public class CheckContextVisitor : IShaderNodeVisitor
     }
 }
 
-//this is a visitor that checks if the node has a unique name
+/// <summary>
+/// Gives nodes with the same hash code unique names: the n-th one visited is named after its base name with "_n",
+/// except the first. The names are given anew in each visit, as the visit order can differ from one shader to the next.
+/// </summary>
 public class CheckIdsVisitor : IShaderNodeVisitor
 {
     private readonly Dictionary<uint, uint> _hashInstances = new();
@@ -178,12 +181,9 @@ public class CheckIdsVisitor : IShaderNodeVisitor
     {
         if (node.HasFixedName) return;
 
-        if (_hashInstances.TryAdd(node.HashCode, 1)) return;
-
-        _hashInstances[node.HashCode]++;
-        if (node.Name.EndsWith("_" + _hashInstances[node.HashCode])) return;
-        node.Name += "_" + _hashInstances[node.HashCode];
-        if (node is IGpuInput input) input.OnUpdateName();
+        _hashInstances.TryGetValue(node.HashCode, out var instance);
+        _hashInstances[node.HashCode] = ++instance;
+        node.SetInstanceName(instance);
     }
 }
 
@@ -230,7 +230,7 @@ public class ShaderCompilationResult
 public class ShaderCompilationVisitor : IShaderNodeVisitor
 {
     private readonly ShaderGeneratorContext _context;
-    private readonly Dictionary<uint, uint> _hashInstances = new();
+    private readonly CheckIdsVisitor _checkIds = new();
 
     public ShaderCompilationResult Result { get; } = new();
 
@@ -241,8 +241,8 @@ public class ShaderCompilationVisitor : IShaderNodeVisitor
 
     public void Visit(AbstractShaderNode node, int recursionLevel)
     {
-        // 1. Validate/fix node IDs (was CheckIdsVisitor)
-        ValidateNodeId(node);
+        // 1. Give nodes unique names
+        _checkIds.Visit(node, recursionLevel);
 
         // 2. Pass context to node (was CheckContextVisitor)
         node.OnPassContext(_context);
@@ -257,18 +257,6 @@ public class ShaderCompilationVisitor : IShaderNodeVisitor
         // to ensure correct ordering (children processed before parents)
     }
 
-    private void ValidateNodeId(AbstractShaderNode node)
-    {
-        if (node.HasFixedName) return;
-
-        if (_hashInstances.TryAdd(node.HashCode, 1)) return;
-
-        _hashInstances[node.HashCode]++;
-        var suffix = "_" + _hashInstances[node.HashCode];
-        if (node.Name.EndsWith(suffix)) return;
-        node.Name += suffix;
-        if (node is IGpuInput input) input.OnUpdateName();
-    }
 
     private void CollectProperties(AbstractShaderNode node)
     {
@@ -368,8 +356,8 @@ public enum HandleNullInputMode
     Remove,
 
     /// <summary>
-    /// Mark the node as having null input, causing it to generate default source code.
-    /// This is the default behavior.
+    /// Mark the node as having null input, causing it to generate default source code: its result
+    /// declared with its default value. This is the default behavior.
     /// </summary>
     SetOff
 }
@@ -445,7 +433,9 @@ public class ViewerID
 /// </example>
 public abstract class AbstractShaderNode : IComputeNode
 {
-    private const string DefaultShaderCode = "${resultType} ${resultName};";
+    private const string DefaultShaderCode = "${resultType} ${resultName} = ${default};";
+
+    private const string DeclarationShaderCode = "${resultType} ${resultName};";
 
     /// <summary>Property key for required shader mixins.</summary>
     protected const string Mixins = "Mixins";
@@ -576,6 +566,26 @@ public abstract class AbstractShaderNode : IComputeNode
 
     public virtual string Name { get; set; }
 
+    // The name before CheckIdsVisitor added a suffix, and the name it gave
+    private string _baseName;
+    private string _instanceName;
+
+    /// <summary>
+    /// Names this node as the <paramref name="instance"/>-th node with its hash code in a shader: with its base name
+    /// for the first, and with "_" and the number for the others.
+    /// </summary>
+    internal void SetInstanceName(uint instance)
+    {
+        // A name set from elsewhere since the last call is the new base name
+        if (Name != _instanceName) _baseName = Name;
+
+        _instanceName = instance == 1 ? _baseName : _baseName + "_" + instance;
+        if (Name == _instanceName) return;
+
+        Name = _instanceName;
+        if (this is IGpuInput input) input.OnUpdateName();
+    }
+
     /// <summary>
     /// Optional user-friendly name for this node, used to generate more readable shader code.
     /// When set, the ID will use this name instead of the generic type-based name.
@@ -655,7 +665,7 @@ public abstract class AbstractShaderNode : IComputeNode
 
     public void SetInputs(IEnumerable<AbstractShaderNode> theIns)
     {
-        if (Ins.SequenceEqual(theIns)) return;
+        if (!_hasNullInput && Ins.SequenceEqual(theIns)) return;
 
         _hasNullInput = false;
         Ins = [];
@@ -675,6 +685,10 @@ public abstract class AbstractShaderNode : IComputeNode
                     break;
             }
         });
+
+        // The default source declares the result with the default, so the default's own code,
+        // declarations and mixins must be part of the graph like those of an input.
+        if (_hasNullInput && AbstractDefault != null) Ins.Add(AbstractDefault);
     }
 
     public void AddInput(AbstractShaderNode theInput)
@@ -693,11 +707,13 @@ public abstract class AbstractShaderNode : IComputeNode
         if (resultType == "struct")
             return "";
 
-        return ShaderNodesUtil.Evaluate(DefaultShaderCode, new Dictionary<string, string>
+        // A variable declared without a value is uninitialized: FXC refuses to read it (X4000).
+        var shaderCode = AbstractDefault == null ? DeclarationShaderCode : DefaultShaderCode;
+        return ShaderNodesUtil.Evaluate(shaderCode, new Dictionary<string, string>
         {
             { "resultName", ID },
             { "resultType", resultType },
-            { "default", "" }
+            { "default", AbstractDefault?.ID }
         });
     }
 

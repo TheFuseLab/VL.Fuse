@@ -369,7 +369,7 @@ public abstract class AbstractToShaderFX<T> : IComputeValue<T>
 
             node.HashCode = owner.HashCode;
             node.Name = owner.Name;
-            // Keeps ValidateNodeId from disambiguating the now-identical hash back apart on the
+            // Keeps CheckIdsVisitor from disambiguating the now-identical hash back apart on the
             // next traversal.
             node.HasFixedName = true;
             node.InvalidateId();
