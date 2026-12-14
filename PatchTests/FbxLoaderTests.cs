@@ -22,6 +22,21 @@ public class FbxLoaderTests
     ];
 
     [Test]
+    public void BundledReefProvidesThreeAnimatedClips()
+    {
+        var path = Path.GetFullPath(Path.Combine(TestContext.CurrentContext.TestDirectory,
+            "../../../../resources/models/Reef.fbx"));
+        var model = FBXLoader.LoadFbxWithExtraAnimations(path, Array.Empty<string>(), sceneScale: 1f);
+
+        Assert.That(IsDefaultFallback(model), Is.False);
+        Assert.That(model.BoneNames.Length, Is.GreaterThan(1));
+        Assert.That(model.Skeleton.Parent, Does.Contain(-1));
+        Assert.That(model.Anim.Clips, Has.Length.EqualTo(3));
+        Assert.That(model.Anim.Clips.All(clip => ClipContainsMotion(model, clip)), Is.True);
+        AssertValidMesh(model);
+    }
+
+    [Test]
     [Explicit("Integration test for the local production FBX asset")]
     public void StaticFbxUsesSyntheticRootWithoutFallingBackToQuad()
     {

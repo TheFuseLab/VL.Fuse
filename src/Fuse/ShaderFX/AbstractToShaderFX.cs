@@ -436,7 +436,7 @@ public abstract class AbstractToShaderFX<T> : IComputeValue<T>
             System.Text.RegularExpressions.RegexOptions.Compiled);
 
     /// <summary>Why the generated code cannot compile yet, or null when it is complete.</summary>
-    private string IncompleteReason(string theCode)
+    protected string IncompleteReason(string theCode)
     {
         // GpuStruct types are named "struct" until the struct (e.g. a resource's) has been built.
         if (UnresolvedStructRegex.IsMatch(theCode))
@@ -444,6 +444,11 @@ public abstract class AbstractToShaderFX<T> : IComputeValue<T>
 
         if (!_isCompute)
             return null;
+
+        // GetObject can expose an empty layout on the first frame. GetMember substitutes zeros
+        // until the buffer is bound. In a skeleton walk, parent 0 would never reach the root (-1).
+        if (ShaderNodesUtil.HasPlaceholderStruct(theCode))
+            return "GPU struct layout not ready";
 
         // An attribute that is not bound to its resource yet still reads its Semantic stream; compute shaders have no
         // stream section, so streams.<Name> is undeclared (E0227).

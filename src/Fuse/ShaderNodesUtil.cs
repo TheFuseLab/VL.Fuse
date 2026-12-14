@@ -452,6 +452,11 @@ public static class ShaderNodesUtil
         return baseDirectory;
     }
 
+    private static readonly Regex PlaceholderStruct = new(@"\bstruct\s+GpuStruct\s*\{\s*\}\s*;", RegexOptions.Compiled);
+
+    internal static bool HasPlaceholderStruct(string code) =>
+        code.Contains("GpuStruct", StringComparison.Ordinal) && PlaceholderStruct.IsMatch(code);
+
     public static bool ValidateGeneratedShaderCode(string shaderCode, out string reason)
     {
         reason = "";
@@ -515,7 +520,7 @@ public static class ShaderNodesUtil
 
         // Detect unresolved placeholder struct usage such as:
         // struct GpuStruct{}; GpuStruct x; x.SomeMember
-        var placeholderStructDecl = Regex.IsMatch(shaderCode, @"\bstruct\s+GpuStruct\s*\{\s*\}\s*;");
+        var placeholderStructDecl = HasPlaceholderStruct(shaderCode);
         if (placeholderStructDecl)
         {
             var varMatches = Regex.Matches(shaderCode, @"\bGpuStruct\s+(?<var>\w+)\s*;");

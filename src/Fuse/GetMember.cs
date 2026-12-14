@@ -35,8 +35,7 @@ public class GetMember<TIn, TOut> : ResultNode<TOut>
                 foreach (var item in structs)
                 {
                     if (item is not string structCode) continue;
-                    if (System.Text.RegularExpressions.Regex.IsMatch(structCode,
-                            @"\bstruct\s+GpuStruct\s*\{\s*\}\s*;"))
+                    if (ShaderNodesUtil.HasPlaceholderStruct(structCode))
                     {
                         unresolvedGpuStruct = true;
                         break;
