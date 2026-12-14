@@ -482,20 +482,24 @@ shader FuseCommonSDF : FuseCoreMath, FuseCoreTransform, FuseCoreDomain, FuseCore
 		return max(q.z-h.y,max(q.x*0.866025+p.y*0.5,-p.y)-h.x*0.5);
 	}
 	*/
-/*
-	float fPyramid(float3 p, float3 h ) 
+	// Size is (base half-width, height, base half-depth). The origin is the base center.
+	float fPyramid(float3 p, float3 size)
 	{
-		float box = fBox( p - float3(0,-2.0*h.z,0),2.0*h.z); 
-		float d = 0.0;
-		d = max( d, abs( dot(p, float3( -h.x, h.y, 0 )) ));
-		d = max( d, abs( dot(p, float3(  h.x, h.y, 0 )) ));
-		d = max( d, abs( dot(p, float3(  0, h.y, h.x )) ));
-		d = max( d, abs( dot(p, float3(  0, h.y,-h.x )) ));
-		float octa = d - h.z;
-		return max(-box,octa);
-	 }*/
+		float3 b = max(abs(size), 1e-6);
+		p.xz = abs(p.xz);
 
-	 float fPyramid(float3 p, float h)
+		// After reflection, only the base and the two positive side faces can be nearest.
+		float3 apex = float3(0, b.y, 0);
+		float3 corner = float3(b.x, 0, b.z);
+		float baseDistance = length(float3(max(p.xz - b.xz, 0.0), p.y));
+		float sideX = fTriangle(p, apex, corner, float3(b.x, 0, -b.z));
+		float sideZ = fTriangle(p, apex, corner, float3(-b.x, 0, b.z));
+		float d = min(baseDistance, min(sideX, sideZ));
+		bool inside = p.y >= 0.0 && max(p.x / b.x, p.z / b.z) + p.y / b.y <= 1.0;
+		return inside ? -d : d;
+	}
+
+	float fPyramid(float3 p, float h)
 	{
 		float m2 = h*h + 0.25;
     
@@ -647,6 +651,16 @@ shader FuseCommonSDF : FuseCoreMath, FuseCoreTransform, FuseCoreDomain, FuseCore
 		float f = clamp( (ndot(b, b - 2.0 * p.xz)) / dot(b, b), -1.0, 1.0 );
 		float2 q = float2(length(p.xz - 0.5 * b * float2(1.0 - f, 1.0 + f)) * sign(p.x * b.y + p.z * b.x - b.x * b.y) - ra, p.y - h);
 		return min(max(q.x,q.y),0.0) + length(max(q,0.0));
+	}
+
+	// Each size component is the distance from the center to the corresponding axis vertex.
+	float fOctahedron(float3 p, float3 size)
+	{
+		float3 b = max(abs(size), 1e-6);
+		p = abs(p);
+		float d = fTriangle(p, float3(b.x, 0, 0), float3(0, b.y, 0), float3(0, 0, b.z));
+		float3 q = p / b;
+		return q.x + q.y + q.z <= 1.0 ? -d : d;
 	}
 
 	float fOctahedron(float3 p, float s)
