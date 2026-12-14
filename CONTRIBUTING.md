@@ -134,6 +134,19 @@ See [PATTERNS.md](PATTERNS.md) for detailed patterns. Key points:
 
 ## Testing
 
+### Automated checks for gamma 7.1
+
+Run these commands from the repository root on Windows with .NET 8 and an SDK that supports C# 13 or later.
+
+```powershell
+dotnet test PatchTests/PatchTests.csproj -c Release
+dotnet test VLTests/VLTests.csproj -c Release
+```
+
+The first command runs the C# tests. The octree tests use `resources/models/Tree.ply` from Git LFS. Set `FUSE_TEST_PLY` to an absolute path to test another point cloud. The two FBX integration tests require local assets and explicit selection.
+
+The second command builds Fuse and Fuse.IO, then checks the VL documents in the package root, `vl` and `help`. The test host loads Stride and its shader assets from gamma. Keep the compiler checks in their own test project so C# dependencies cannot override gamma's assemblies. Set `VVVV_EXE` to the path of `vvvv.exe` if gamma 7.1 is installed outside the default location. The compiler checks do not run the patches or verify GPU output.
+
 ### Manual Testing
 
 1. Open vvvv gamma
