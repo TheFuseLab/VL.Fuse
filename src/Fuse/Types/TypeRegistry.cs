@@ -182,7 +182,7 @@ public static class TypeRegistry
             Signature: "Bool",
             CompositionType: "ComputeBool",
             Dimension: 1,
-            ByteSize: 1,
+            ByteSize: 4, // HLSL stores a Boolean in a 32-bit buffer slot.
             PixelFormat: Stride.Graphics.PixelFormat.R1_UNorm
         ),
 
@@ -328,8 +328,12 @@ public static class TypeRegistry
     public static int GetDimension<T>() => GetDimension(typeof(T));
 
     /// <summary>Gets the byte size for a C# type.</summary>
-    public static int GetByteSize(Type type) =>
-        TryGet(type, out var m) ? m.ByteSize : 0;
+    public static int GetByteSize(Type type)
+    {
+        // The layout builder accounts for the number of array elements.
+        if (TypeHelpers.IsGpuArray(type)) type = type.GetGenericArguments()[0];
+        return TryGet(type, out var m) ? m.ByteSize : 0;
+    }
 
     /// <summary>Gets the byte size for a C# type.</summary>
     public static int GetByteSize<T>() => GetByteSize(typeof(T));

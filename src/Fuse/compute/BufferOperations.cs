@@ -218,6 +218,7 @@ public class BufferAppend<T> : ShaderNode<GpuVoid>
     {
         _buffer = theBuffer;
         _buffer.BufferType = BufferType.Append;
+        SetProperty(BufferCounterMutation, true);
         _value = theValue;
 
         SetInputs(new List<AbstractShaderNode> { theBuffer as AbstractShaderNode, theValue });
@@ -254,6 +255,7 @@ public class BufferConsume<T> : ShaderNode<T>
     {
         _buffer = theBuffer;
         _buffer.BufferType = BufferType.Consume;
+        SetProperty(BufferCounterMutation, true);
 
         SetInputs(new List<AbstractShaderNode> { theBuffer as AbstractShaderNode });
     }

@@ -61,13 +61,14 @@ public class DelegateRegion : Delegate<GpuVoid>
         "delegateRegion")
     {
         OptionalOutputs = new List<AbstractShaderNode>();
-        Parameters = GetUniqueParameters(FunctionParameters());
-        BuildFunction(SetupRegion(
+        var body = SetupRegion(
             theInputs,
             theOutputs,
             theCrossLinks,
             theInputDescriptions,
-            theOutputDescriptions));
+            theOutputDescriptions);
+        Parameters = GetUniqueParameters(body.FunctionParameters());
+        BuildFunction(body);
     }
 
     private AbstractShaderNode SetupRegion(

@@ -37,7 +37,7 @@ ${structMembers}
                 var arrayCount = input is IStructureBufferAttribute structBuffer ? structBuffer.ArrayCount : 1;
                 call.Append("        " + TypeHelpers.GetGpuType(input) + " " + input.Name + "[" + arrayCount + "];" +
                             Environment.NewLine);
-                myStride += TypeHelpers.GetSizeInBytes(input);
+                myStride += TypeHelpers.GetSizeInBytes(input) * arrayCount;
             }
             else
             {
@@ -97,7 +97,6 @@ ${structMembers}
         foreach (var kv in theInputs)
         {
             template.Append("        ${resultName}." + kv.Key + " = " + kv.Value.ID + ";" + Environment.NewLine);
-            myStride += TypeHelpers.GetSizeInBytes(kv.Value);
         }
 
         _sourceTemplate = ShaderNodesUtil.Evaluate(template.ToString(),

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using Fuse.Function;
+using Fuse.regions;
 using Stride.Rendering.Materials;
 using VL.Core;
 
@@ -17,14 +18,14 @@ public class Delegate<T> : ShaderNode<T>, IDelegate
     {
         Parameters = theParameters ?? [];
 
-        if (theDelegate == null) return;
-
         FunctionName = Name + "_" + HashCode;
 
-        BuildFunction(theDelegate);
+        if (theDelegate != null) BuildFunction(theDelegate);
     }
 
     public List<IFunctionParameter> Parameters { get; protected init; }
+
+    internal IReadOnlyList<IndexNode> CapturedIndices { get; private protected set; } = [];
 
     public sealed override IDictionary<string, string> Functions { get; protected set; }
 
@@ -46,7 +47,18 @@ public class Delegate<T> : ShaderNode<T>, IDelegate
 
         theDelegate.CheckHashCodes();
 
-        //Parameters = GetUniqueParameters(theDelegate.FunctionParameters());
+        // A function is declared outside the caller's loop. Pass free indices explicitly
+        // while leaving indices declared by loops in the function body local.
+        var arguments = BuildArguments(Parameters);
+        var indices = theDelegate.ChildrenOfType<IndexNode>();
+        if (indices.Count > 0)
+        {
+            var locals = theDelegate.ChildrenOfType<ForRegion>().Select(loop => loop.IndexName).ToHashSet();
+            CapturedIndices = indices.Where(index => index.ID != "0" && !locals.Contains(index.ID))
+                .DistinctBy(index => index.ID).OrderBy(index => index.ID, StringComparer.Ordinal).ToArray();
+            foreach (var index in CapturedIndices)
+                arguments += (arguments.Length > 0 ? ", " : "") + "in int " + index.ID;
+        }
 
         Functions = new Dictionary<string, string>();
 
@@ -54,7 +66,7 @@ public class Delegate<T> : ShaderNode<T>, IDelegate
         {
             { "resultType", TypeHelpers.GetGpuType<T>() },
             { "functionName", FunctionName },
-            { "arguments", BuildArguments(Parameters) },
+            { "arguments", arguments },
             { "functionImplementation", theDelegate.BuildSourceCode() },
             { "result", theDelegate.ID }
         };

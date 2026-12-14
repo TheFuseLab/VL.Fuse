@@ -1,4 +1,5 @@
 ﻿using System.Collections.Generic;
+using System.Text;
 using Fuse.compute;
 using VL.Core;
 using VL.Stride.Shaders.ShaderFX;
@@ -12,6 +13,15 @@ public class Group : ShaderNode<GpuVoid>, IComputeVoid
     {
         NullInputMode = HandleNullInputMode.Remove;
         SetInputs(theInputs);
+    }
+
+    internal void BuildScopedBody(StringBuilder source, HashSet<AbstractShaderNode> enclosing, string prepend)
+    {
+        // Outer declarations are visible here. Declarations inside this block
+        // must not suppress code generation in sibling or enclosing blocks.
+        var body = new StringBuilder();
+        BuildChildrenSource(body, new HashSet<AbstractShaderNode>(enclosing), prepend);
+        source.Append(ShaderNodesUtil.IndentCode(body.ToString()));
     }
 
     protected override string SourceTemplate()

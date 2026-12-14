@@ -70,11 +70,7 @@ public class Grid3DGroup : Group
             )
         );
         theSourceBuilder.AppendLine();
-        var myChildSourceBuilder = new StringBuilder();
-        BuildChildrenSource(myChildSourceBuilder, theHashes, thePrepend);
-        var myChildSource = myChildSourceBuilder.ToString();
-        myChildSource = ShaderNodesUtil.IndentCode(myChildSource);
-        theSourceBuilder.Append(myChildSource);
+        BuildScopedBody(theSourceBuilder, theHashes, thePrepend);
 
         var source = SourceCode;
         if (!string.IsNullOrWhiteSpace(source.Trim()) && theHashes.Add(this))
