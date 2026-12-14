@@ -6,10 +6,10 @@ Thank you for your interest in contributing to VL.Fuse! This guide will help you
 
 ### Prerequisites
 
-- [vvvv gamma](https://visualprogramming.net/) (latest version)
-- Visual Studio 2022 or Rider
-- .NET 8.0 SDK
-- Git
+- [vvvv gamma](https://visualprogramming.net/) 8.0 for Windows x64
+- A .NET 10 compatible IDE such as Visual Studio or Rider
+- .NET 10 SDK (10.0.200 or newer for packing)
+- Git with Git LFS
 
 ### Setting Up Development Environment
 
@@ -19,9 +19,10 @@ Thank you for your interest in contributing to VL.Fuse! This guide will help you
    cd VL.Fuse
    ```
 
-2. Build the C# project:
+2. Build the libraries and tests.
    ```bash
-   dotnet build src/Fuse/Fuse.csproj
+   git lfs pull
+   dotnet build src/Fuse/Fuse.sln -c Release
    ```
 
 3. Open vvvv gamma and reference the local VL.Fuse package
@@ -134,7 +135,7 @@ See [PATTERNS.md](PATTERNS.md) for detailed patterns. Key points:
 
 ## Testing
 
-### Automated checks for gamma 7.1
+### Automated checks for gamma 8.0
 
 Run these commands from the repository root on Windows with .NET 8 and an SDK that supports C# 13 or later.
 
@@ -145,7 +146,15 @@ dotnet test VLTests/VLTests.csproj -c Release
 
 The first command runs the C# tests. The octree tests use `resources/models/Tree.ply` from Git LFS. Set `FUSE_TEST_PLY` to an absolute path to test another point cloud. The two FBX integration tests require local assets and explicit selection.
 
-The second command builds Fuse and Fuse.IO, then checks the VL documents in the package root, `vl` and `help`. The test host loads Stride and its shader assets from gamma. Keep the compiler checks in their own test project so C# dependencies cannot override gamma's assemblies. Set `VVVV_EXE` to the path of `vvvv.exe` if gamma 7.1 is installed outside the default location. The compiler checks do not run the patches or verify GPU output.
+The second command builds Fuse and Fuse.IO, then checks the VL documents in the package root, `vl` and `help`. The test host loads Stride and its shader assets from gamma. Keep the compiler checks in their own test project so C# dependencies cannot override gamma's assemblies. Set `VVVV_EXE` to the path of `vvvv.exe` if gamma 8.0 is installed outside the default location. The compiler checks do not run the patches or verify GPU output.
+
+### Testing a release package
+
+Run `pwsh -File deployment/Pack.ps1` from the repository root. The script builds both libraries and checks the package in `artifacts` against the files in the checkout. Use `-Version` to override the version in the nuspec.
+
+For a clean install test, use a project outside the repository. Add the artifacts directory as a package source, reference the selected version of VL.Fuse and export a copy of the ValueNoise example with gamma 8. Check the output on a machine without the source checkout. Test rendering, FBX loading and font atlas generation before publishing.
+
+The manual GitHub workflow uploads the package as an artifact. Publishing to NuGet requires selecting the publish option and configuring the repository secret `NUGET_KEY`.
 
 ### Manual Testing
 

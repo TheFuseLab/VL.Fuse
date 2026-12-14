@@ -2,7 +2,7 @@
 
 [![Nuget (with prereleases)](https://img.shields.io/nuget/vpre/VL.Fuse?logo=nuget&style=flat-square)](https://www.nuget.org/packages/VL.Fuse/) [![Matrix](https://img.shields.io/matrix/VL.Fuse:matrix.org?label=chat%20on%20element&logo=element&style=flat-square)](https://app.element.io/#/room/#VL.Fuse:matrix.org) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=flat-square)](https://opensource.org/licenses/MIT)
 
-![](/documentation/fuse_banner.png)
+![VL.Fuse](https://raw.githubusercontent.com/TheFuseLab/VL.Fuse/1.0/documentation/fuse_banner.png)
 
 An open source library for visually programming on the GPU, built to enable rapid workflows and modular approaches to accelerated graphics, logic and computation. 
 
@@ -16,29 +16,9 @@ Here is the preview release presentation: [Release Presentation: FUSE](https://y
 
 ## Installing
 
-New to vvvv? We have a short video tutorial that will show you how to install vvvv and VL.Fuse : [How to install vvvv and VL.Fuse](https://youtu.be/25sk7_NaEgM). You can then decide to install the stable or the preview version of Fuse. For both, you'll have to [open vvvv's command line](https://thegraybook.vvvv.org/reference/hde/managing-nugets.html) and type one of the following install commands :
+VL.Fuse 1.1 targets [vvvv gamma 8](https://vvvv.org/blog/2026/vvvv-gamma-8.0-release/) on Windows x64. Open the document's dependencies in gamma and search for `VL.Fuse` in the package manager. Enable prereleases to select a published 1.1 beta. Save the document with the package reference so gamma can restore it when the project is opened on another machine.
 
-### Current stable
-
-To install the current stable version, type
-
-```
-nuget install VL.Fuse
-```
-
-Then press <kbd>Enter</kbd> and wait for the end of the installation process. 
-
-### Current preview
-
-To install the current preview version, type
-
-```
-nuget install VL.Fuse -pre
-```
-
-Then press <kbd>Enter</kbd> and wait for the end of the installation process. This will give you access to the latest features but bewere, there might be bugs!
-
-Please note that this version is only compatible with vvvv 5.0 and won't work with earlier version.
+For gamma 7.1, stay on the 1.0 series. To try the development version or build a local package, see [Contributing](https://github.com/TheFuseLab/VL.Fuse/blob/1.1/CONTRIBUTING.md).
 
 ## Getting started
 

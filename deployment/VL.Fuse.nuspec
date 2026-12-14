@@ -1,29 +1,50 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <package xmlns="http://schemas.microsoft.com/packaging/2012/06/nuspec.xsd">
   <metadata>
     <id>VL.Fuse</id>
-    <version>0.1.6</version>
+    <version>1.1.0-beta.1</version>
     <authors>The Fuse Lab</authors>
-    <owners>The Fuse Lab</owners>
     <requireLicenseAcceptance>false</requireLicenseAcceptance>
-    <license type="expression">LGPL-3.0-only</license>
-    <licenseUrl>https://licenses.nuget.org/LGPL-3.0-only</licenseUrl>
+    <license type="expression">MIT</license>
+    <readme>README.md</readme>
     <projectUrl>https://github.com/TheFuseLab/VL.Fuse</projectUrl>
-    <description>A collection of GPU tools and libraries to use with VL.Stride</description>
-    <tags>VL, gpu</tags>
+    <repository type="git" url="https://github.com/TheFuseLab/VL.Fuse.git" />
+    <description>Visual GPU programming with VL.Stride for vvvv gamma 8 on Windows x64.</description>
+    <tags>VL gpu stride</tags>
     <dependencies>
-      <dependency id="VL.IO.Ply" version="0.0.8-alpha" />
-      <dependency id="VL.Alembic" version="0.3.1" />
-      <dependency id="VL.Nvidia.CUDA" version="0.2.3" />
-      <dependency id="VL.Assimp" version="0.0.9-alpha" />
+      <group targetFramework="net10.0">
+        <dependency id="VL.CoreLib" version="2026.8.0" />
+        <dependency id="VL.Skia" version="2026.8.0" />
+        <dependency id="VL.Stride" version="2026.8.0" />
+        <dependency id="VL.Stride.TextureFX" version="2026.8.0" />
+        <dependency id="VL.Stride.Runtime" version="2026.8.0" />
+        <dependency id="VL.IO.PLY" version="0.0.8-alpha" />
+        <dependency id="VL.Alembic" version="0.3.1" />
+        <dependency id="VL.Nvidia.CUDA" version="0.2.3" />
+        <dependency id="AssimpNet" version="5.0.0-beta1" />
+      </group>
     </dependencies>
   </metadata>
   <files>
-    <file src="..\*.vl" target="" exclude="" />
-    <file src="..\vl\*.vl" target="\vl" exclude="" />
-    <file src="..\vl\shaders\*.sdsl" target="\vl\shaders" exclude="" />
-    <file src="..\help\**\*.vl" target="\help" exclude="" />
-    <file src="..\lib\**\*.dll" target="lib\" exclude="" />
-    <file src="..\resources\**\*.*" target="\resources" exclude="" />
+    <file src="VL.Fuse.targets" target="buildTransitive" />
+    <file src="..\README.md" target="" />
+    <file src="..\LICENSE" target="LICENSE" />
+    <file src="..\*.vl" target="" />
+    <file src="..\vl\*.vl" target="vl" />
+    <file src="..\vl\shaders\**\*.sdsl" target="vl\shaders" />
+    <file src="..\help\**\*.vl" target="help" />
+    <file src="..\help\**\*.sdsl" target="help" />
+    <file src="..\help\**\*.pc" target="help" />
+    <file src="..\help\**\*.pcb" target="help" />
+    <file src="..\help\Help.xml" target="help" />
+    <file src="..\resources\**\*" target="resources" />
+    <file src="..\lib\net10.0\Fuse.dll" target="lib\net10.0" />
+    <file src="..\lib\net10.0\Fuse.xml" target="lib\net10.0" />
+    <file src="..\lib\net10.0\Fuse.IO.dll" target="lib\net10.0" />
+    <file src="..\lib\net10.0\Fuse.IO.xml" target="lib\net10.0" />
+    <file src="..\lib\net10.0\Fuse.Ufbx.dll" target="runtimes\win-x64\native" />
+    <file src="..\lib\net10.0\Fuse.Ufbx.LICENSE" target="runtimes\win-x64\native" />
+    <file src="..\lib\net10.0\Font\Tools\msdf-atlas-gen\*.exe" target="lib\net10.0\Font\Tools\msdf-atlas-gen" />
+    <file src="..\lib\net10.0\Font\Tools\msdf-atlas-gen\LICENSE*.txt" target="lib\net10.0\Font\Tools\msdf-atlas-gen" />
   </files>
 </package>

@@ -2,6 +2,26 @@
 
 All notable changes to the Fuse project will be documented in this file.
 
+## 1.1.0-beta.1 - Unreleased
+
+Requires vvvv gamma 8.0 and .NET 10 on Windows x64. Keep gamma 7.1 projects on the 1.0 series.
+
+### Added
+
+- GPU-only loading for octree point clouds and support for BoxGrid projections.
+- A bundled MixinNodeFactory example that works without enabling project-wide shader discovery.
+
+### Changed
+
+- Package references now use gamma 8's dependency resolver. The package includes nested shader directories, help shaders, the native FBX loader and the font atlas generator.
+- Static FBX models use the same synthetic root bone with ufbx and Assimp.
+
+### Fixed
+
+- Shader generation for texture indexing, 3D value noise derivatives, interlocked buffer operations and nodes with colliding hash codes.
+- Compute effects are disposed when a rebuild replaces them.
+- Updated particle, texture trail, shaping function and viewer examples to match the current nodes.
+
 ## 0.1.X - Unreleased
 
 ### Added
