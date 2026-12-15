@@ -2,6 +2,12 @@
 
 A reader should be able to open the patch, try one change, explain the result and get back to the starting point. Use English for filenames, on-canvas text and labels. Keep the exact spelling of nodes and pins so the reader can find them again.
 
+## See the results on one canvas
+
+Open [HelpPreviews.vl](HelpPreviews.vl) in gamma 8 with VL.Fuse loaded. The Application canvas shows five pairs of live previews. Start with the controls on the right of each pair. The captions give the saved values. Open RectangleSample to trace the shared graph.
+
+Keep related comparisons together when they answer one question. Here the same Width control feeds the example that shows the fill and the outline side by side. Only the outline changes. A shared control makes that relationship visible without switching documents.
+
 ## Choose a format
 
 Start with the question a user might type into the Help Browser. Copy a template into the matching topic under `help/`. Give the file a unique, descriptive name, even across folders. Keep templates in [HelpTemplates](HelpTemplates/) and experiments in `R&D/` until they are ready to ship.

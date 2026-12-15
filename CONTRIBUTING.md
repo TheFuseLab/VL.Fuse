@@ -66,6 +66,7 @@ Thank you for your interest in contributing to VL.Fuse! This guide will help you
 4. **Add help patch** in `help/[Category]/`:
    - Create a reference patch showing basic usage
    - Add a HowTo patch for common use cases
+   - Open the [live preview comparisons](docs/HelpPreviews.vl) in gamma to see the four formats on a single canvas.
    - Follow the [help patch guide](docs/HelpPatches.md) and adapt a [working template](docs/HelpTemplates/). Try the documented change and restore the starting value before publishing.
    - Choose a unique filename that describes the result. For example, `Example Steer Particles with Optical Flow.vl` distinguishes steering from emission.
 
