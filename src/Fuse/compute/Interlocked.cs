@@ -23,6 +23,7 @@ public class InterlockedBuffer<T> : ShaderNode<GpuVoid>, IComputeVoid
         _buffer = theBuffer;
         _buffer.BufferType = BufferType.RW;
         _index = theIndex;
+        SetProperty(ResourceWrite, true);
         _value = theValue;
 
         SetInputs(new List<AbstractShaderNode> { _buffer as AbstractShaderNode, _index, _value, _lastValue });
@@ -97,6 +98,7 @@ public class InterlockedTexture<T, TIndex> : ShaderNode<GpuVoid>, IComputeVoid
         _function = theFunction;
         _texture = theTextureProvider?.GetTextureInput();
         _index = theIndex;
+        SetProperty(ResourceWrite, true);
         _value = theValue;
 
         SetInputs(new List<AbstractShaderNode> { _texture as AbstractShaderNode, _index, _value, _lastValue });

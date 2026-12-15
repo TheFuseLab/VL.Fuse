@@ -50,6 +50,7 @@ public class ComputeTextureSet<TIndex, T> : ShaderNode<GpuVoid>, IComputeVoid wh
     {
         _texture = theTextureProvider?.GetTextureInput();
         _index = theIndex;
+        SetProperty(ResourceWrite, true);
         _value = theValue;
 
         SetInputs(new List<AbstractShaderNode> { (AbstractShaderNode)_texture, theIndex, theValue });
@@ -93,6 +94,7 @@ public class ComputeTextureAbstractSet : ShaderNode<GpuVoid>
     {
         _texture = theTextureProvider?.GetTextureInput();
         _index = theIndex;
+        SetProperty(ResourceWrite, true);
         _value = theValue;
 
         SetInputs(new List<AbstractShaderNode> { (AbstractShaderNode)_texture, theIndex, theValue });

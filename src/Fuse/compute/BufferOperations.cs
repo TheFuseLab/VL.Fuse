@@ -178,6 +178,7 @@ public class BufferSet<T> : ShaderNode<GpuVoid>, IComputeVoid
         _buffer = theBuffer;
         _buffer.BufferType = BufferType.RW;
         _index = theIndex;
+        SetProperty(ResourceWrite, true);
         _value = theValue;
 
         SetInputs(new List<AbstractShaderNode> { theBuffer as AbstractShaderNode, theIndex, theValue });

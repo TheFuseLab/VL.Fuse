@@ -87,6 +87,7 @@ public class TypedBufferSet<TIn> : AbstractTypedFunction<TIn, GpuVoid>, ICompute
     {
         _buffer = theBuffer;
         _index = theIndex;
+        SetProperty(ResourceWrite, true);
         _value = theValue;
 
         SetInputs(new List<AbstractShaderNode> { theBuffer, theIndex, theValue });

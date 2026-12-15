@@ -1190,8 +1190,8 @@
         </member>
         <member name="T:Fuse.CheckIdsVisitor">
             <summary>
-            Gives nodes with the same hash code unique names: the n-th one visited is named after its base name with "_n",
-            except the first. The names are given anew in each visit, as the visit order can differ from one shader to the next.
+            Reserves unique names per context hash for one traversal. A shared node can appear
+            in a different order the next time a shader is built.
             </summary>
         </member>
         <member name="T:Fuse.ShaderCompilationResult">
@@ -1409,10 +1409,10 @@
             <param name="depth">Remaining depth for nested inlining.</param>
             <returns>The expression wrapped in parentheses, or the ID if no expression available.</returns>
         </member>
-        <member name="M:Fuse.AbstractShaderNode.SetInstanceName(System.UInt32)">
+        <member name="M:Fuse.AbstractShaderNode.SetInstanceName(System.UInt32,System.Collections.Generic.HashSet{System.ValueTuple{System.UInt32,System.String}})">
             <summary>
-            Names this node as the <paramref name="instance"/>-th node with its hash code in a shader: with its base name
-            for the first, and with "_" and the number for the others.
+            Keep a semantic name when available. Otherwise disambiguate by visit order
+            without carrying suffixes from an earlier compilation into this shader.
             </summary>
         </member>
         <member name="P:Fuse.AbstractShaderNode.SemanticName">

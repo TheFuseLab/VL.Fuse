@@ -2,7 +2,10 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
+using System.Runtime.InteropServices;
+using System.Security.Cryptography;
 using System.Text;
+using System.Text.RegularExpressions;
 using Stride.Rendering.Materials;
 using Stride.Rendering.Materials.ComputeColors;
 using Stride.Shaders;
@@ -74,8 +77,6 @@ public abstract class AbstractToShaderFX<T> : IComputeValue<T>
 
         _stages = theStages;
         _sourceTemplate = theSource;
-
-        _stages = theStages;
         Inputs = new Dictionary<string, AbstractShaderNode>();
         var stageCodeMap = new Dictionary<string, string>();
         foreach (var stage in _stages)
@@ -111,7 +112,17 @@ public abstract class AbstractToShaderFX<T> : IComputeValue<T>
         //MeasureProfiler.StartCollectingData();
         _stopwatch.Reset();
 
-        // Reset caches for new compilation
+        // A generator can be reused after a graph edit. Collect only the current
+        // graph's declarations and function bodies, shared across all its stages.
+        _declarations.Clear();
+        _groupDeclarations.Clear();
+        _functionMap.Clear();
+        _mixins.Clear();
+        _streams.Clear();
+        _structs.Clear();
+        _constantArrays.Clear();
+        _compositions.Clear();
+        _traceInputIds.Clear();
         AbstractShaderNode.ResetBuildSourceCodeCache();
 
         _stopwatch.Start();
@@ -145,8 +156,10 @@ public abstract class AbstractToShaderFX<T> : IComputeValue<T>
         // ReSharper disable once VirtualMemberCallInConstructor
         ShaderCode = CheckCode(ShaderCode);
         ShaderCode = ShaderNodesUtil.FormatShaderCode(ShaderCode);
-        ShaderName = "Shader_" + System.Math.Abs(ShaderCode.GetStableHashCode());
-        //ShaderName = "Shader_" + ShaderNodesUtil.GetHashCode(_input.NodeContext);
+        // Stride keys both the source and its cache entry by class name. Hash the
+        // full template before substituting the name, without copying large shaders.
+        var digest = SHA256.HashData(MemoryMarshal.AsBytes(ShaderCode.AsSpan()));
+        ShaderName = "Shader_" + Convert.ToHexString(digest.AsSpan(0, 16));
         ShaderCode =
             ShaderNodesUtil.Evaluate(ShaderCode, new Dictionary<string, string> { { "shaderID", ShaderName } });
 
@@ -157,7 +170,6 @@ public abstract class AbstractToShaderFX<T> : IComputeValue<T>
             ShaderNodesUtil.TraceValueInput(
                 $"shader {ShaderName} ({(_isCompute ? "compute" : "draw")}) fx={System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(this):X8} " +
                 $"coll={ShaderNodesUtil.CollectionTag(theContext?.Parameters)} inputs={string.Join(",", _traceInputIds)}");
-        _traceInputIds.Clear();
 
         if (ShaderNodesUtil.ValidateGeneratedShaderSource &&
             !ShaderNodesUtil.ValidateGeneratedShaderCode(ShaderCode, out var validationReason))
@@ -272,19 +284,6 @@ public abstract class AbstractToShaderFX<T> : IComputeValue<T>
         };
     }
 
-    private void HandleDeclaration(FieldDeclaration theDeclaration, bool theIsComputeShader)
-    {
-        if (theDeclaration.IsResource)
-            _groupDeclarations.Add(theDeclaration.GetDeclaration(theIsComputeShader));
-        else
-            _declarations.Add(theDeclaration.GetDeclaration(theIsComputeShader));
-    }
-
-    private void HandleFunction(KeyValuePair<string, string> theKeyFunction)
-    {
-        if (!_functionMap.ContainsKey(theKeyFunction.Key)) _functionMap.Add(theKeyFunction.Key, theKeyFunction.Value);
-    }
-
     private void HandleShader(bool theIsComputeShader, ShaderGeneratorContext theContext,
         AbstractShaderNode theShaderInput, string theKey,
         out string theSource, out string theStreams, out string theDefinedStreams)
@@ -302,9 +301,9 @@ public abstract class AbstractToShaderFX<T> : IComputeValue<T>
         if (ShaderNodesUtil.TimeShaderGeneration)
             Console.WriteLine($"     CompileProperties (unified): {_stopwatch.ElapsedMilliseconds} ms");
 
-        // Must run before the declarations are collected below: it rewrites the duplicates' IDs,
-        // and the FieldDeclaration objects in compiled.Declarations are the very ones it mutates.
-        CollapseDuplicateBufferInputs(compiled.Inputs);
+        // A shared buffer may split into independent resources on a later rebuild.
+        // Apply aliases only to this stage's emitted code, never to the live inputs.
+        var alias = CollapseDuplicateBufferInputs(compiled.Inputs);
         if (ShaderNodesUtil.TraceShaderSource)
             foreach (var input in compiled.Inputs)
                 if (input is AbstractShaderNode node && input.GetType().IsGenericType &&
@@ -313,12 +312,18 @@ public abstract class AbstractToShaderFX<T> : IComputeValue<T>
 
         // Process collected properties
         _stopwatch.Restart();
-        compiled.Declarations.ForEach(declaration => HandleDeclaration(declaration, theIsComputeShader));
+        foreach (var declaration in compiled.Declarations)
+        {
+            var code = declaration.GetDeclaration(theIsComputeShader);
+            if (declaration.IsResource) _groupDeclarations.Add(alias(code));
+            else _declarations.Add(code);
+        }
         compiled.Structs.ForEach(value => _structs.Add(value));
         compiled.ConstantArrays.ForEach(value => _constantArrays.Add(value));
         compiled.Streams.ForEach(value => _streams.Add(value));
         compiled.Mixins.ForEach(value => _mixins.Add(value));
-        compiled.Functions.ForEach(HandleFunction);
+        foreach (var (key, body) in compiled.Functions)
+            _functionMap.TryAdd(key, alias(body));
         if (ShaderNodesUtil.TimeShaderGeneration)
             Console.WriteLine($"     Process properties: {_stopwatch.ElapsedMilliseconds} ms");
 
@@ -326,7 +331,7 @@ public abstract class AbstractToShaderFX<T> : IComputeValue<T>
         streamBuilder.AppendLine("        streams. = " + theKey + theShaderInput.ID + ";");
         streamDeclareBuilder.AppendLine("    stream " + TypeHelpers.GetGpuType(theShaderInput) + " " + theKey + ";");
 
-        theSource = theShaderInput.BuildSourceCode();
+        theSource = alias(theShaderInput.BuildSourceCode());
         theStreams = streamBuilder.ToString();
         theDefinedStreams = streamDeclareBuilder.ToString();
         if (ShaderNodesUtil.TimeShaderGeneration)
@@ -362,8 +367,9 @@ public abstract class AbstractToShaderFX<T> : IComputeValue<T>
     /// generated shader - this adds no regeneration of its own.
     /// </para>
     /// </remarks>
-    private void CollapseDuplicateBufferInputs(IEnumerable<IGpuInput> theInputs)
+    private static Func<string, string> CollapseDuplicateBufferInputs(IEnumerable<IGpuInput> theInputs)
     {
+        Dictionary<string, string> aliases = null;
         Dictionary<(Buffer, string), AbstractShaderNode> owners = null;
 
         foreach (var input in theInputs)
@@ -395,19 +401,19 @@ public abstract class AbstractToShaderFX<T> : IComputeValue<T>
             if (ReferenceEquals(owner, node)) continue;
             if (node.ID == owner.ID) continue; // already sharing the owner's identity
 
-            node.HashCode = owner.HashCode;
-            node.Name = owner.Name;
-            // Keeps CheckIdsVisitor from disambiguating the now-identical hash back apart on the
-            // next traversal.
-            node.HasFixedName = true;
-            node.InvalidateId();
-            // Rebuilds the ParameterKey and the FieldDeclaration from the shared ID. The declaration
-            // text now matches the owner's, so the declaration HashSet folds them into one.
-            input.OnUpdateName();
+            aliases ??= new Dictionary<string, string>(StringComparer.Ordinal);
+            aliases[node.ID] = owner.ID;
 
             if (ShaderNodesUtil.TraceShaderSource)
                 Console.WriteLine($"[FUSE:BUFDEDUPE] merged -> {owner.ID}");
         }
+
+        if (aliases == null) return static code => code;
+
+        // Match whole identifiers, including Link names and references in prebuilt
+        // delegate bodies. Two buffer IDs may be prefixes of each other.
+        var pattern = new Regex(@"\b(?:" + string.Join("|", aliases.Keys.Select(Regex.Escape)) + @")\b");
+        return code => pattern.Replace(code, match => aliases[match.Value]);
     }
 
     private string CheckCode(string theCode)
