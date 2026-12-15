@@ -74,8 +74,6 @@ public abstract class AbstractToShaderFX<T> : IComputeValue<T>
 
         _stages = theStages;
         _sourceTemplate = theSource;
-
-        _stages = theStages;
         Inputs = new Dictionary<string, AbstractShaderNode>();
         var stageCodeMap = new Dictionary<string, string>();
         foreach (var stage in _stages)
@@ -111,7 +109,17 @@ public abstract class AbstractToShaderFX<T> : IComputeValue<T>
         //MeasureProfiler.StartCollectingData();
         _stopwatch.Reset();
 
-        // Reset caches for new compilation
+        // A generator can be reused after a graph edit. Collect only the current
+        // graph's declarations and function bodies, shared across all its stages.
+        _declarations.Clear();
+        _groupDeclarations.Clear();
+        _functionMap.Clear();
+        _mixins.Clear();
+        _streams.Clear();
+        _structs.Clear();
+        _constantArrays.Clear();
+        _compositions.Clear();
+        _traceInputIds.Clear();
         AbstractShaderNode.ResetBuildSourceCodeCache();
 
         _stopwatch.Start();
@@ -157,7 +165,6 @@ public abstract class AbstractToShaderFX<T> : IComputeValue<T>
             ShaderNodesUtil.TraceValueInput(
                 $"shader {ShaderName} ({(_isCompute ? "compute" : "draw")}) fx={System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(this):X8} " +
                 $"coll={ShaderNodesUtil.CollectionTag(theContext?.Parameters)} inputs={string.Join(",", _traceInputIds)}");
-        _traceInputIds.Clear();
 
         if (ShaderNodesUtil.ValidateGeneratedShaderSource &&
             !ShaderNodesUtil.ValidateGeneratedShaderCode(ShaderCode, out var validationReason))
