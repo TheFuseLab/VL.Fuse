@@ -3,8 +3,16 @@ shader FuseRenderingBoxGridProject {
     // -----------------------------------------------------------------------------
     // 1. HELPER: Pure 2D Zoom Logic
     // -----------------------------------------------------------------------------
+    bool validBoxGridProjection(float3 roomDimensions, float4 zoomRegion)
+    {
+        // A reversed zoom range mirrors the image and is still usable.
+        return all(roomDimensions > 0.0f) && all(zoomRegion.zw != zoomRegion.xy);
+    }
+
     float2 applyAtlasZoom(float2 uv01, float4 zoomRegion) {
-        return (uv01 - zoomRegion.xy) / (zoomRegion.zw - zoomRegion.xy);
+        float2 extent = zoomRegion.zw - zoomRegion.xy;
+        if (any(extent == 0.0f)) return float2(0, 0);
+        return (uv01 - zoomRegion.xy) / extent;
     }
 
     // -----------------------------------------------------------------------------
@@ -76,77 +84,62 @@ shader FuseRenderingBoxGridProject {
     }
 
     // -----------------------------------------------------------------------------
-    // 4. INTERSECTION LOGIC (FIXED INITIALIZATION)
+    // 4. RAY / BOX INTERSECTION
     // -----------------------------------------------------------------------------
     bool rayBoxIntersection(
-        float3 ro, float3 rd, 
-        float3 roomCenter, float3 roomDimensions, 
-        out float3 hitPoint, out int hitIndex) 
+        float3 ro, float3 rd,
+        float3 roomCenter, float3 roomDimensions,
+        out float3 hitPoint, out int hitIndex)
     {
-        // --- FIX: Initialize OUT variables immediately to prevent X4000/X4580 errors ---
-        hitPoint = float3(0, 0, 0); 
+        hitPoint = float3(0, 0, 0);
         hitIndex = -1;
+        if (any(roomDimensions <= 0.0f) || all(rd == 0.0f)) return false;
 
-        float3 halfExt = roomDimensions * 0.5f;
-        float3 boxMin  = roomCenter - halfExt;
-        float3 boxMax  = roomCenter + halfExt;
+        float3 boxMin = roomCenter - roomDimensions * 0.5f;
+        float3 boxMax = roomCenter + roomDimensions * 0.5f;
 
-        float3 invDir = 1.0f / rd;
-        float3 t0 = (boxMin - ro) * invDir;
-        float3 t1 = (boxMax - ro) * invDir;
+        // A parallel ray either misses the slab or places no limit on its
+        // interval. This also covers rays lying exactly on a wall.
+        bool3 parallel = rd == 0.0f;
+        if (parallel.x && (ro.x < boxMin.x || ro.x > boxMax.x)) return false;
+        if (parallel.y && (ro.y < boxMin.y || ro.y > boxMax.y)) return false;
+        if (parallel.z && (ro.z < boxMin.z || ro.z > boxMax.z)) return false;
 
-        float3 tminVec = min(t0, t1);
-        float3 tmaxVec = max(t0, t1);
+        float3 divisor = float3(parallel.x ? 1.0f : rd.x,
+                                parallel.y ? 1.0f : rd.y,
+                                parallel.z ? 1.0f : rd.z);
+        float3 t0 = (boxMin - ro) / divisor;
+        float3 t1 = (boxMax - ro) / divisor;
+        float3 nearT = min(t0, t1);
+        float3 farT = max(t0, t1);
+        const float limit = 3.402823e+38f;
+        if (parallel.x) { nearT.x = -limit; farT.x = limit; }
+        if (parallel.y) { nearT.y = -limit; farT.y = limit; }
+        if (parallel.z) { nearT.z = -limit; farT.z = limit; }
 
-        float tEnter = max(max(tminVec.x, tminVec.y), tminVec.z);
-        float tExit  = min(min(tmaxVec.x, tmaxVec.y), tmaxVec.z);
+        float entry = max(max(nearT.x, nearT.y), nearT.z);
+        float exitT = min(min(farT.x, farT.y), farT.z);
+        if (exitT < 0.0f || entry > exitT) return false;
 
-        // Check for miss
-        if (tExit < 0.0f || tEnter > tExit) return false;
+        // Select the plane that limited the interval. Keep the higher face
+        // index at shared edges, matching the atlas convention.
+        bool entering = entry > 0.0f;
+        float t = entering ? entry : exitT;
+        float3 planes = entering ? nearT : farT;
+        float3 normalSign = entering ? -rd : rd;
+        int xFace = normalSign.x > 0.0f ? 2 : 4;
+        int yFace = normalSign.y > 0.0f ? 1 : 0;
+        int zFace = normalSign.z > 0.0f ? 3 : 5;
+        hitIndex = max(max(planes.x == t ? xFace : -1, planes.y == t ? yFace : -1),
+                       planes.z == t ? zFace : -1);
 
-        float t = (tEnter > 0.0f) ? tEnter : tExit;
-        hitPoint = ro + rd * t;
-
-        // Branchless face detection using distance comparison
-        const float eps = 0.0001f;
-
-        // Calculate distances to each face
-        float dFloor = abs(hitPoint.y - boxMin.y);
-        float dCeil  = abs(hitPoint.y - boxMax.y);
-        float dRight = abs(hitPoint.x - boxMax.x);
-        float dBack  = abs(hitPoint.z - boxMax.z);
-        float dLeft  = abs(hitPoint.x - boxMin.x);
-        float dFront = abs(hitPoint.z - boxMin.z);
-
-        // Find minimum distance and corresponding face index
-        float minDist = dFloor;
-        hitIndex = 0;
-
-        // Branchless min selection using step()
-        float s1 = step(dCeil, minDist);
-        minDist = lerp(minDist, dCeil, s1);
-        hitIndex = (int)lerp((float)hitIndex, 1.0f, s1);
-
-        float s2 = step(dRight, minDist);
-        minDist = lerp(minDist, dRight, s2);
-        hitIndex = (int)lerp((float)hitIndex, 2.0f, s2);
-
-        float s3 = step(dBack, minDist);
-        minDist = lerp(minDist, dBack, s3);
-        hitIndex = (int)lerp((float)hitIndex, 3.0f, s3);
-
-        float s4 = step(dLeft, minDist);
-        minDist = lerp(minDist, dLeft, s4);
-        hitIndex = (int)lerp((float)hitIndex, 4.0f, s4);
-
-        float s5 = step(dFront, minDist);
-        minDist = lerp(minDist, dFront, s5);
-        hitIndex = (int)lerp((float)hitIndex, 5.0f, s5);
-
-        // Validate hit is within epsilon tolerance
-        hitIndex = (minDist < eps) ? hitIndex : -1;
-
-        return (hitIndex >= 0);
+        // Snap the limiting coordinate to its plane even when ro and rd*t
+        // nearly cancel at a distant viewpoint.
+        hitPoint = clamp(ro + rd * t, boxMin, boxMax);
+        if (hitIndex == xFace) hitPoint.x = xFace == 2 ? boxMax.x : boxMin.x;
+        if (hitIndex == yFace) hitPoint.y = yFace == 1 ? boxMax.y : boxMin.y;
+        if (hitIndex == zFace) hitPoint.z = zFace == 3 ? boxMax.z : boxMin.z;
+        return true;
     }
 
     // -----------------------------------------------------------------------------
@@ -154,6 +147,7 @@ shader FuseRenderingBoxGridProject {
     // -----------------------------------------------------------------------------
     float3 projectParticle2DDirect(float2 particlePos01, float4 zoomRegion) 
     {
+        if (any(zoomRegion.zw == zoomRegion.xy)) return float3(0, 0, 0);
         float2 zoomedUV = applyAtlasZoom(particlePos01, zoomRegion);
         float2 finalPos = zoomedUV * float2(4.0, 3.0);
         float2 zoomSize = zoomRegion.zw - zoomRegion.xy;
@@ -216,22 +210,20 @@ shader FuseRenderingBoxGridProject {
         StructuredBuffer<float4> surfaceColorsAndScale,
         StructuredBuffer<float4> faceLayoutInfo
     ) {
-        float3 rayDir = normalize(particlePos - viewerPosition);
+        float3 result = float3(0, 0, 0);
+        hitSurfaceIndex = -1;
+        out_faceUV01 = float2(0, 0);
         float3 hitPoint;
         int hitIndex;
-        
-        bool hit = rayBoxIntersection(viewerPosition, rayDir, roomCenter, roomDimensions, hitPoint, hitIndex);
-
-        if (hit) {
+        bool hit = rayBoxIntersection(viewerPosition, particlePos - viewerPosition, roomCenter, roomDimensions, hitPoint, hitIndex);
+        if (hit && validBoxGridProjection(roomDimensions, zoomRegion))
+        {
             hitSurfaceIndex = hitIndex;
             float4 uvPack = mapSurfaceToAtlas(hitPoint, hitIndex, faceLayoutInfo, roomCenter, roomDimensions, zoomRegion);
             out_faceUV01 = uvPack.zw;
-            return float3(uvPack.xy, distance(hitPoint, particlePos));
+            result = float3(uvPack.xy, distance(hitPoint, particlePos));
         }
-
-        hitSurfaceIndex = -1;
-        out_faceUV01 = float2(0,0);
-        return float3(0,0,0);
+        return result;
     }
 
     // -----------------------------------------------------------------------------
@@ -252,27 +244,24 @@ shader FuseRenderingBoxGridProject {
         float4 crossLayoutInfo
     )
     {
-        // --- FIX: Initialize OUT variables immediately ---
+        float3 result = float3(0, 0, 0);
+        hitPoint = float3(0, 0, 0);
         hitSurfaceIndex = -1;
-        out_faceUV01 = float2(0,0);
-        UV = float2(0,0);
-
+        out_faceUV01 = float2(0, 0);
+        UV = float2(0, 0);
         float3 roomSpacePos = mul(float4(particlePos, 1.0), roomTransform).xyz;
-        float3 rayDir = normalize(roomSpacePos - viewerPosition);
-        
-        bool hit = rayBoxIntersection(viewerPosition, rayDir, roomCenter, roomDimensions, hitPoint, hitSurfaceIndex);
-
-        if (!hit) {
-            return float3(0,0,0);
+        if (validBoxGridProjection(roomDimensions, zoomRegion) && all(crossLayoutInfo.xy != 0.0f))
+        {
+            if (rayBoxIntersection(viewerPosition, roomSpacePos - viewerPosition, roomCenter, roomDimensions, hitPoint, hitSurfaceIndex))
+            {
+                float4 uvPack = mapSurfaceToAtlas(hitPoint, hitSurfaceIndex, faceLayoutInfo, roomCenter, roomDimensions, zoomRegion);
+                out_faceUV01 = uvPack.zw;
+                UV = uvPack.xy / crossLayoutInfo.xy;
+                UV.y = 1.0f - UV.y;
+                result = float3(uvPack.xy, distance(hitPoint, roomSpacePos));
+            }
         }
-
-        float4 uvPack = mapSurfaceToAtlas(hitPoint, hitSurfaceIndex, faceLayoutInfo, roomCenter, roomDimensions, zoomRegion);
-        
-        out_faceUV01 = uvPack.zw;
-        UV = uvPack.xy / crossLayoutInfo.xy;
-        UV = float2(UV.x, 1.0 - UV.y); 
-
-        return float3(uvPack.xy, distance(hitPoint, roomSpacePos));
+        return result;
     }
 
     float3 projectParticleByViewPositionAABB(
@@ -324,45 +313,18 @@ shader FuseRenderingBoxGridProject {
         float uvMargin
     )
     {
-        // Transform to room space
+        if (!validBoxGridProjection(roomDimensions, zoomRegion) || any(crossLayoutInfo.xy == 0.0f))
+            return -1;
+
         float3 roomSpacePos = mul(float4(particlePos, 1.0), roomTransform).xyz;
-        float3 rayDir = normalize(roomSpacePos - viewerPosition);
         float3 hitPoint;
         int hitSurfaceIndex;
-
-        // Ray-box intersection
-        bool hit = rayBoxIntersection(viewerPosition, rayDir, roomCenter, roomDimensions, hitPoint, hitSurfaceIndex);
-
-        if (!hit) {
+        if (!rayBoxIntersection(viewerPosition, roomSpacePos - viewerPosition, roomCenter, roomDimensions, hitPoint, hitSurfaceIndex))
             return -1;
-        }
 
-        // Compute UV for bounds check (simplified - skip faceUV01 output)
-        float3 localPoint = hitPoint - roomCenter;
-        float3 t = FaceTangents[hitSurfaceIndex];
-        float3 b = FaceBitangents[hitSurfaceIndex];
-
-        float dimU = dot(roomDimensions, abs(t));
-        float dimV = dot(roomDimensions, abs(b));
-
-        float2 faceUV01 = float2(
-            (dot(localPoint, t) / dimU) + 0.5f,
-            (dot(localPoint, b) / dimV) + 0.5f
-        );
-
-        float4 layout = faceLayoutInfo[hitSurfaceIndex];
-        float2 texCoord;
-        texCoord.x = layout.x + faceUV01.x * layout.z;
-        texCoord.y = layout.y + faceUV01.y * layout.w;
-
-        texCoord = texCoord / float2(4.0, 3.0);
-        texCoord = applyAtlasZoom(texCoord, zoomRegion);
-        texCoord = texCoord * float2(4.0, 3.0);
-
-        // Compute final UV for bounds check
-        float2 UV;
-        UV.x = texCoord.x / crossLayoutInfo.x;
-        UV.y = 1.0 - (texCoord.y / crossLayoutInfo.y);
+        float4 uvPack = mapSurfaceToAtlas(hitPoint, hitSurfaceIndex, faceLayoutInfo, roomCenter, roomDimensions, zoomRegion);
+        float2 UV = uvPack.xy / crossLayoutInfo.xy;
+        UV.y = 1.0f - UV.y;
 
         // Branchless UV bounds check
         float inBounds = step(-uvMargin, UV.x) * step(UV.x, 1.0 + uvMargin) *
@@ -387,6 +349,7 @@ shader FuseRenderingBoxGridProject {
         StructuredBuffer<float4> surfaceDimensions,
         StructuredBuffer<float4> faceLayoutInfo
     ) {
+        if (!validBoxGridProjection(roomDimensions, zoomRegion)) return float3(0, 0, -1);
         float3 faceCenter = surfacePositionsAndType[faceIndex].xyz;
         float3 faceNormal = normalize(surfaceNormalsAndSize[faceIndex].xyz);
         float3 faceDims = surfaceDimensions[faceIndex].xyz;
@@ -428,6 +391,7 @@ shader FuseRenderingBoxGridProject {
     ) {
         out_surfacePoint = float3(0.0f, 0.0f, 0.0f);
 
+        if (!validBoxGridProjection(roomDimensions, zoomRegion)) return float3(0, 0, -1);
         float3 faceCenter = surfacePositionsAndType[faceIndex].xyz;
         float3 faceNormal = normalize(surfaceNormalsAndSize[faceIndex].xyz);
         float3 faceDims = surfaceDimensions[faceIndex].xyz;

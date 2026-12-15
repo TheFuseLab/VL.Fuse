@@ -8,12 +8,15 @@ namespace PatchTests;
 
 internal static class ShaderTestRunner
 {
-    // One compute invocation writing an RWStructuredBuffer<float4> at u0.
-    public static float[] RunFloat4(string shader, int count)
+    // RWStructuredBuffer<float4> at u0, optional StructuredBuffer<float4> at t0.
+    public static float[] RunFloat4(string shader, int count, float[] input = null, int groups = 1)
     {
         using var compiled = ShaderBytecode.Compile(shader, "main", "cs_5_0", ShaderFlags.WarningsAreErrors);
         using var device = new Device(DriverType.Warp);
         using var kernel = new ComputeShader(device, compiled.Bytecode);
+        using var buffer = input == null ? null : Buffer.Create(device, BindFlags.ShaderResource, input, 0,
+            ResourceUsage.Default, CpuAccessFlags.None, ResourceOptionFlags.BufferStructured, 4 * sizeof(float));
+        using var inputView = buffer == null ? null : new ShaderResourceView(device, buffer);
         var bytes = count * 4 * sizeof(float);
         using var output = new Buffer(device, bytes, ResourceUsage.Default, BindFlags.UnorderedAccess,
             CpuAccessFlags.None, ResourceOptionFlags.BufferStructured, 4 * sizeof(float));
@@ -23,7 +26,8 @@ internal static class ShaderTestRunner
         var context = device.ImmediateContext;
         context.ComputeShader.Set(kernel);
         context.ComputeShader.SetUnorderedAccessView(0, view);
-        context.Dispatch(1, 1, 1);
+        if (inputView != null) context.ComputeShader.SetShaderResource(0, inputView);
+        context.Dispatch(groups, 1, 1);
         context.CopyResource(output, staging);
         var actual = new float[count * 4];
         var read = context.MapSubresource(staging, 0, MapMode.Read, MapFlags.None);
