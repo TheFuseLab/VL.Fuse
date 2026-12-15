@@ -260,6 +260,8 @@ shader FuseCoreDomain: FuseCoreMath
 	// For easier use, num of repetitions is use to specify the angle.
 	float pModPolar(inout float2 p, float repetitions) 
 	{
+		// At the origin the angle is undefined. Keep the point in cell zero.
+		if (p.x == 0. && p.y == 0.) return 0.;
 		float angle = 2*PI/repetitions;
 		float a = atan2(p.y, p.x) + angle/2.;
 		float r = length(p);
