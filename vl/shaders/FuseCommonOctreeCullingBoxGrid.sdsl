@@ -364,6 +364,7 @@ shader FuseCommonOctreeCullingBoxGrid : FuseRenderingBoxGridProject,FuseCommonOc
         RWStructuredBuffer<int> NodeDebugFlags
     ){
         // Depth-first down to MinWorkItemDepth needs at most 7 * depth + 1 entries (128 covers depth 18).
+        uint minimumDepth = (uint)max(MinWorkItemDepth, 0);
         int nodeStack[128];
         int insideStack[128];
         int stackTop = 0;
@@ -406,7 +407,7 @@ shader FuseCommonOctreeCullingBoxGrid : FuseRenderingBoxGridProject,FuseCommonOc
 
             int childInside = (bgVisibility == 2) ? 1 : 0;
 
-            if ((int)node.LODLevel < MinWorkItemDepth)
+            if (node.LODLevel < minimumDepth)
             {
                 for (uint i = 0; i < 8; ++i)
                 {

@@ -225,6 +225,7 @@ shader FuseCommonOctreeCulling{
         RWStructuredBuffer<int>         WorkItemCounter
     )
     {
+        uint minimumDepth = (uint)max(MinWorkItemDepth, 0);
         int nodeStack[1024];
         int insideStack[1024];
         int stackTop = 0;
@@ -299,10 +300,10 @@ shader FuseCommonOctreeCulling{
             // LOD decision using screenSize (max across frustums)
             bool shouldTraverseDeeper =
                 (screenSize > LODScreenSpaceThreshold * 2.0f) &&
-                (node.LODLevel < MinWorkItemDepth + 3);
+                (node.LODLevel < minimumDepth + (uint)3);
 
             bool canCreateWorkItem =
-                (node.LODLevel >= MinWorkItemDepth) &&
+                (node.LODLevel >= minimumDepth) &&
                 (frustumTest == 2 || screenSize <= LODScreenSpaceThreshold * 4.0f);
 
             int childInside = (frustumTest == 2) ? 1 : 0;
