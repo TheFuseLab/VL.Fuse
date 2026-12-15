@@ -231,7 +231,7 @@ public static class TypeHelpers
             UseByteAddressBuffer(theBuffer, theType))
         {
             var readWrite = theBufferType == BufferType.RW ||
-                            (theBuffer.Flags & BufferFlags.UnorderedAccess) == BufferFlags.UnorderedAccess;
+                            (theBufferType == BufferType.Auto && (theBuffer.Flags & BufferFlags.UnorderedAccess) != 0);
             return readWrite ? "RWByteAddressBuffer" : "ByteAddressBuffer";
         }
 

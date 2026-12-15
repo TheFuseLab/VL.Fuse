@@ -385,13 +385,19 @@ public class BufferTypeTracker<T> : GpuTypeTracker<Buffer>
 
     protected override string DefineGpuType(Buffer value)
     {
-        return TypeHelpers.BufferTypeName(value, _type == null ? TypeHelpers.GetGpuType<T>() : _type.TypeName(),
-            BufferType, !RequireStructured);
+        // An indirect-argument buffer can be written by compute and read by draw.
+        // Use its SRV for automatic draw inputs, keeping explicit RW and UAV-only views intact.
+        var type = DefineComputeGpuType(value);
+        return BufferType == BufferType.Auto && type == "RWByteAddressBuffer" &&
+               (value.Flags & BufferFlags.ShaderResource) != 0
+            ? "ByteAddressBuffer"
+            : type;
     }
 
     protected override string DefineComputeGpuType(Buffer value)
     {
-        return DefineGpuType(value);
+        return TypeHelpers.BufferTypeName(value, _type == null ? TypeHelpers.GetGpuType<T>() : _type.TypeName(),
+            BufferType, !RequireStructured);
     }
 }
 

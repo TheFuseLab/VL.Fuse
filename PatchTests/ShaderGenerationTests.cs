@@ -6,6 +6,8 @@ using NUnit.Framework;
 using VL.App.ConsoleHost;
 using VL.Core;
 using VL.Lib.Basics.Resources;
+using Buffer = Stride.Graphics.Buffer;
+using BufferFlags = Stride.Graphics.BufferFlags;
 
 namespace PatchTests;
 
@@ -133,5 +135,41 @@ public class ShaderGenerationTests
         var rebuilt = new LiteralShader("0x00C");
         rebuilt.GenerateShaderSource(null, default);
         Assert.That(rebuilt.ShaderName, Is.EqualTo(first.ShaderName));
+    }
+
+    [Test]
+    public void ReadOnlyRawInputDoesNotRequestAnUnorderedAccessView()
+    {
+        using var device = Stride.Graphics.GraphicsDevice.New();
+        using var raw = Buffer.Raw.New(device, 32, BufferFlags.ShaderResource | BufferFlags.UnorderedAccess);
+        var tracker = new BufferTypeTracker<int>(null, BufferType.Normal);
+        tracker.CheckDeclaration(raw);
+        Assert.That(tracker.GpuType, Is.EqualTo("ByteAddressBuffer"));
+        Assert.That(tracker.ComputeGpuType, Is.EqualTo("ByteAddressBuffer"));
+        tracker.BufferType = BufferType.RW;
+        tracker.CheckDeclaration(raw);
+        Assert.That(tracker.GpuType, Is.EqualTo("RWByteAddressBuffer"));
+        Assert.That(tracker.ComputeGpuType, Is.EqualTo("RWByteAddressBuffer"));
+    }
+
+    [Test]
+    public void RawDrawInputReadsWithoutLosingComputeWriteAccess()
+    {
+        using var device = Stride.Graphics.GraphicsDevice.New();
+        using var raw = Buffer.Raw.New(device, 32, BufferFlags.ShaderResource | BufferFlags.UnorderedAccess);
+        var tracker = new BufferTypeTracker<int>(null);
+        using var writeOnly = Buffer.Raw.New(device, 32, BufferFlags.UnorderedAccess);
+        tracker.CheckDeclaration(writeOnly);
+        Assert.That(tracker.GpuType, Is.EqualTo("RWByteAddressBuffer"));
+        Assert.That(tracker.CheckDeclaration(raw), Is.True);
+        Assert.That(tracker.GpuType, Is.EqualTo("ByteAddressBuffer"));
+        Assert.That(tracker.ComputeGpuType, Is.EqualTo("RWByteAddressBuffer"));
+
+        var context = NodeContext.CurrentRoot;
+        var buffer = new BufferInput<int>(context, tracker, null) { Value = raw };
+        var index = new ConstantValue<int>(1);
+        Assert.That(new BufferGet<int>(context, buffer, index, null).SourceCode, Does.Contain(".Load("));
+        Assert.That(new BufferSet<int>(context, buffer, index, index).SourceCode, Does.Contain(".Store("));
+        Assert.That(tracker.ComputeGpuType, Is.EqualTo("RWByteAddressBuffer"));
     }
 }
