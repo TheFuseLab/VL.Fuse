@@ -7,10 +7,18 @@ This document provides essential context for AI assistants (Claude, GPT, Copilot
 VL.Fuse is a visual GPU programming library for [vvvv gamma](https://visualprogramming.net/). It compiles node graphs into SDSL (Stride Shading Language) shaders at runtime.
 
 **Tech Stack:**
-- C# 13 / .NET 8.0 - Core engine
+- C# / .NET 10 - [Core engine](src/Fuse/Fuse.csproj)
 - SDSL - GPU shaders (Stride's HLSL-based language)
 - VL - Visual programming patches
 - Stride 3D Engine - Rendering backend
+
+## Working with help patches
+
+Start with the task and look for examples under [help/](help/). [Help.xml](help/Help.xml) lists the browser topics. For a question in another language, try the English action and object used in the patches. Search filenames, native comments and node references. A node with high `HelpFocus` is a useful starting point. Examples without this marker can still be relevant.
+
+In a saved VL document, start at the `Application` patch. Match a node's category and name, then trace the actual pin and IOBox IDs through `Link` elements. The first and last IDs identify the endpoints. Intermediate IDs can be routing points. Follow local definitions and regions when the connection leaves the canvas. Check ambiguous types and overloads in gamma. Report any gaps and distinguish expected behavior from a result you ran.
+
+Use the [shared review procedure](docs/HelpPatches.md#review-one-task-with-a-reader-and-an-agent) when evaluating an example.
 
 ## Key Concepts
 

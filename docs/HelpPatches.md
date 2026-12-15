@@ -51,9 +51,30 @@ Keep stage order, the shared resource and its connections visible. Label what a 
 
 For Brownian motion, for example, set Strength from 0.95 to 0. Watch **new** particles stay at the source. Earlier particles keep their velocity. Restore 0.95 and follow the expanding cloud. If color represents distance, show the source and explain where the color scale ends.
 
+## Review one task with a reader and an agent
+
+Use one practical question for both reviews. Choose a change with a visible result and, where possible, a neighboring output that should stay the same. For a reference, a comparison of two existing cases can serve the same purpose. An optional second experiment starts after the first reset.
+
+| Where | What belongs there |
+| --- | --- |
+| VL canvas | The task in everyday language, a short visible path through the relevant nodes, labeled controls and results, expected change and reset. Mention prerequisites that affect the first result. |
+| Saved graph | Names, categories, links, input values, dependencies and asset paths. Read these from the file. Use `HelpFocus` on the nodes the patch teaches. |
+| Search | Try the task in the reader's words and the exact node name separately. Capture missing synonyms when a useful query fails. Keep the visible instructions free of keyword lists. |
+| Review record | File and revision, environment, query, selected node and pin, expected and observed behavior, reset and any unverified steps. Keep measurements tied to the build and test setup. |
+
+### Run the review
+
+1. **Find.** Give a reader and a fresh agent the same task without a filename, node name, previous conversation or answer key. Ask each to pick a patch and explain why it fits. Check node-based discovery separately. Record whether each search used the Help Browser, an installed package or a checkout.
+2. **Trace.** The reader follows the visible connections at normal zoom. The agent identifies the file, the relevant node instance, its category, the connected pin, the saved value if present and the affected output. Ask why a similar control would give a different result.
+3. **Predict.** Before running the patch, name what should change and what should stay fixed. For a simulation, specify when to observe the effect and what state to reset.
+4. **Try and restore.** Work on a copy with the same dependencies and relative asset paths. Change one input, compare the outputs and restore the starting state. Check that the source stayed intact. For time-dependent output, use a repeatable observation such as a count or range.
+5. **Record.** Mark each check as passed, failed or untested and give the evidence. Distinguish graph inspection, compilation, runtime behavior, rendered output and editor readability. A scripted check can verify wiring and pixels. Record an independent task pass only after a fresh participant completes it.
+
+If a task fails, fix the first missing piece. A search miss may need a clearer title or synonym. An ambiguous control needs a label or a clearer wire. A wrong result needs a reproducible test case. Repeat the same task before widening the review.
+
 ## Review before publishing
 
-- [ ] **Find it.** Search by node or task. Check the title, topic and neighboring examples. Verify renamed files and relative assets in the package.
+- [ ] **Find it.** Search by node and by task. Check the title, topic and neighboring examples. Verify renamed files and relative assets in the package.
 - [ ] **Read it.** Open and reload in gamma 8 at normal zoom. Check labels, wrapping, wire crossings and the first visible result. Trace the relevant pins and saved defaults.
 - [ ] **Try it.** Follow the text literally, compare both states and restore the baseline. Check embedded previews as well as output windows. Have another reader repeat the experiment without coaching.
 - [ ] **Run it.** Check compiler messages, runtime errors and shader warnings. Export with gamma 8 when the patch is intended to run standalone. Record any editor-only dependencies.
