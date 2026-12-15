@@ -70,7 +70,7 @@ Return to the rectangle to render a field as a color. For the underlying sign co
 | --- | --- | --- |
 | Choose a source shape | [Reference 2D SDF sources](../help/Signed%20Distance%20Fields/Reference%202D%20SDF%20sources.vl) | Compare the circle and ellipse before replacing the rectangle. |
 | Combine two shapes | [Reference Combining SDFs](../help/Signed%20Distance%20Fields/Operations/Reference%20Combining%20SDFs.vl) | Identify which input remains after Difference. |
-| Blend between shapes | [HowTo Lerp between two SDF functions](../help/Signed%20Distance%20Fields/HowTo%20Lerp%20between%20two%20SDF%20functions.vl) | Compare the two endpoints of the upper Mix slider. |
+| Blend between shapes | [HowTo Lerp between two SDF functions](../help/Signed%20Distance%20Fields/HowTo%20Lerp%20between%20two%20SDF%20functions.vl) | Watch both pairs of shapes follow the same animated Mix. |
 | Make a ring that is still a distance field | [Reference Outline](../help/Signed%20Distance%20Fields/Operations/Reference%20Outline.vl) | Compare OutlineSDF with the colored stroke in the rectangle patch. |
 | Use the field in another operation | [Reference SDF Operations](../help/Signed%20Distance%20Fields/Operations/Reference%20SDF%20Operations.vl) | Trace an outline into a combination and compare the 2D and 3D sections. |
 | Repeat shapes across neighboring cells | [Reference Domain RepeatCombine](../help/Signed%20Distance%20Fields/Domain/Reference%20Domain%20RepeatCombine.vl) | Freeze time and isolate the effect of Jitter. |
