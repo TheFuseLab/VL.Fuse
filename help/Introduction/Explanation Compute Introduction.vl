@@ -67,7 +67,7 @@
               <Choice Kind="TypeFlag" Name="Integer32" />
             </p:TypeAnnotation>
           </Pad>
-          <Pad Id="QEdPTFSLydKLkoJnF3jrKt" Bounds="58,551,729,205" ShowValueBox="true" isIOBox="true" Value="Let's delve into a basic one-dimensional (1D) version. It has two primary inputs: &quot;Element Count&quot; and &quot;Thread Group Size&quot;. The element count represents the total number of elements you plan to handle using your compute shader. For the sake of this explanation, let's say we want to process 1024 elements.&#xD;&#xA;&#xD;&#xA;Moving on to the thread group size. As we mentioned, compute shaders perform tasks in parallel. The Thread Group Size allows us to define the number of elements that each parallel task will handle. For instance, with our 1024 elements, setting a thread group size to 64 means that the GPU will divide the shader's processing into blocks of 64 elements and tackle them all at once. Doing the math, you'll find that the GPU will run 16 groups simultaneously, with each group managing 64 elements (1024/64)&#xD;&#xA;&#xD;&#xA;Those 16 groups are what we call the Thread Group Count. You don't have to calculate this, Fuse does it for you.">
+          <Pad Id="QEdPTFSLydKLkoJnF3jrKt" Bounds="58,551,729,205" ShowValueBox="true" isIOBox="true" Value="ComputeGraph1D uses Element Count and Thread Group Size to decide how many groups to dispatch. With 1024 elements and 64 threads per group, Fuse dispatches 16 groups (1024 / 64). The GPU schedules these groups as resources become available.&#xD;&#xA;&#xD;&#xA;The example below uses the same element count with smaller groups so you can see the local thread index repeat in the first few results.">
             <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
               <Choice Kind="TypeFlag" Name="String" />
             </p:TypeAnnotation>
@@ -79,7 +79,7 @@
           <Overlay Id="B9HCsitGCorPrskabeltKF" Name="What are Thread Group Size and Thread Group Count" Bounds="45,378,768,383">
             <p:ColorIndex p:Type="Int32">10</p:ColorIndex>
           </Overlay>
-          <Pad Id="KYhe2T5IKwTNo6LdOwbICo" Comment="" Bounds="91,832,44,15" ShowValueBox="true" isIOBox="true" Value="16">
+          <Pad Id="KYhe2T5IKwTNo6LdOwbICo" Comment="" Bounds="91,832,44,15" ShowValueBox="true" isIOBox="true" Value="1024">
             <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
               <Choice Kind="TypeFlag" Name="Integer32" />
             </p:TypeAnnotation>
@@ -209,6 +209,24 @@
             </p:ValueBoxSettings>
           </Pad>
           <Pad Id="SKqsZopdpb0Og6X36ie9ME" Bounds="281,1003,463,40" ShowValueBox="true" isIOBox="true" Value="BufferIn declares a Buffer input for your compute shader. Quite logically, we input the buffer we created in the preceding step.">
+            <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
+              <Choice Kind="TypeFlag" Name="String" />
+            </p:TypeAnnotation>
+            <p:ValueBoxSettings>
+              <p:fontsize p:Type="Int32">9</p:fontsize>
+              <p:stringtype p:Assembly="VL.Core" p:Type="VL.Core.StringType">Comment</p:stringtype>
+            </p:ValueBoxSettings>
+          </Pad>
+          <Pad Id="UbhfAzB3nR0MtmqDC2k1TP" Bounds="437,1138,334,106" ShowValueBox="true" isIOBox="true" Value="DispatchThreadId.x counts from 0 to 1023 across the whole dispatch. GroupThreadId.x starts at 0 in each group. With four threads per group, it repeats 0, 1, 2, 3. Join combines the two indices into an Int2.">
+            <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
+              <Choice Kind="TypeFlag" Name="String" />
+            </p:TypeAnnotation>
+            <p:ValueBoxSettings>
+              <p:fontsize p:Type="Int32">9</p:fontsize>
+              <p:stringtype p:Assembly="VL.Core" p:Type="VL.Core.StringType">Comment</p:stringtype>
+            </p:ValueBoxSettings>
+          </Pad>
+          <Pad Id="MArKeX91I4YOKiqL2vRY7p" Bounds="357,1286,414,130" ShowValueBox="true" isIOBox="true" Value="SetItem writes each pair at its global index. ComputeGraph1D dispatches 256 groups of four threads when RendererScheduler runs it.&#xD;&#xA;&#xD;&#xA;Check ReadBack on the left. After (3, 3) you should see (4, 0). The display shows the first 16 of 1024 pairs.">
             <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
               <Choice Kind="TypeFlag" Name="String" />
             </p:TypeAnnotation>
