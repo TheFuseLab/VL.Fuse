@@ -172,4 +172,68 @@ public class ShaderGenerationTests
         Assert.That(new BufferSet<int>(context, buffer, index, index).SourceCode, Does.Contain(".Store("));
         Assert.That(tracker.ComputeGpuType, Is.EqualTo("RWByteAddressBuffer"));
     }
+
+    private sealed class TestBuffer(NodeContext context, BufferTypeTracker<int> tracker)
+        : BufferInput<int>(context, tracker, null)
+    {
+        public override void OnPassContext(Stride.Rendering.Materials.ShaderGeneratorContext context)
+        {
+            // This test binds directly to a parameter collection without a game.
+            if (context != null) base.OnPassContext(context);
+        }
+
+        public Buffer Bound(Stride.Rendering.ParameterCollection parameters) => parameters.Get(ParameterKey);
+    }
+
+    [Test]
+    public void SharedBufferBindingsSeparateAgainAfterResize()
+    {
+        using var device = Stride.Graphics.GraphicsDevice.New();
+        using var shared = Buffer.Structured.New<int>(device, new[] { 1, 2, 3 });
+        using var resized = Buffer.Structured.New<int>(device, new[] { 4, 5, 6, 7 });
+        var contexts = new NodeSubContextFactory(NodeContext.CurrentRoot);
+        TestBuffer Input()
+        {
+            var tracker = new BufferTypeTracker<int>(null, BufferType.Normal);
+            tracker.CheckDeclaration(shared);
+            return new TestBuffer(contexts.NextSubContext(), tracker) { Value = shared };
+        }
+
+        var a = Input();
+        var b = Input();
+        var index = new ConstantValue<int>(0);
+        var readA = new BufferGet<int>(contexts.NextSubContext(), a, index, null);
+        var readB = new BufferGet<int>(contexts.NextSubContext(), b, index, null);
+        // The delegate stores its source before buffer sharing is known.
+        var function = new Fuse.function.Delegate0In1Out<int>(contexts.NextSubContext(), readB);
+        var call = new Fuse.function.Invoke0In1Out<int>(contexts.NextSubContext(), function);
+        var shader = new ToComputeFx<GpuVoid>(new Group(contexts.NextSubContext(), [readA, readB, call]));
+        var idA = a.ID;
+        var idB = b.ID;
+        Assert.That(idB, Is.Not.EqualTo(idA));
+
+        shader.GenerateShaderSource(null, default);
+        var merged = shader.ShaderCode;
+        Assert.That(merged, Does.Contain("StructuredBuffer<int> " + idA).And.Not.Contain(idB));
+
+        Assert.That(b.ID, Is.EqualTo(idB));
+        Assert.That(merged, Does.Contain($"{idA}[0]"));
+
+        b.Value = resized;
+        shader.GenerateShaderSource(null, default);
+        Assert.That(shader.ShaderCode, Does.Contain("StructuredBuffer<int> " + idA)
+            .And.Contain("StructuredBuffer<int> " + idB));
+        var parameters = new Stride.Rendering.ParameterCollection();
+        a.SetParameterValue(parameters);
+        b.SetParameterValue(parameters);
+        Assert.That(a.Bound(parameters), Is.SameAs(shared));
+        Assert.That(b.Bound(parameters), Is.SameAs(resized));
+        var commands = new Stride.Graphics.GraphicsContext(device).CommandList;
+        Assert.That(a.Bound(parameters).GetData<int>(commands), Is.EqualTo(new[] { 1, 2, 3 }));
+        Assert.That(b.Bound(parameters).GetData<int>(commands), Is.EqualTo(new[] { 4, 5, 6, 7 }));
+
+        b.Value = shared;
+        shader.GenerateShaderSource(null, default);
+        Assert.That(shader.ShaderCode, Is.EqualTo(merged));
+    }
 }
