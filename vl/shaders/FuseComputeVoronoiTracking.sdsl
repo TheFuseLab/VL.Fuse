@@ -68,13 +68,13 @@ shader FuseComputeVoronoiTracking {
         float maxDistSq,
         int maxNeighbors
     ) {
-        if (candidateId == particleId) return;
+        if (candidateId < 0 || candidateId == particleId) return;
         //if (NeighborStates[candidateId] != particleState) return;
             
         float3 deltaPos = positions[candidateId] - pos;
         float distSq = dot(deltaPos, deltaPos);
             
-        //if (distSq > maxDistSq) return;
+        if (maxDistSq >= 0.0 && distSq > maxDistSq) return;
                 
         InsertNeighbor(NeighborIds, Distances, currentCount, particleId, candidateId, distSq, maxNeighbors);
     }
@@ -116,7 +116,8 @@ shader FuseComputeVoronoiTracking {
             Distances[baseIndex + i] = 1000000.0;  // Or some very large value
         }
 
-        float maxDistSq = maxDistance * maxDistance;
+        // Non-positive distances keep the unbounded search of existing graphs.
+        float maxDistSq = maxDistance > 0.0 ? maxDistance * maxDistance : -1.0;
 
         /*
 
@@ -157,6 +158,7 @@ CheckCandidate(positions,NeighborIds,NeighborStates, Distances, currentCount, pa
         // Phase 2: Check neighbors of neighbors (second-order connections)
         for (int i2 = 0; i2 < min(prevCount, maxNeighbors/2); i2++) {
             int neighborId = prevNeighbors[i2];
+            if (neighborId < 0) continue;
             int neighborBaseIndex = neighborId * maxNeighbors;
             
             // Get neighbor's current neighbor count

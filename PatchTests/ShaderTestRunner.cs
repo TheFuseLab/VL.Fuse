@@ -9,7 +9,8 @@ namespace PatchTests;
 internal static class ShaderTestRunner
 {
     // RWStructuredBuffer<float4> at u0, optional StructuredBuffer<float4> at t0.
-    public static float[] RunFloat4(string shader, int count, float[] input = null, int groups = 1)
+    public static float[] RunFloat4(string shader, int count, float[] input = null, int groups = 1,
+        params (int Elements, int Stride)[] scratch)
     {
         using var compiled = ShaderBytecode.Compile(shader, "main", "cs_5_0", ShaderFlags.WarningsAreErrors);
         using var device = new Device(DriverType.Warp);
@@ -26,6 +27,15 @@ internal static class ShaderTestRunner
         var context = device.ImmediateContext;
         context.ComputeShader.Set(kernel);
         context.ComputeShader.SetUnorderedAccessView(0, view);
+        // Optional scratch buffers at u1 and up for compute functions with multiple resources.
+        using var resources = new SharpDX.DisposeCollector();
+        for (int i = 0; i < scratch.Length; i++)
+        {
+            var (elements, stride) = scratch[i];
+            var storage = resources.Collect(new Buffer(device, elements * stride, ResourceUsage.Default,
+                BindFlags.UnorderedAccess, CpuAccessFlags.None, ResourceOptionFlags.BufferStructured, stride));
+            context.ComputeShader.SetUnorderedAccessView(i + 1, resources.Collect(new UnorderedAccessView(device, storage)));
+        }
         if (inputView != null) context.ComputeShader.SetShaderResource(0, inputView);
         context.Dispatch(groups, 1, 1);
         context.CopyResource(output, staging);
