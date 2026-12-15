@@ -110,8 +110,8 @@
             <Pin Id="M2uy18OrsiRL3RiOvfufGA" Name="Output" Kind="OutputPin" />
             <Pin Id="NjhVEhxipNYM7Cx7hAmvB2" Name="RGB" Kind="OutputPin" />
           </Node>
-          <Pad Id="EoG9V7C2BOWNT2e5aNf6wJ" Comment="Output" Bounds="106,608,101,104" ShowValueBox="true" isIOBox="true" />
-          <Pad Id="DvsA1UPVf87Mq15BCUejc6" Bounds="344,721,436,40" ShowValueBox="true" isIOBox="true" Value="Be aware that the Switch nodes do not work with Void types! Not sure what those are? No problem, you'll know when you need it :)">
+          <Pad Id="EoG9V7C2BOWNT2e5aNf6wJ" Comment="Output" Bounds="106,608,164,104" ShowValueBox="true" isIOBox="true" />
+          <Pad Id="DvsA1UPVf87Mq15BCUejc6" Bounds="344,721,436,40" ShowValueBox="true" isIOBox="true" Value="Switch selects values. For commands that return GpuVoid, see Reference Do.">
             <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
               <Choice Kind="TypeFlag" Name="String" />
             </p:TypeAnnotation>
@@ -120,7 +120,7 @@
               <p:stringtype p:Assembly="VL.Core" p:Type="VL.Core.StringType">Comment</p:stringtype>
             </p:ValueBoxSettings>
           </Pad>
-          <Pad Id="DeD8Rq9jbyMNhWnCX4aGUI" Comment="y" Bounds="126,251,84,15" ShowValueBox="true" isIOBox="true" Value="3.8299975">
+          <Pad Id="DeD8Rq9jbyMNhWnCX4aGUI" Comment="Scale" Bounds="126,251,84,15" ShowValueBox="true" isIOBox="true" Value="4">
             <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
               <Choice Kind="TypeFlag" Name="Float32" />
             </p:TypeAnnotation>
@@ -131,7 +131,7 @@
               <p:sliderdirection p:Assembly="VL.UI.Forms" p:Type="VL.HDE.PatchEditor.Editors.SliderDirectionEnum">Horizontal</p:sliderdirection>
             </p:ValueBoxSettings>
           </Pad>
-          <Pad Id="MufafhKPx8yQWrSRUA4nSm" Bounds="315,129,445,133" ShowValueBox="true" isIOBox="true" Value="This one might look simple but is actually quite interesting. &#xD;&#xA;&#xD;&#xA;It might seem counter intruitive that we're getting an output with multiple colors : comming from vvvv, we'd expect a Switch node to output only one of its inputs.&#xD;&#xA;&#xD;&#xA;Things behave differently in shader world! Let's break this down.">
+          <Pad Id="MufafhKPx8yQWrSRUA4nSm" Bounds="315,129,445,133" ShowValueBox="true" isIOBox="true" Value="How do I select a color by index?&#xD;&#xA;&#xD;&#xA;Change Scale from 4 to 3. The cyan band disappears. Restore 4 to see red, green, blue and cyan in equal bands. For a two-way choice, open Reference Switch (Boolean).">
             <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
               <Choice Kind="TypeFlag" Name="String" />
             </p:TypeAnnotation>
@@ -167,7 +167,7 @@
               <p:stringtype p:Assembly="VL.Core" p:Type="VL.Core.StringType">Comment</p:stringtype>
             </p:ValueBoxSettings>
           </Pad>
-          <Pad Id="L34hKqKHMo6OnGvVU7ETOn" Comment="Control" Bounds="101,720,109,110" ShowValueBox="true" isIOBox="true" />
+          <Pad Id="L34hKqKHMo6OnGvVU7ETOn" Comment="Control" Bounds="101,720,164,104" ShowValueBox="true" isIOBox="true" />
           <ControlPoint Id="KAu0Bec9F5OQXcZLgqnYjm" Bounds="84,506" />
           <ControlPoint Id="QQ9mAvlQfcOLO3c2xQUAuC" Bounds="85,611" />
           <Pad Id="GirwH2yGR16O94zShkE4yO" Bounds="310,314,23,27" ShowValueBox="true" isIOBox="true" Value="1.">
@@ -179,7 +179,7 @@
               <p:stringtype p:Assembly="VL.Core" p:Type="VL.Core.StringType">Comment</p:stringtype>
             </p:ValueBoxSettings>
           </Pad>
-          <Pad Id="QTXDJcukbsyObQjLpUDIKx" Bounds="340,317,416,60" ShowValueBox="true" isIOBox="true" Value="We're getting the X component of the texture coordinates. Inspect the tooltip, this gives us a horizontal gradient. It goes from 0 to 1 : 0 is black, 1 is white.">
+          <Pad Id="QTXDJcukbsyObQjLpUDIKx" Bounds="340,317,416,60" ShowValueBox="true" isIOBox="true" Value="TexCoord X increases from left to right. Compare the gradient with the four output bands.">
             <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
               <Choice Kind="TypeFlag" Name="String" />
             </p:TypeAnnotation>
@@ -197,7 +197,7 @@
               <p:stringtype p:Assembly="VL.Core" p:Type="VL.Core.StringType">Comment</p:stringtype>
             </p:ValueBoxSettings>
           </Pad>
-          <Pad Id="Oh72QVacDx3M6BPr7Mx50f" Bounds="340,394,422,83" ShowValueBox="true" isIOBox="true" Value="This is where it gets tricky : now we're multiplying this by the value of our slider. The tooltip after the multiply node only shows white but this is because the value is saturating after one. The value actually goes from 0 to the value of your slider!">
+          <Pad Id="Oh72QVacDx3M6BPr7Mx50f" Bounds="340,394,422,83" ShowValueBox="true" isIOBox="true" Value="Multiply X by Scale. At 4 the pixel centers sample values from just above 0 to just below 4. The preview clips values above 1 to white.">
             <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
               <Choice Kind="TypeFlag" Name="String" />
             </p:TypeAnnotation>
@@ -218,7 +218,7 @@
               <p:stringtype p:Assembly="VL.Core" p:Type="VL.Core.StringType">Comment</p:stringtype>
             </p:ValueBoxSettings>
           </Pad>
-          <Pad Id="K2nxpUZtwdYQdxOy8nWjX5" Bounds="340,494,411,62" ShowValueBox="true" isIOBox="true" Value="The To node converts it to an Int, which removes the gradient aspect. Again, you only see 0 (black) and 1 (white), but the values actually go from 0 to the value of your slider">
+          <Pad Id="K2nxpUZtwdYQdxOy8nWjX5" Bounds="340,494,411,62" ShowValueBox="true" isIOBox="true" Value="To drops the fractional part. The four indices are 0, 1, 2 and 3. Look at Control below Output.">
             <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
               <Choice Kind="TypeFlag" Name="String" />
             </p:TypeAnnotation>
@@ -245,7 +245,7 @@
               <p:stringtype p:Assembly="VL.Core" p:Type="VL.Core.StringType">Comment</p:stringtype>
             </p:ValueBoxSettings>
           </Pad>
-          <Pad Id="Kv8uQGfApvUQJmPoZeQjfI" Bounds="340,581,411,83" ShowValueBox="true" isIOBox="true" Value="You might have an idea about what's going on now : where the input is equal to 0, input 0 is used. Where it's equal to 1, input 1 is used, and so on. See how the black (0) portion of the Control tooltip maps to RED in the Switch's Output!">
+          <Pad Id="Kv8uQGfApvUQJmPoZeQjfI" Bounds="340,581,411,83" ShowValueBox="true" isIOBox="true" Value="Switch maps indices 0, 1 and 2 to RED, GREEN and BLUE. At X = 0.875 the index is 3, so the default input supplies CYAN.">
             <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
               <Choice Kind="TypeFlag" Name="String" />
             </p:TypeAnnotation>

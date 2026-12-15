@@ -15,16 +15,16 @@
       </p:NodeReference>
       <Patch Id="FqJ4CcJupzuMysd9RqT4o1">
         <Canvas Id="UvMfCJDxT3mLQaeatwpaaB" CanvasType="Group">
-          <Pad Id="TlxUsUq3rA7OBpcgbl3gCb" Bounds="55,68,226,31" ShowValueBox="true" isIOBox="true" Value="Compute Introduction">
+          <Pad Id="TlxUsUq3rA7OBpcgbl3gCb" Bounds="55,68,700,34" ShowValueBox="true" isIOBox="true" Value="How do thread IDs change between groups?">
             <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
               <Choice Kind="TypeFlag" Name="String" />
             </p:TypeAnnotation>
             <p:ValueBoxSettings>
-              <p:fontsize p:Type="Int32">15</p:fontsize>
+              <p:fontsize p:Type="Int32">12</p:fontsize>
               <p:stringtype p:Assembly="VL.Core" p:Type="VL.Core.StringType">Comment</p:stringtype>
             </p:ValueBoxSettings>
           </Pad>
-          <Pad Id="NAeA0MEzT5NOahRQ3B9XY8" Bounds="55,112,723,246" ShowValueBox="true" isIOBox="true" Value="Let's start with the basics: what exactly is a compute shader? You might be familiar with the concept of a shader as a program executed on the GPU. While pixel shaders deal with pixels and vertex shaders handle vertices, compute shaders stand apart. Instead of directly processing visual elements like vertices or pixels, they carry out general computations, such as fluid dynamics or noise simulations. These results can then be applied in various ways, such as animating particles.&#xD;&#xA;&#xD;&#xA;You might question the rationale behind processing these tasks on your GPU. Is it not possible to execute such algorithms on your CPU? The answer is, indeed, you can. However, CPUs and GPUs excel in different areas. While a CPU is adept at rapidly performing a sequence of operations one by one, a GPU is designed to manage a multitude of operations concurrently. This parallel processing capability of the GPU makes it especially effective for graphics-related tasks!&#xD;&#xA;&#xD;&#xA;To grasp how we can tackle these tasks using Fuse, we need to acquaint ourselves with several key concepts, including thread groups and thread dispatching. Let's dive in!">
+          <Pad Id="NAeA0MEzT5NOahRQ3B9XY8" Bounds="55,112,723,246" ShowValueBox="true" isIOBox="true" Value="A compute shader runs a task for each thread. A 1D dispatch divides the work into groups. Compare the global DispatchThreadId with GroupThreadId, which starts at zero in each group.&#xD;&#xA;&#xD;&#xA;In the lower example, change Thread Group Size from 4 to 8. At index 4, ReadBack should change from (4, 0) to (4, 4). The first number still identifies the same buffer element. Restore 4.&#xD;&#xA;&#xD;&#xA;The upper example only calculates the group count. Follow the lower ComputeGraph1D to RendererScheduler to see what actually runs.">
             <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
               <Choice Kind="TypeFlag" Name="String" />
             </p:TypeAnnotation>
@@ -76,9 +76,7 @@
               <p:stringtype p:Assembly="VL.Core" p:Type="VL.Core.StringType">Comment</p:stringtype>
             </p:ValueBoxSettings>
           </Pad>
-          <Overlay Id="B9HCsitGCorPrskabeltKF" Name="What are Thread Group Size and Thread Group Count" Bounds="45,378,768,383">
-            <p:ColorIndex p:Type="Int32">10</p:ColorIndex>
-          </Overlay>
+          <Overlay Id="B9HCsitGCorPrskabeltKF" Name="What are Thread Group Size and Thread Group Count" Bounds="45,378,768,383" />
           <Pad Id="KYhe2T5IKwTNo6LdOwbICo" Comment="" Bounds="91,832,44,15" ShowValueBox="true" isIOBox="true" Value="1024">
             <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
               <Choice Kind="TypeFlag" Name="Integer32" />

@@ -14,6 +14,8 @@ VL.Fuse is a visual GPU programming library for [vvvv gamma](https://visualprogr
 
 ## Working with help patches
 
+For Introduction, General and 2D distance fields, use the [task index](docs/HelpPath.md) to choose an example. Check the linked source for the saved values and wiring. The [acceptance checklist](docs/HelpPatches.md#acceptance-checklist-for-a-single-task) separates graph evidence from runtime and editor checks.
+
 Start with the task and look for examples under [help/](help/). [Help.xml](help/Help.xml) lists the browser topics. For a question in another language, try the English action and object used in the patches. Search filenames, native comments and node references. A node with high `HelpFocus` is a useful starting point. Examples without this marker can still be relevant.
 
 Follow the connections in the native VL model or the representation available in the checkout. Identify the node instance, category, pins and saved values. Follow local definitions and regions when a connection leaves the canvas. Check ambiguous types and overloads in gamma. Report any gaps and distinguish expected behavior from a result you ran.

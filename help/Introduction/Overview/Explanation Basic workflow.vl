@@ -249,7 +249,7 @@
               <Choice Kind="TypeFlag" Name="Float32" />
             </p:TypeAnnotation>
           </Pad>
-          <Pad Id="UtSFkfKWYBgMmzKYy3zUGd" Bounds="-596,-171,406,310" ShowValueBox="true" isIOBox="true" Value="The drawshader is one of end nodes for fuse shader graphs and can be used with the stride rendering pipeline. It is composed of a vertex and a pixel stage that each receive a shader graph. Everytime the graph is changed the shader gets recompiled and updated. &#xD;&#xA;&#xD;&#xA;In this case the shader determines how the mesh the shader is applied to is rendered. Stride provides so called semantics that act as variables to access vertex and pixel data. &#xD;&#xA;&#xD;&#xA;In this simple version of the drawshader we write the world position into the PositionWS semantic and the screenspace position into the ShadingPosition semantic the  WorldViewProjection transform in this case is applied inside the node so you do not need to take care of it. The pixel color is written to the ColorTarget semantic. &#xD;&#xA;&#xD;&#xA;We read the original position of the vertex using the Position semantic.&#xD;&#xA;&#xD;&#xA;">
+          <Pad Id="UtSFkfKWYBgMmzKYy3zUGd" Bounds="41,860,670,73" ShowValueBox="true" isIOBox="true" Value="DrawShaderGraph (Simple) turns the Position and Color expressions into an effect for MeshRenderer. The vertex stage moves points on the mesh. The pixel stage shades the visible surface.">
             <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
               <Choice Kind="TypeFlag" Name="String" />
             </p:TypeAnnotation>
@@ -258,17 +258,11 @@
               <p:stringtype p:Assembly="VL.Core" p:Type="VL.Core.StringType">Comment</p:stringtype>
             </p:ValueBoxSettings>
           </Pad>
-          <Overlay Id="UtGWXw9uWgONpIY5D5xj5R" Name="Vertex stage" Bounds="47,220,298,317">
-            <p:ColorIndex p:Type="Int32">10</p:ColorIndex>
-          </Overlay>
-          <Overlay Id="EotTUcaXJRaPR8ik70DTjO" Name="Make some noise!" Bounds="377,81,425,306">
-            <p:ColorIndex p:Type="Int32">10</p:ColorIndex>
-          </Overlay>
+          <Overlay Id="UtGWXw9uWgONpIY5D5xj5R" Name="Vertex stage" Bounds="47,220,298,317" />
+          <Overlay Id="EotTUcaXJRaPR8ik70DTjO" Name="Make some noise!" Bounds="377,81,425,306" />
           <Pad Id="LNT99hm84BMPbQFrnBLY25" Comment="" Bounds="427,297,83,81" ShowValueBox="true" isIOBox="true" />
-          <Overlay Id="RJK0oU3LHGmQNASmfGuWHQ" Name="Pixel stage" Bounds="377,415,422,122">
-            <p:ColorIndex p:Type="Int32">10</p:ColorIndex>
-          </Overlay>
-          <Pad Id="Mj5SZbNzI6CNq4cVlAZJiy" Bounds="507,446,249,75" ShowValueBox="true" isIOBox="true" Value="We take the noise value and use it to color our pixels. For that, we simply convert it to a Vector4, because that's what DrawShaderGraph belolw wants.">
+          <Overlay Id="RJK0oU3LHGmQNASmfGuWHQ" Name="Pixel stage" Bounds="377,415,422,122" />
+          <Pad Id="Mj5SZbNzI6CNq4cVlAZJiy" Bounds="507,446,249,75" ShowValueBox="true" isIOBox="true" Value="ToVector4 and SRGBToRGB prepare the noise for the Color pin.">
             <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
               <Choice Kind="TypeFlag" Name="String" />
             </p:TypeAnnotation>
@@ -307,7 +301,7 @@
               <p:stepsize p:Type="Single">0.01</p:stepsize>
             </p:ValueBoxSettings>
           </Pad>
-          <Pad Id="Ku7eQ2Kk3CoOOXAuyXK8DD" Bounds="168,418,141,92" ShowValueBox="true" isIOBox="true" Value="We're multiplying the position of our vertices with our noise, wich makes them wobblywobbly">
+          <Pad Id="Ku7eQ2Kk3CoOOXAuyXK8DD" Bounds="168,418,141,92" ShowValueBox="true" isIOBox="true" Value="The scalar changes the distance of each vertex from the center.">
             <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
               <Choice Kind="TypeFlag" Name="String" />
             </p:TypeAnnotation>
@@ -316,9 +310,7 @@
               <p:stringtype p:Assembly="VL.Core" p:Type="VL.Core.StringType">Comment</p:stringtype>
             </p:ValueBoxSettings>
           </Pad>
-          <Overlay Id="OBCquLMZyrDPtA5C9kll9O" Name="" Bounds="46,558,754,96">
-            <p:ColorIndex p:Type="Int32">10</p:ColorIndex>
-          </Overlay>
+          <Overlay Id="OBCquLMZyrDPtA5C9kll9O" Name="" Bounds="46,558,754,96" />
           <Pad Id="MIgagzgaskJNNjdnVzGEal" Bounds="391,586,323,54" ShowValueBox="true" isIOBox="true" Value="We gather our Position and Color information in the DrawShaderGraph node, which gives us an Effect we can use with the classic VL.Stride pipeline!">
             <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
               <Choice Kind="TypeFlag" Name="String" />
@@ -328,16 +320,16 @@
               <p:stringtype p:Assembly="VL.Core" p:Type="VL.Core.StringType">Comment</p:stringtype>
             </p:ValueBoxSettings>
           </Pad>
-          <Pad Id="KzrBjaGlnnDOLrycUiOwNq" Bounds="43,87,199,23" ShowValueBox="true" isIOBox="true" Value="A basic Fuse workflow">
+          <Pad Id="KzrBjaGlnnDOLrycUiOwNq" Bounds="43,87,312,26" ShowValueBox="true" isIOBox="true" Value="How does noise shape a mesh?">
             <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
               <Choice Kind="TypeFlag" Name="String" />
             </p:TypeAnnotation>
             <p:ValueBoxSettings>
-              <p:fontsize p:Type="Int32">11</p:fontsize>
+              <p:fontsize p:Type="Int32">12</p:fontsize>
               <p:stringtype p:Assembly="VL.Core" p:Type="VL.Core.StringType">Comment</p:stringtype>
             </p:ValueBoxSettings>
           </Pad>
-          <Pad Id="IE05qT9WbEdPmF5gbuDllr" Bounds="41,118,293,94" ShowValueBox="true" isIOBox="true" Value="Welcome to Fuse! Here's a simple scene to give you an idea of what working with the library feels like. Check the Introduction section of the help browser for more information on the basics!">
+          <Pad Id="IE05qT9WbEdPmF5gbuDllr" Bounds="41,118,293,94" ShowValueBox="true" isIOBox="true" Value="Change Amplitude from 2 to 0. The sphere stops wobbling and its color becomes uniform. Restore 2. Follow the two wires from Noise to the vertex and pixel stages.">
             <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
               <Choice Kind="TypeFlag" Name="String" />
             </p:TypeAnnotation>

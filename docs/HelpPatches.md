@@ -2,6 +2,22 @@
 
 A reader should be able to open the patch, try one change, explain the result and get back to the starting point. Use English for filenames, on-canvas text and labels. Keep the exact spelling of nodes and pins so the reader can find them again.
 
+## Acceptance checklist for a single task
+
+Use this checklist for Introduction, General, SDF and ComputeSystem. The [guided examples](HelpPath.md) put the same questions in learning order. Keep the teaching text in native comments so it travels with the graph.
+
+| Check | Evidence to look for |
+| --- | --- |
+| Find | One recognizable task in the title or opening question. Search by everyday wording and by the actual node. Mark the teaching node with high help priority where possible. Qualify similar names by category. |
+| Read | Start at the question and follow the wires to a named preview, output pin or window. Check both editor themes at normal zoom. Use the theme background for groups. Keep captions clear of wires and IOBox labels. |
+| Try | Give a saved value, a second value, the visible or numeric difference, an unchanged reference if available and a way back. A gallery can compare two existing cases. A code example can trace a specific argument to its result instead. |
+| Verify | Check the relevant channel, sign, direction, unit or state. For thin features inspect the full output. Compare the smallest feature with the preview at normal zoom. Check alpha separately if transparency matters. |
+| Continue | Point to a specific next task. Keep overlapping explanations in one place. Preserve distinct node lookups, dependencies and examples when consolidating. |
+
+**Worked check.** In the rectangle example change Width from 0.06 to 0.12. The cyan stroke thickens. The texture still shows the magenta fill. Restore 0.06. To test a different connection, route StrokeSDF to RenderTexture on a copy. Inspect all four edges at 256 × 256. At the saved width a small thumbnail can hide the horizontal edges. The stroke has a black background with alpha 1. To obtain transparency, supply an alpha mask.
+
+Keep a separate result for each check. Record the source revision, search surface, graph evidence, editor theme, compiler, runtime, output observations and independent task test. Mark missing evidence as untested. A successful launch alone cannot establish that a preview is clear or that a user can find the patch.
+
 ## See the results on one canvas
 
 Open [HelpPreviews.vl](HelpPreviews.vl) in gamma 8 with VL.Fuse loaded. The Application canvas shows five pairs of live previews. Start with the controls on the right of each pair. The captions give the saved values. Open RectangleSample to trace the shared graph.
