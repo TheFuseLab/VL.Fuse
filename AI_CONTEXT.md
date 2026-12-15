@@ -16,7 +16,10 @@ VL.Fuse is a visual GPU programming library for [vvvv gamma](https://visualprogr
 
 Start with the task and look for examples under [help/](help/). [Help.xml](help/Help.xml) lists the browser topics. For a question in another language, try the English action and object used in the patches. Search filenames, native comments and node references. A node with high `HelpFocus` is a useful starting point. Examples without this marker can still be relevant.
 
-In a saved VL document, start at the `Application` patch. Match a node's category and name, then trace the actual pin and IOBox IDs through `Link` elements. The first and last IDs identify the endpoints. Intermediate IDs can be routing points. Follow local definitions and regions when the connection leaves the canvas. Check ambiguous types and overloads in gamma. Report any gaps and distinguish expected behavior from a result you ran.
+Follow the connections in the native VL model or the representation available in the checkout. Identify the node instance, category, pins and saved values. Follow local definitions and regions when a connection leaves the canvas. Check ambiguous types and overloads in gamma. Report any gaps and distinguish expected behavior from a result you ran.
+
+- **Current XML documents.** Start at the `Application` patch. Match pin and IOBox IDs through `Link` elements. The first and last IDs identify the endpoints. Intermediate IDs can be routing points.
+- **VL Script (VLS) preview.** When supported by the target build, use its native reader and writer. Trace instance references and arguments. Preserve existing layout and instance identity. Validate edits by reopening the graph in gamma. See the [format comparison plan](docs/HelpPatches.md#keep-one-help-patch-across-vl-and-vl-script).
 
 Use the [shared review procedure](docs/HelpPatches.md#review-one-task-with-a-reader-and-an-agent) when evaluating an example.
 

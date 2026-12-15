@@ -72,6 +72,23 @@ Use one practical question for both reviews. Choose a change with a visible resu
 
 If a task fails, fix the first missing piece. A search miss may need a clearer title or synonym. An ambiguous control needs a label or a clearer wire. A wrong result needs a reproducible test case. Repeat the same task before widening the review.
 
+## Keep one help patch across VL and VL Script
+
+The [VL Script (VLS) preview at the 36th vvvv Worldwide Meetup](https://www.youtube.com/watch?v=oela-hW2TWY&t=7455s) showed another way to serialize the same VL model. The team discussed instance identity [at 2:26:24](https://www.youtube.com/watch?v=oela-hW2TWY&t=8784s), optional saving as VLS [at 2:40:07](https://www.youtube.com/watch?v=oela-hW2TWY&t=9607s) and routing to repeated pads [at 2:43:58](https://www.youtube.com/watch?v=oela-hW2TWY&t=9838s). Treat these as preview observations. The syntax and default save format may change.
+
+**Today** the published examples use `.vl`. Keep one editable source per example. Give the graph meaningful names and native comments that explain intent. Keep the nodes being taught visible and label the outputs. A reader should be able to follow the example on the canvas and an agent should be able to trace it from the document. Check contrast and wrapping in the editor even when the text is easy to read in source form.
+
+**For search and review**, describe the task, instance, resolved node and pins, connections, values, dependencies and expected result. Derive technical facts from the native model or the available representation. Keep XML element names, local IDs and file extensions in the reader for that format. Search results should point to the source example. Rebuild any index from that source. Avoid maintaining a second copy of the graph or handwritten VLS alongside the patch.
+
+### First native VLS trial
+
+Use a copy of [HowTo Draw 2D SDF](../help/Signed%20Distance%20Fields/HowTo%20Draw%202D%20SDF.vl) in a build with native VLS support. Record the build and compare both representations in that same build.
+
+1. Save through the native writer, reopen and compile. Check the three distance branches, which branch feeds the texture, the two distinct Color inputs, the saved values and the four labeled previews. Verify help priorities and discovery in the Help Browser.
+2. Move a node and add a comment on the canvas. Save, then change only the outline width in script. Reopen in the editor. Check that the same instance changed and that the comment, positions, groups, routed links and preview sizes survived. Restore the width and reopen again.
+3. Repeat the [reader and agent review](#review-one-task-with-a-reader-and-an-agent) with the same task and separate fresh participants for each format. Compare wrong turns, help needed, unintended edits and rendered results. Record any missing information. A shorter file alone does not demonstrate easier use.
+4. Before shipping a new format, check discovery, compilation, assets and the installed package on supported gamma versions. Update [document discovery](../VLTests/PatchTests.cs), [package contents](../deployment/VL.Fuse.nuspec) and [package verification](../deployment/Pack.ps1) together if the extension changes. Check that each example appears only once in search results.
+
 ## Review before publishing
 
 - [ ] **Find it.** Search by node and by task. Check the title, topic and neighboring examples. Verify renamed files and relative assets in the package.
