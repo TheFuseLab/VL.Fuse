@@ -25,7 +25,7 @@ The templates use one rectangle so you can compare the four teaching approaches.
 
 - Put a short question or task above the controls. Follow it with **one experiment**. Name the control, its starting value, a second value, the visible difference and how to restore the baseline. Use the same names as the controls.
 - Use native VL comments. Start with **12 pt for headings and 9 pt for body text**. Leave room for wrapping. Check at normal zoom before reducing a box. Keep paragraphs close to the relevant wire, control or preview.
-- Read from top to bottom. Keep the input, the operation being taught and its result easy to follow. Use named overlays for distinct steps. Number them when execution order is difficult to see. A small reference can stand alone. Align parallel comparisons side by side.
+- Read from top to bottom. Keep the input, the operation being taught and its result easy to follow. Use named overlays for distinct steps. Start with the editor's default overlay color and check the contrast of labels and comments. Number them when execution order is difficult to see. A small reference can stand alone. Align parallel comparisons side by side.
 - Label editable IOBoxes with their effect and units where relevant, such as `Particle count`, `Lifetime (s)` or `Size (px)`. Explain indices, axes, ranges and unusual defaults. Keep secondary setup inside a clearly named process when it obscures the lesson.
 - Start with a useful output. For a mouse gesture, external input or warm-up, say what to do and when the result should appear. Use packaged samples and relative paths. For a numeric result, give an expected value or relation and show where to read it.
 
@@ -82,7 +82,7 @@ The [VL Script (VLS) preview at the 36th vvvv Worldwide Meetup](https://www.yout
 
 ### First native VLS trial
 
-Use a copy of [HowTo Draw 2D SDF](../help/Signed%20Distance%20Fields/HowTo%20Draw%202D%20SDF.vl) in a build with native VLS support. Record the build and compare both representations in that same build.
+Use a copy of [HowTo Draw a Rectangle with Fill and Stroke (2D SDF)](../help/Signed%20Distance%20Fields/HowTo%20Draw%20a%20Rectangle%20with%20Fill%20and%20Stroke%20%282D%20SDF%29.vl) in a build with native VLS support. Record the build and compare both representations in that same build.
 
 1. Save through the native writer, reopen and compile. Check the three distance branches, which branch feeds the texture, the two distinct Color inputs, the saved values and the four labeled previews. Verify help priorities and discovery in the Help Browser.
 2. Move a node and add a comment on the canvas. Save, then change only the outline width in script. Reopen in the editor. Check that the same instance changed and that the comment, positions, groups, routed links and preview sizes survived. Restore the width and reopen again.

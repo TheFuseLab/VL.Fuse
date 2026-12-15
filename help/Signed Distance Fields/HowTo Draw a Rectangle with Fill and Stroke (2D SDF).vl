@@ -20,6 +20,7 @@
               <Choice Kind="NodeFlag" Name="Node" Fixed="true" />
               <Choice Kind="ProcessAppFlag" Name="RectangleSDF" />
             </p:NodeReference>
+            <p:HelpFocus p:Assembly="VL.Lang" p:Type="VL.Model.HelpPriority">High</p:HelpFocus>
             <Pin Id="H5g3yMtsJ2aNVP7NJsTfAp" Name="Node Context" Kind="InputPin" IsHidden="true" />
             <Pin Id="C3UqhuJR5w7MP0TND8sab1" Name="~Domain" Kind="InputPin" />
             <Pin Id="Aj70MkJyV3fNASSTsBK4rF" Name="Position" Kind="InputPin" />
@@ -38,7 +39,7 @@
             <Pin Id="Gx992X2CVa2MOL9boOE5gS" Name="Softness" Kind="InputPin" />
             <Pin Id="HweM2XI9BdDPxAyIuybnTX" Name="Output" Kind="OutputPin" />
           </Node>
-          <Pad Id="DegaORDNZkDPU087Ria0m5" Comment="Color" Bounds="340,288,35,57" ShowValueBox="true" isIOBox="true" Value="1, 0, 1, 1">
+          <Pad Id="DegaORDNZkDPU087Ria0m5" Comment="Fill color" Bounds="340,288,35,57" ShowValueBox="true" isIOBox="true" Value="1, 0, 1, 1">
             <p:TypeAnnotation LastCategoryFullName="3D" LastDependency="VL.CoreLib.vl">
               <Choice Kind="TypeFlag" Name="Vector4" />
             </p:TypeAnnotation>
@@ -87,7 +88,7 @@
             <Pin Id="SHWxCrJ3DPoLSj5mBoc6BV" Name="Output" Kind="OutputPin" />
           </Node>
           <Pad Id="Df4vMASfBwAQSVBmIlrGqP" Comment="Mask" Bounds="66,443,164,164" ShowValueBox="true" isIOBox="true" />
-          <Pad Id="VRZl0jT3aRoMuJFkDN3N2B" Comment="Color" Bounds="625,288,35,57" ShowValueBox="true" isIOBox="true" Value="0, 1, 1, 1">
+          <Pad Id="VRZl0jT3aRoMuJFkDN3N2B" Comment="Stroke color" Bounds="625,288,35,57" ShowValueBox="true" isIOBox="true" Value="0, 1, 1, 1">
             <p:TypeAnnotation LastCategoryFullName="3D" LastDependency="VL.CoreLib.vl">
               <Choice Kind="TypeFlag" Name="Vector4" />
             </p:TypeAnnotation>
@@ -96,7 +97,7 @@
           <Pad Id="COiBNAK34b7Lh2yprHayiL" Comment="Outline" Bounds="604,443,164,164" ShowValueBox="true" isIOBox="true" />
           <ControlPoint Id="JwSDPrsTtvlO4Xrfr6yz8A" Bounds="604,282" />
           <ControlPoint Id="Dfxt1EvtYdYMwxegevEBQO" Bounds="318,264" />
-          <Pad Id="UQ9BvHQchoMfNjScnyE645" Bounds="32,55,820,30" ShowValueBox="true" isIOBox="true" Value="How do I draw a 2D shape in Fuse?">
+          <Pad Id="UQ9BvHQchoMfNjScnyE645" Bounds="32,55,820,30" ShowValueBox="true" isIOBox="true" Value="How do I draw a rectangle with a fill and a stroke?">
             <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
               <Choice Kind="TypeFlag" Name="String" />
             </p:TypeAnnotation>
@@ -105,7 +106,7 @@
               <p:stringtype p:Assembly="VL.Core" p:Type="VL.Core.StringType">Comment</p:stringtype>
             </p:ValueBoxSettings>
           </Pad>
-          <Pad Id="OS9pKm92vZM8VqoJC0U6DL" Bounds="32,89,838,42" ShowValueBox="true" isIOBox="true" Value="UVSpace gives each pixel a position. RectangleSDF turns that position into a distance. Follow the three wires to see how the same distance becomes a mask, a fill or an outline.">
+          <Pad Id="OS9pKm92vZM8VqoJC0U6DL" Bounds="32,89,838,42" ShowValueBox="true" isIOBox="true" Value="UVSpace gives each pixel a position. RectangleSDF returns the signed distance to the edge. Follow its three wires to compare the mask, the fill and the outline.">
             <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
               <Choice Kind="TypeFlag" Name="String" />
             </p:TypeAnnotation>
@@ -114,10 +115,8 @@
               <p:stringtype p:Assembly="VL.Core" p:Type="VL.Core.StringType">Comment</p:stringtype>
             </p:ValueBoxSettings>
           </Pad>
-          <Overlay Id="YxTb0pcozJglNfZJxy0A2e" Name="1   Compare three ways to draw the same rectangle" Bounds="30,142,840,484">
-            <p:ColorIndex p:Type="Int32">10</p:ColorIndex>
-          </Overlay>
-          <Pad Id="C9w0R2oSO30t7Aao1PcFq9" Bounds="230,174,596,38" ShowValueBox="true" isIOBox="true" Value="Change Width from 0.06 to 0.12. Only the cyan outline gets thicker. Restore 0.06.">
+          <Overlay Id="YxTb0pcozJglNfZJxy0A2e" Name="1   Compare mask, fill and outline" Bounds="30,142,840,484" />
+          <Pad Id="C9w0R2oSO30t7Aao1PcFq9" Bounds="230,186,596,28" ShowValueBox="true" isIOBox="true" Value="Change Width from 0.06 to 0.12. Only the cyan outline gets thicker. Restore 0.06.">
             <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
               <Choice Kind="TypeFlag" Name="String" />
             </p:TypeAnnotation>
@@ -126,7 +125,7 @@
               <p:stringtype p:Assembly="VL.Core" p:Type="VL.Core.StringType">Comment</p:stringtype>
             </p:ValueBoxSettings>
           </Pad>
-          <Pad Id="v5YxpuNQAp161yzKkzUmzO" Bounds="230,216,596,35" ShowValueBox="true" isIOBox="true" Value="Now lower Softness from 0.1 to 0.02. The magenta edge gets sharper. Restore 0.1.">
+          <Pad Id="v5YxpuNQAp161yzKkzUmzO" Bounds="230,221,596,30" ShowValueBox="true" isIOBox="true" Value="Now lower Softness from 0.1 to 0.02. The magenta edge gets sharper. Restore 0.1.">
             <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
               <Choice Kind="TypeFlag" Name="String" />
             </p:TypeAnnotation>
@@ -135,9 +134,7 @@
               <p:stringtype p:Assembly="VL.Core" p:Type="VL.Core.StringType">Comment</p:stringtype>
             </p:ValueBoxSettings>
           </Pad>
-          <Overlay Id="xvKKKBR79ibzAxJx3jMjNe" Name="2   Render the fill to a texture" Bounds="30,643,840,208">
-            <p:ColorIndex p:Type="Int32">10</p:ColorIndex>
-          </Overlay>
+          <Overlay Id="xvKKKBR79ibzAxJx3jMjNe" Name="2   Render the fill to a texture" Bounds="30,643,840,208" />
           <Node Bounds="316,715,125,19" Id="pjqWfboDaXAlC8RMhIgieC">
             <p:NodeReference LastCategoryFullName="Fuse.Draw" LastDependency="VL.Fuse.vl">
               <Choice Kind="NodeFlag" Name="Node" Fixed="true" />
@@ -164,7 +161,7 @@
             </p:TypeAnnotation>
           </Pad>
           <Pad Id="jY94SNMViKp8gLSGxV51kI" Comment="Texture" Bounds="318,761,78,78" ShowValueBox="true" isIOBox="true" />
-          <Pad Id="w9siys8huGINpvYIajzB5z" Bounds="475,688,362,76" ShowValueBox="true" isIOBox="true" Value="RenderTexture evaluates the fill at every pixel. Use its Texture output wherever a Stride node expects a texture. Changing Softness also updates this image.">
+          <Pad Id="w9siys8huGINpvYIajzB5z" Bounds="475,688,362,76" ShowValueBox="true" isIOBox="true" Value="Only the fill feeds RenderTexture. Compare Texture with Fill as you change Width. Both stay the same. Changing Softness affects both images.">
             <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
               <Choice Kind="TypeFlag" Name="String" />
             </p:TypeAnnotation>
@@ -173,7 +170,7 @@
               <p:stringtype p:Assembly="VL.Core" p:Type="VL.Core.StringType">Comment</p:stringtype>
             </p:ValueBoxSettings>
           </Pad>
-          <Pad Id="ghN9MeC250yWtYlRhgHtED" Bounds="475,775,364,63" ShowValueBox="true" isIOBox="true" Value="Next, open Explanation What is ShaderNode to see what the wire above RenderTexture carries.">
+          <Pad Id="ghN9MeC250yWtYlRhgHtED" Bounds="475,775,364,63" ShowValueBox="true" isIOBox="true" Value="Use Texture in Stride. To explore the input to RenderTexture, open Explanation What is ShaderNode.">
             <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
               <Choice Kind="TypeFlag" Name="String" />
             </p:TypeAnnotation>

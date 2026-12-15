@@ -22,7 +22,7 @@ For gamma 7.1, stay on the 1.0 series. To try the development version or build a
 
 ## Getting started
 
-With vvvv gamma open, press <kbd>F1</kbd> and look for `Fuse` in the help browser. You'll see some explanations and howtos to get you started
+Press <kbd>F1</kbd> in vvvv gamma and select **Learn** in the Help Browser. Search for `Rectangle` or `Stroke`. Under **Fuse → Signed Distance Fields**, open [Draw a Rectangle with Fill and Stroke (2D SDF)](help/Signed%20Distance%20Fields/HowTo%20Draw%20a%20Rectangle%20with%20Fill%20and%20Stroke%20%282D%20SDF%29.vl). Compare the mask, fill and outline on one canvas.
 
 ## Supporters
 ### Development Partner
