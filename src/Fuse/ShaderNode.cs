@@ -170,12 +170,13 @@ public class CheckContextVisitor : IShaderNodeVisitor
 }
 
 /// <summary>
-/// Gives nodes with the same hash code unique names: the n-th one visited is named after its base name with "_n",
-/// except the first. The names are given anew in each visit, as the visit order can differ from one shader to the next.
+/// Reserves unique names per context hash for one traversal. A shared node can appear
+/// in a different order the next time a shader is built.
 /// </summary>
 public class CheckIdsVisitor : IShaderNodeVisitor
 {
     private readonly Dictionary<uint, uint> _hashInstances = new();
+    private readonly HashSet<(uint, string)> _usedNames = new();
 
     public void Visit(AbstractShaderNode node, int recursionLevel)
     {
@@ -183,7 +184,7 @@ public class CheckIdsVisitor : IShaderNodeVisitor
 
         _hashInstances.TryGetValue(node.HashCode, out var instance);
         _hashInstances[node.HashCode] = ++instance;
-        node.SetInstanceName(instance);
+        node.SetInstanceName(instance, _usedNames);
     }
 }
 
@@ -579,20 +580,38 @@ public abstract class AbstractShaderNode : IComputeNode
     // The name before CheckIdsVisitor added a suffix, and the name it gave
     private string _baseName;
     private string _instanceName;
+    protected string SemanticSuffix { get; private set; }
 
     /// <summary>
-    /// Names this node as the <paramref name="instance"/>-th node with its hash code in a shader: with its base name
-    /// for the first, and with "_" and the number for the others.
+    /// Keep a semantic name when available. Otherwise disambiguate by visit order
+    /// without carrying suffixes from an earlier compilation into this shader.
     /// </summary>
-    internal void SetInstanceName(uint instance)
+    internal void SetInstanceName(uint instance, HashSet<(uint, string)> usedNames)
     {
         // A name set from elsewhere since the last call is the new base name
         if (Name != _instanceName) _baseName = Name;
 
-        _instanceName = instance == 1 ? _baseName : _baseName + "_" + instance;
-        if (Name == _instanceName) return;
+        // Semantic names override Name in the emitted identifier. Reserve the actual
+        // spelling so an explicit "input_2" cannot collide with an automatic suffix.
+        var semantic = !string.IsNullOrEmpty(SemanticName);
+        var stem = semantic ? SemanticName : _baseName;
+        var suffix = "";
+        var needsSuffix = !semantic && instance > 1;
+        if (needsSuffix || !usedNames.Add((HashCode, stem)))
+        {
+            do
+            {
+                suffix = "_" + instance++;
+            } while (!usedNames.Add((HashCode, stem + suffix)));
+        }
+
+        _instanceName = semantic ? _baseName : stem + suffix;
+        var semanticSuffix = semantic ? suffix : null;
+        if (Name == _instanceName && SemanticSuffix == semanticSuffix) return;
 
         Name = _instanceName;
+        SemanticSuffix = semanticSuffix;
+        InvalidateId();
         if (this is IGpuInput input) input.OnUpdateName();
     }
 
@@ -1064,11 +1083,11 @@ public class ShaderNode<T> : AbstractShaderNode, IComputeValue<T>, IMonadicValue
         get
         {
             // Recompute if Name or SemanticName changed
-            var effectiveName = !string.IsNullOrEmpty(SemanticName) ? SemanticName : Name;
             if (_cachedId == null || _cachedIdName != Name || _cachedIdSemantic != SemanticName)
             {
                 _cachedIdName = Name;
                 _cachedIdSemantic = SemanticName;
+                var effectiveName = !string.IsNullOrEmpty(SemanticName) ? SemanticName + SemanticSuffix : Name;
                 _cachedId = $"{effectiveName}_{HashCode}";
             }
             return _cachedId;

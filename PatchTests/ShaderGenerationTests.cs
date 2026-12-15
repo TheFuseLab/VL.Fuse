@@ -65,4 +65,53 @@ public class ShaderGenerationTests
         shader.GenerateShaderSource(null, default);
         Assert.That(shader.ShaderCode, Is.EqualTo(original));
     }
+
+    private sealed class NamedInput(NodeContext context, string name) : ValueInput<float>(context, name)
+    {
+        public string Binding => ParameterKey.Name;
+    }
+
+    [Test]
+    public void SemanticInputsKeepDistinctBindingsAcrossRebuilds()
+    {
+        var context = NodeContext.CurrentRoot;
+        var a = new NamedInput(context, "box Size");
+        var b = new NamedInput(context, "boxSize");
+        var group = new Group(context, [a, b]);
+        var shader = new ToComputeFx<GpuVoid>(group);
+        shader.GenerateShaderSource(null, default);
+        var original = shader.ShaderCode;
+        var first = a.ID;
+        var second = b.ID;
+        Assert.That(second, Is.Not.EqualTo(first));
+        Assert.That(a.Binding, Is.EqualTo(first));
+        Assert.That(b.Binding, Is.EqualTo(second));
+        Assert.That(original, Does.Contain($"stage float {first};").And.Contain($"stage float {second};"));
+
+        // Compile in another order, then return to the original graph.
+        group.SetInputs([b, a]);
+        shader.GenerateShaderSource(null, default);
+        Assert.That(b.ID, Is.EqualTo(first));
+        Assert.That(a.ID, Is.EqualTo(second));
+        Assert.That(a.Binding, Is.EqualTo(second));
+        Assert.That(b.Binding, Is.EqualTo(first));
+        group.SetInputs([a, b]);
+        shader.GenerateShaderSource(null, default);
+        Assert.That(shader.ShaderCode, Is.EqualTo(original));
+        Assert.That(b.SemanticName, Is.EqualTo("boxSize"));
+    }
+
+    [Test]
+    public void ExplicitSuffixCannotClashWithGeneratedInstanceName()
+    {
+        var context = NodeContext.CurrentRoot;
+        var a = new ValueInput<float>(context, "input_2");
+        var b = new ValueInput<float>(context);
+        var group = new Group(new NodeSubContextFactory(context).NextSubContext(), [a, b]);
+        group.CheckHashCodes();
+        Assert.That(b.ID, Is.Not.EqualTo(a.ID));
+        var name = b.ID;
+        group.CheckHashCodes();
+        Assert.That(b.ID, Is.EqualTo(name));
+    }
 }
