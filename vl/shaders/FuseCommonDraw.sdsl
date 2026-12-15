@@ -50,20 +50,27 @@ shader FuseCommonDraw : Texturing
 		return minDepth;
 	}
 
-    float4 FetchLowResDepths(Texture2D theLowresTexture, Sampler theLowResSampler, float2 UV, float4x4 projection){
-	    float4 deviceZ = theLowresTexture.GatherRed(theLowResSampler, UV);
-	
-	    // Linearize
-        return -projection._43/(deviceZ - projection._33);
+    // Invert deviceZ = (viewZ * P33 + P43) / (viewZ * P34 + P44).
+    // Compare positive distances for both perspective and orthographic cameras.
+    float4 UpsampleViewDepth(float4 deviceZ, float4x4 projection)
+    {
+        float4 numerator = projection._43 - deviceZ * projection._44;
+        float4 denominator = projection._33 - deviceZ * projection._34;
+        // Keep clear pixels at an infinite far plane finite for subtraction.
+        return abs(numerator) / max(abs(denominator), 1.e-12f);
     }
-	
+
+    float4 FetchLowResDepths(Texture2D theLowresTexture, Sampler theLowResSampler, float2 UV, float4x4 projection)
+    {
+        float4 deviceZ = theLowresTexture.GatherRed(theLowResSampler, UV);
+        return UpsampleViewDepth(deviceZ, projection);
+    }
 
     float FetchFullResDepth(Texture2D theHighresTexture, Sampler theNearestSampler, float2 uv, float4x4 projection)
-	{
-		float deviceZ = theHighresTexture.SampleLevel(theNearestSampler, uv, 0).x;
-		// Linearize
-        return -projection._43/(deviceZ - projection._33);
-	}
+    {
+        float deviceZ = theHighresTexture.SampleLevel(theNearestSampler, uv, 0).x;
+        return UpsampleViewDepth(deviceZ.xxxx, projection).x;
+    }
 
     void UpdateNearestSample(
         inout float MinDist,
@@ -109,7 +116,7 @@ shader FuseCommonDraw : Texturing
 	    float ZFull = FetchFullResDepth(theHighresTexture, samplerNearest, uv, projection);
         //float ZFull = FetchFullResDepthAA(theHighresTexture, tex, projection);
 
-	    float MinDist = 1.e8f;
+	    float MinDist = 3.402823e38f;
 
 	    float4 ZLo = FetchLowResDepths(theLowresTexture, samplerBilinear, LoResUV, projection);
 	
