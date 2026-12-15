@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
+using System.Runtime.InteropServices;
+using System.Security.Cryptography;
 using System.Text;
 using Stride.Rendering.Materials;
 using Stride.Rendering.Materials.ComputeColors;
@@ -153,8 +155,10 @@ public abstract class AbstractToShaderFX<T> : IComputeValue<T>
         // ReSharper disable once VirtualMemberCallInConstructor
         ShaderCode = CheckCode(ShaderCode);
         ShaderCode = ShaderNodesUtil.FormatShaderCode(ShaderCode);
-        ShaderName = "Shader_" + System.Math.Abs(ShaderCode.GetStableHashCode());
-        //ShaderName = "Shader_" + ShaderNodesUtil.GetHashCode(_input.NodeContext);
+        // Stride keys both the source and its cache entry by class name. Hash the
+        // full template before substituting the name, without copying large shaders.
+        var digest = SHA256.HashData(MemoryMarshal.AsBytes(ShaderCode.AsSpan()));
+        ShaderName = "Shader_" + Convert.ToHexString(digest.AsSpan(0, 16));
         ShaderCode =
             ShaderNodesUtil.Evaluate(ShaderCode, new Dictionary<string, string> { { "shaderID", ShaderName } });
 

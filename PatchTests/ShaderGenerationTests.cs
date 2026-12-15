@@ -114,4 +114,24 @@ public class ShaderGenerationTests
         group.CheckHashCodes();
         Assert.That(b.ID, Is.EqualTo(name));
     }
+
+    private sealed class LiteralShader(string value) : AbstractToShaderFX<float>([], new(), false,
+        "shader ${shaderID} : ComputeFloat { override float Compute() { return " + value + "; } };");
+
+    [Test]
+    public void DifferentShaderBodiesDoNotShareTheLegacyHashName()
+    {
+        // Both literals produce the same legacy hash, but return 12 and 267.
+        var first = new LiteralShader("0x00C");
+        var second = new LiteralShader("0x10b");
+        first.GenerateShaderSource(null, default);
+        second.GenerateShaderSource(null, default);
+
+        Assert.That(second.ShaderName, Is.Not.EqualTo(first.ShaderName));
+        Assert.That(first.ShaderCode, Does.Contain("shader " + first.ShaderName + " :"));
+        Assert.That(second.ShaderCode, Does.Contain("shader " + second.ShaderName + " :"));
+        var rebuilt = new LiteralShader("0x00C");
+        rebuilt.GenerateShaderSource(null, default);
+        Assert.That(rebuilt.ShaderName, Is.EqualTo(first.ShaderName));
+    }
 }
