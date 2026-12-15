@@ -394,6 +394,13 @@ public class ViewerID
     }
 
     public string ID { get; }
+
+    // Viewer factories are keyed by ID. Keep the first occurrence for tooltip priority.
+    public static List<ViewerID> UniqueForPreview(IEnumerable<ViewerID> viewers)
+    {
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        return viewers.Where(viewer => seen.Add(viewer.ID)).ToList();
+    }
 }
 
 /// <summary>

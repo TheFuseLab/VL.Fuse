@@ -368,6 +368,25 @@ public class ShaderGraphRegressionTests
     }
 
     [Test]
+    public void TooltipLooksUpEachViewerOnceInGraphOrder()
+    {
+        var root = new ShaderNode<float>(NodeContext.CurrentRoot, "root");
+        root.SetViewerID("Value");
+        for (int i = 0; i < 64; i++)
+        {
+            var input = new ShaderNode<float>(NodeContext.CurrentRoot, $"input{i}");
+            input.SetViewerID(i % 2 == 0 ? "Texture" : "Value");
+            root.Ins.Add(input);
+        }
+
+        var ids = root.PropertiesForTreeList<ViewerID>();
+        Assert.That(ids.Count, Is.EqualTo(65));
+        var viewers = ViewerID.UniqueForPreview(ids);
+        Assert.That(viewers.ConvertAll(v => v.ID), Is.EqualTo(new[] { "Value", "Texture" }));
+        Assert.That(viewers[0], Is.SameAs(ids[0]));
+    }
+
+    [Test]
     public void RepeatedViewerIdReusesMetadataUntilChanged()
     {
         var node = new ShaderNode<float>(NodeContext.CurrentRoot, "node");
