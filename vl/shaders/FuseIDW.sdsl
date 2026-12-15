@@ -1,0 +1,40 @@
+// Both IDW stages use the same scalar scratch buffer. A negative weight
+// marks an exact match and a negative total counts those matches.
+shader FuseIDW
+{
+    float IDWWeight(float d)
+    {
+        // Bound the reciprocal before squaring, even if the shader is
+        // evaluated speculatively at zero distance.
+        float inverse = 1.0 / max(d, 1e-14);
+        return d == 0.0 ? -1.0 : inverse * inverse;
+    }
+
+    float IDWAccumulate(float weight, float total)
+    {
+        // Once a match is found, only count exact matches.
+        if (weight < 0.0 || total < 0.0)
+            return min(weight, 0.0) + min(total, 0.0);
+        return weight + total;
+    }
+
+    // Optional sharpness and temperature must not revive excluded points
+    // or evaluate log(0) when an exact match has zeroed the other weights.
+    float IDWPower(float weight, float exponent)
+    {
+        float positive = weight > 0.0 ? weight : 1.0;
+        return weight > 0.0 ? pow(positive, exponent) : 0.0;
+    }
+
+    // The weighted value is already zero for an empty reference set.
+    float IDWDivisor(float total)
+    {
+        return total > 0.0 ? total : 1.0;
+    }
+
+    float IDWNormalize(float weight, float total)
+    {
+        float selected = total < 0.0 ? -min(weight, 0.0) : max(weight, 0.0);
+        return selected / IDWDivisor(abs(total));
+    }
+};
