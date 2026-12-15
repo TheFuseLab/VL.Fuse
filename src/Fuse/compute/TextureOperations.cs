@@ -23,12 +23,33 @@ public class ComputeTextureGet<TIndex, T> : ShaderNode<T> where T : struct
 
     protected override string SourceTemplate()
     {
-        const string shaderCode = "${resultType} ${resultName} = ${textureName}[${index}];";
+        const string shaderCode = "${resultType} ${resultName} = (${resultType})${textureName}[${index}];";
         return ShaderNodesUtil.Evaluate(shaderCode, new Dictionary<string, string>
         {
             { "textureName", _texture.TextureID() },
             { "index", _index.ID }
         });
+    }
+}
+
+internal static class TextureWrite
+{
+    // Match the declared UAV element width, which can differ from the value
+    // produced by the graph (e.g. a float4 written to an RG texture).
+    internal static string Value(ITextureInput texture, AbstractShaderNode value)
+    {
+        var input = texture is ITextureAttribute attribute ? attribute.TextureInput : texture as TextureInput;
+        var declaration = input?.TextureTypeTracker.ComputeGpuType;
+        if (string.IsNullOrEmpty(declaration)) return value.ID;
+
+        var width = TypeHelpers.GetDimension(value);
+        var element = declaration[(declaration.IndexOf('<') + 1)..^1];
+        return element switch
+        {
+            "float" or "half" or "uint" or "int" when width > 1 => value.ID + ".x",
+            "float2" or "half2" or "uint2" or "int2" when width > 2 => value.ID + ".xy",
+            _ => value.ID
+        };
     }
 }
 
@@ -75,7 +96,7 @@ public class ComputeTextureSet<TIndex, T> : ShaderNode<GpuVoid>, IComputeVoid wh
         {
             { "textureName", _texture.TextureID() },
             { "index", _index.ID },
-            { "value", _value.ID }
+            { "value", TextureWrite.Value(_texture, _value) }
         });
     }
 }
@@ -117,7 +138,7 @@ public class ComputeTextureAbstractSet : ShaderNode<GpuVoid>
         {
             { "textureName", _texture.TextureID() },
             { "index", _index.ID },
-            { "value", _value.ID }
+            { "value", TextureWrite.Value(_texture, _value) }
         });
     }
 }

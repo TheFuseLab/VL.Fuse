@@ -497,6 +497,94 @@ public class ShaderGraphRegressionTests
         Assert.That(result.SourceCode, Does.Contain($"{texture.ID}.SampleLevel({sampler.ID}, {uvw.ID}, 0);"));
     }
 
+    [TestCase("Texture2D", "Sample")]
+    [TestCase("Texture2D<float4>", "SampleLevel")]
+    [TestCase("Texture2D<float>", "SampleLevel")]
+    public void TextureReadsSelectLeadingChannelsAndAllowScalarBroadcast(string declaration, string function)
+    {
+        var context = NodeContext.CurrentRoot;
+        var texture = new VolumeInput(2);
+        var sampler = new SamplerInput(context);
+        var uv = new FunctionParameter<Vector2>(context, null);
+        var args = new List<AbstractShaderNode> { sampler, uv };
+        if (function == "SampleLevel") args.Add(new ConstantValue<int>(0));
+        var index = new FunctionParameter<Int2>(context, null, theId: 1);
+        var factory = new NodeSubContextFactory(context);
+        var red = new TextureFunction<float>(factory.NextSubContext(), function, texture, args, null);
+        var rg = new TextureFunction<Vector2>(factory.NextSubContext(), function, texture, args, null);
+        var rgb = new ComputeTextureGet<Int2, Vector3>(context, texture, index);
+        var source = $@"
+            {declaration} {texture.ID};
+            SamplerState {sampler.ID};
+            float4 main(float2 {uv.ID} : TEXCOORD0) : SV_Target {{
+                int2 {index.ID} = int2(0, 0);
+                {red.SourceCode}
+                {rg.SourceCode}
+                {rgb.SourceCode}
+                return float4({red.ID}, {rg.ID}, {rgb.ID}.z);
+            }}";
+        using var compiled = SharpDX.D3DCompiler.ShaderBytecode.Compile(source, "main", "ps_5_0",
+            SharpDX.D3DCompiler.ShaderFlags.WarningsAreErrors);
+        Assert.That(compiled.HasErrors, Is.False, compiled.Message);
+    }
+
+    private sealed class TestTextureTracker(string element) : TextureTypeTracker(true)
+    {
+        protected override string DefineComputeGpuType(Stride.Graphics.Texture value) => $"RWTexture2D<{element}>";
+    }
+
+    [TestCase("float", ".x")]
+    [TestCase("float2", ".xy")]
+    [TestCase("half2", ".xy")]
+    [TestCase("float4", "")]
+    public void TextureWritesMatchTheDeclaredElementWidth(string element, string channels)
+    {
+        var context = NodeContext.CurrentRoot;
+        var tracker = new TestTextureTracker(element);
+        tracker.CheckDeclaration(null);
+        var texture = new TextureInput(context, tracker);
+        var index = new FunctionParameter<Int2>(context, null, theId: 1);
+        var value = new FunctionParameter<Vector4>(context, null);
+        var typed = new ComputeTextureSet<Int2, Vector4>(context, texture, index, value);
+        var untyped = new ComputeTextureAbstractSet(context, texture, index, value);
+        var assignment = $"{texture.ID}[{index.ID}] = {value.ID}{channels};";
+        Assert.That(typed.SourceCode, Does.Contain(assignment));
+        Assert.That(untyped.SourceCode, Does.Contain(assignment));
+        var source = $@"
+            {tracker.ComputeGpuType} {texture.ID};
+            [numthreads(1,1,1)]
+            void main() {{
+                int2 {index.ID} = int2(0, 0);
+                float4 {value.ID} = float4(1, 2, 3, 4);
+                {typed.SourceCode}
+            }}";
+        using var compiled = SharpDX.D3DCompiler.ShaderBytecode.Compile(source, "main", "cs_5_0",
+            SharpDX.D3DCompiler.ShaderFlags.WarningsAreErrors);
+        Assert.That(compiled.HasErrors, Is.False, compiled.Message);
+    }
+
+    [Test]
+    public void SumComponentIncludesEachChannelOnce()
+    {
+        var path = System.IO.Path.Combine(TestContext.CurrentContext.TestDirectory,
+            "../../../../vl/shaders/math/FuseCoreMath.sdsl");
+        var source = System.IO.File.ReadAllText(path);
+        var start = source.IndexOf("float sumComponent(", System.StringComparison.Ordinal);
+        var end = source.IndexOf("float minComponent(", start, System.StringComparison.Ordinal);
+        var shader = source[start..end] + @"
+            StructuredBuffer<float4> inputValues : register(t0);
+            RWStructuredBuffer<float4> results : register(u0);
+            [numthreads(1,1,1)]
+            void main()
+            {
+                float4 v = inputValues[0];
+                results[0] = float4(sumComponent(v.x), sumComponent(v.xy),
+                                    sumComponent(v.xyz), sumComponent(v));
+            }";
+        var actual = ShaderTestRunner.RunFloat4(shader, 1, [1, -2, 4, 8]);
+        Assert.That(actual, Is.EqualTo(new float[] { 1, -1, 3, 11 }));
+    }
+
     [Test]
     public void SwitchWithoutFallbackAssignsResultForRuntimeIndex()
     {

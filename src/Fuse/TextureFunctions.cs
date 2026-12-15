@@ -94,9 +94,11 @@ public class TextureFunction<T> : ShaderNode<T>
         if (sample3D && _texture.TextureCoordinateCount() < 3)
             return "${resultType} ${resultName} = (${resultType})0;";
 
-        // Stride declares untyped textures in pixel shaders, so scalar results use the red channel.
-        var channel = sample3D && typeof(T) == typeof(float) ? ".x" : "";
-        return ShaderNodesUtil.Evaluate("${resultType} ${resultName} = ${texture}.${function}(${arguments})" + channel + ";",
+        // A graphics texture can return float4 even when its compute declaration
+        // is scalar. An explicit cast selects the leading channels and still
+        // allows scalar samples to broadcast to a vector result.
+        var cast = TypeHelpers.GetDimension<T>() is >= 1 and <= 3 ? "(${resultType})" : "";
+        return ShaderNodesUtil.Evaluate("${resultType} ${resultName} = " + cast + "${texture}.${function}(${arguments});",
             new Dictionary<string, string>
             {
                 { "texture", _texture.TextureID() }
