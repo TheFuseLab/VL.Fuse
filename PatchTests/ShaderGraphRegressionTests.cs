@@ -39,6 +39,101 @@ public class ShaderGraphRegressionTests
     }
 
     [Test]
+    public void IntegerDivisionHandlesUnsignedAndLiteralZeroDivisors()
+    {
+        var context = NodeContext.CurrentRoot;
+        var factory = new NodeSubContextFactory(context);
+        var x = new FunctionParameter<uint>(context, null);
+        var y = new FunctionParameter<uint>(context, null, theId: 1);
+        var zero = new ConstantValue<int>(0);
+        var n = new FunctionParameter<int>(context, null, theId: 2);
+        var div = new Operator<uint>(factory.NextSubContext(), [x, y], null, "/");
+        var mod = new Operator<uint>(factory.NextSubContext(), [x, y], null, "%");
+        var divZero = new Operator<int>(factory.NextSubContext(), [n, zero], null, "/");
+        var modZero = new Operator<int>(factory.NextSubContext(), [n, zero], null, "%");
+        var shader = $$"""
+            StructuredBuffer<float4> cases : register(t0);
+            RWStructuredBuffer<float4> results : register(u0);
+            [numthreads(1,1,1)]
+            void main(uint3 id : SV_DispatchThreadID)
+            {
+                uint {{x.ID}} = 0xffffffffu;
+                uint {{y.ID}} = (uint)cases[id.x].x;
+                int {{n.ID}} = (int)cases[id.x].y;
+                {{div.BuildSourceCode()}}
+                {{mod.BuildSourceCode()}}
+                // Allow only the signed integer performance warning.
+                #pragma warning(disable: 3556)
+                {{divZero.BuildSourceCode()}}
+                {{modZero.BuildSourceCode()}}
+                results[id.x] = float4({{div.ID}}, {{mod.ID}}, {{divZero.ID}}, {{modZero.ID}});
+            }
+            """;
+        float[] input = [0, 7, 0, 0, 65536, -7, 0, 0];
+        float[] expected = [0, 0, 0, 0, 65535, 65535, 0, 0];
+        Assert.That(ShaderTestRunner.RunFloat4(shader, 2, input, groups: 2), Is.EqualTo(expected));
+    }
+
+    [Test]
+    public void IntegerDivisionAndRemainderHandleZeroPerComponent()
+    {
+        var context = NodeContext.CurrentRoot;
+        var x = new FunctionParameter<int>(context, null);
+        var y = new FunctionParameter<int>(context, null, theId: 1);
+        var a = new FunctionParameter<Int2>(context, null, theId: 2);
+        var b = new FunctionParameter<Int2>(context, null, theId: 3);
+        var factory = new NodeSubContextFactory(context);
+        var div = new Operator<int>(factory.NextSubContext(), [x, y], null, "/");
+        var mod = new Operator<int>(factory.NextSubContext(), [x, y], null, "%");
+        var chained = new Operator<int>(factory.NextSubContext(), [x, y, new ConstantValue<int>(2)], null, "/");
+        var pairDiv = new Operator<Int2>(factory.NextSubContext(), [a, b], null, "/");
+        var pairMod = new Operator<Int2>(factory.NextSubContext(), [a, b], null, "%");
+
+        // X3556 reports the cost of signed division. Keep all other diagnostics fatal.
+        var shader = $$"""
+            #pragma warning(disable: 3556)
+            StructuredBuffer<float4> cases : register(t0);
+            RWStructuredBuffer<float4> results : register(u0);
+            [numthreads(1,1,1)]
+            void main(uint3 id : SV_DispatchThreadID)
+            {
+                int4 values = (int4)cases[id.x];
+                int {{x.ID}} = values.x;
+                int {{y.ID}} = values.y;
+                int2 {{a.ID}} = values.xz;
+                int2 {{b.ID}} = values.yw;
+                {{div.BuildSourceCode()}}
+                {{mod.BuildSourceCode()}}
+                {{chained.BuildSourceCode()}}
+                {{pairDiv.BuildSourceCode()}}
+                {{pairMod.BuildSourceCode()}}
+                results[2 * id.x] = float4({{div.ID}}, {{mod.ID}}, {{chained.ID}}, 0);
+                results[2 * id.x + 1] = float4({{pairDiv.ID}}, {{pairMod.ID}});
+            }
+            """;
+        float[] input = [17, 0, 17, 3, 17, -3, -17, 0, -17, 3, 17, 1, 0, 0, 0, 0];
+        float[] expected = [
+            0, 0, 0, 0,    0, 5, 0, 2,
+            -5, 2, -2, 0, -5, 0, 2, 0,
+            -5, -2, -2, 0, -5, 17, -2, 0,
+            0, 0, 0, 0,    0, 0, 0, 0
+        ];
+        Assert.That(ShaderTestRunner.RunFloat4(shader, 8, input, groups: 4), Is.EqualTo(expected));
+    }
+
+    [Test]
+    public void IntegerDivisionLeavesFloatAndKnownNonzeroDivisorsAlone()
+    {
+        var context = NodeContext.CurrentRoot;
+        var x = new FunctionParameter<int>(context, null);
+        var y = new FunctionParameter<float>(context, null, theId: 1);
+        var half = new Operator<int>(context, [x, new ConstantValue<int>(2)], null, "/");
+        var ratio = new Operator<float>(context, [y, y], null, "/");
+        Assert.That(half.BuildSourceCode(), Does.Contain($"({x.ID} / 2)"));
+        Assert.That(ratio.BuildSourceCode(), Does.Contain($"({y.ID} / {y.ID})"));
+    }
+
+    [Test]
     public void BooleanBufferLayout()
     {
         Assert.That(TypeHelpers.GetSizeInBytes<bool>(), Is.EqualTo(4));

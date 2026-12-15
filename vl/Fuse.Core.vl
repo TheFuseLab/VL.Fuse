@@ -4932,7 +4932,7 @@
     ************************ Mod ************************
 
 -->
-        <Node Name="Mod" Bounds="453,511" Id="CUb8hVAZFeRNffcmQE8XS5" Summary="GLSL style mod">
+        <Node Name="Mod" Bounds="453,511" Id="CUb8hVAZFeRNffcmQE8XS5" Summary="GLSL style mod for floating point. Integers use remainder and return zero for a zero divisor.">
           <p:NodeReference>
             <Choice Kind="ContainerDefinition" Name="Process" />
             <FullNameCategoryReference ID="Primitive" />
@@ -4948,13 +4948,13 @@
                   <p:stringtype p:Assembly="VL.Core" p:Type="VL.Core.StringType">Comment</p:stringtype>
                 </p:ValueBoxSettings>
               </Pad>
-              <Node Bounds="459,463,236,350" Id="TLByInFZdE7MptduHryfSY">
+              <Node Bounds="459,463,312,398" Id="TLByInFZdE7MptduHryfSY">
                 <p:NodeReference LastCategoryFullName="Primitive" LastDependency="Builtin">
                   <Choice Kind="StatefulRegion" Name="Region (Stateful)" Fixed="true" />
                   <Choice Kind="ProcessStatefulRegion" Name="Cache" />
                   <CategoryReference Kind="Category" Name="Primitive" />
                 </p:NodeReference>
-                <ControlPoint Id="F0sBInYwG4FNi53l9ruzSO" Bounds="576,807" Alignment="Bottom" />
+                <ControlPoint Id="F0sBInYwG4FNi53l9ruzSO" Bounds="576,855" Alignment="Bottom" />
                 <ControlPoint Id="QHkFdJXXpiJOw430ZaHrt8" Bounds="575,469" Alignment="Top" />
                 <ControlPoint Id="GDcAph0HYTiOkcCoxKVZQo" Bounds="657,469" Alignment="Top" />
                 <Pin Id="NC3takQ5IelQPbPI3gu7mR" Name="Force" Kind="InputPin" DefaultValue="False">
@@ -4967,6 +4967,40 @@
                 <Patch Id="CM2KaOHjMtfM3dw4DpRiUS" ManuallySortedPins="true">
                   <Patch Id="LPG2zNk6XmvL8A67I4Zoh5" Name="Create" ManuallySortedPins="true" />
                   <Patch Id="QtbjX5U1bI0PJkXwweUnoK" Name="Then" ManuallySortedPins="true" />
+                  <Node Bounds="482,625,68,19" Id="XvXm43i6cCnfSqerT2zy4z">
+                    <p:NodeReference LastCategoryFullName="Fuse.Util.TypeHelpers" LastDependency="Fuse.Core.vl" OverloadStrategy="AllPinsThatAreNotCommon">
+                      <Choice Kind="NodeFlag" Name="Node" Fixed="true" />
+                      <CategoryReference Kind="Category" Name="TypeHelpers" />
+                      <Choice Kind="OperationCallFlag" Name="IsIntType" />
+                      <PinReference Kind="InputPin" Name="Shader Node" />
+                    </p:NodeReference>
+                    <Pin Id="iW4zTCmsQ8cBTZrIEWnPXV" Name="Shader Node" Kind="InputPin" />
+                    <Pin Id="L9Sj3ME5ngyVxL9XGi5ob9" Name="Result" Kind="OutputPin" />
+                  </Node>
+                  <Node Bounds="701,682,42,19" Id="d0YhgGhdPZakYQVQYlCdcQ">
+                    <p:NodeReference LastCategoryFullName="Fuse.Math" LastDependency="Fuse.Core.vl">
+                      <Choice Kind="NodeFlag" Name="Node" Fixed="true" />
+                      <FullNameCategoryReference ID="Fuse.Math" />
+                      <Choice Kind="ProcessAppFlag" Name="MOD" />
+                    </p:NodeReference>
+                    <Pin Id="NgOXaNYsek5HCDUCu8SYwd" Name="Node Context" Kind="InputPin" IsHidden="true" />
+                    <Pin Id="TrIuDhLBDKo49guNuZEVIH" Name="Input" Kind="InputPin" />
+                    <Pin Id="id5kxP3NvDjrR4mXutntX6" Name="Output" Kind="OutputPin" />
+                    <Pin Id="BDGmWOHssFybvEn46OhuBi" Name="Input 2" Kind="InputPin" />
+                  </Node>
+                  <Node Bounds="513,770,109,19" Id="ttRojDgDlkqqC3O4vW8s0O">
+                    <p:NodeReference LastCategoryFullName="Control" LastDependency="VL.CoreLib.vl">
+                      <Choice Kind="NodeFlag" Name="Node" Fixed="true" />
+                      <CategoryReference Kind="Category" Name="Control" NeedsToBeDirectParent="true">
+                        <p:OuterCategoryReference Kind="Category" NeedsToBeDirectParent="true" />
+                      </CategoryReference>
+                      <Choice Kind="OperationCallFlag" Name="Switch (Boolean)" />
+                    </p:NodeReference>
+                    <Pin Id="fNMEEcwroUVyCmaJB7F5lR" Name="Condition" Kind="InputPin" />
+                    <Pin Id="IBllb1KRvIXXVH5MGYUNlw" Name="Input" Kind="InputPin" />
+                    <Pin Id="WuZgckpSsNfSrrn8KBZNCa" Name="Input 2" Kind="InputPin" />
+                    <Pin Id="WUBj5afnLWiHc7fjLfaIvt" Name="Output" Kind="OutputPin" />
+                  </Node>
                   <Node Bounds="602,644,39,19" Id="VaQ8SCz8fyfO8C9uv5XoPS">
                     <p:NodeReference LastCategoryFullName="Fuse.Math" LastDependency="Fuse.Core.vl">
                       <Choice Kind="NodeFlag" Name="Node" Fixed="true" />
@@ -5048,7 +5082,7 @@
                       <Choice Kind="TypeFlag" Name="String" />
                     </p:TypeAnnotation>
                   </Pad>
-                  <Node Bounds="518,770,25,19" Id="GLRYLREDt88Om7gGOe3wKa">
+                  <Node Bounds="518,819,25,19" Id="GLRYLREDt88Om7gGOe3wKa">
                     <p:NodeReference LastCategoryFullName="Fuse.Util" LastDependency="Fuse.Core.vl">
                       <Choice Kind="NodeFlag" Name="Node" Fixed="true" />
                       <Choice Kind="ProcessAppFlag" Name="Comment" />
@@ -5059,7 +5093,7 @@
                     <Pin Id="OesZ8pKh2KJPavYYw2DNCe" Name="value" Kind="InputPin" />
                     <Pin Id="Cj4b8mDF1C0L7iH0mBE8iN" Name="Value" Kind="OutputPin" />
                   </Node>
-                  <Pad Id="CqQEs0rer3JNJxUgPkrWE5" Comment="" Bounds="490,740,49,17" ShowValueBox="true" isIOBox="true" Value="End Mod">
+                  <Pad Id="CqQEs0rer3JNJxUgPkrWE5" Comment="" Bounds="485,794,49,17" ShowValueBox="true" isIOBox="true" Value="End Mod">
                     <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
                       <Choice Kind="TypeFlag" Name="String" />
                     </p:TypeAnnotation>
@@ -5067,7 +5101,7 @@
                   <ControlPoint Id="FujSc0wmRf5NYySmzVY7mr" Bounds="605,576" />
                 </Patch>
               </Node>
-              <ControlPoint Id="NaSOMoBqWhqPwGVrELuONT" Bounds="576,872" />
+              <ControlPoint Id="NaSOMoBqWhqPwGVrELuONT" Bounds="576,910" />
               <ControlPoint Id="SNaJhLTuyy9LBa4Hqvgygd" Bounds="575,449" />
               <ControlPoint Id="HJ9RjwulWIEOZiyZAjQ8nC" Bounds="656,450" />
             </Canvas>
@@ -5075,6 +5109,12 @@
               <Fragment Id="VBu1BXOAZyLPoLJDQXQUhk" Patch="HgNTLjt92TLLWcaEYZ5cxf" Enabled="true" />
               <Fragment Id="ULNu4h6AAgEQCvpi0mwjQP" Patch="JcECs07zkZWNkCXOb1TrCk" Enabled="true" />
             </ProcessDefinition>
+            <Link Id="zdxORxeXfkSEz9uAFnMeiP" Ids="PQwxE6IJwMiOn5NJsa9VJ8,iW4zTCmsQ8cBTZrIEWnPXV" />
+            <Link Id="rFq6BOgdOClSaFa5eXWAkZ" Ids="PQwxE6IJwMiOn5NJsa9VJ8,TrIuDhLBDKo49guNuZEVIH" />
+            <Link Id="iyurfIsPxXjrOdB7u1vLBF" Ids="QkT8puP3oxTM9wvCEwrSjq,BDGmWOHssFybvEn46OhuBi" />
+            <Link Id="RNTKCNrjguy57YBoeSlyBc" Ids="L9Sj3ME5ngyVxL9XGi5ob9,fNMEEcwroUVyCmaJB7F5lR" />
+            <Link Id="TscbDbthPfoqD9Td4eecqT" Ids="DYX86ZDY5CWQVSt8bvEijt,IBllb1KRvIXXVH5MGYUNlw" />
+            <Link Id="PfGIakg1B9RXRWBzBlgQwz" Ids="id5kxP3NvDjrR4mXutntX6,WuZgckpSsNfSrrn8KBZNCa" />
             <Link Id="J3AV57Tj8DtMzZW8ecKWE8" Ids="QkT8puP3oxTM9wvCEwrSjq,DTJhkudsSwqMxnXlVXxb9d" />
             <Link Id="BuKBmDVob6fNqJJPhp0ZSB" Ids="QkT8puP3oxTM9wvCEwrSjq,CZa4EVTlbSYOPAyCCwfAo9,QFxBAKabdTrP19cP4m7sf0" />
             <Link Id="JQoQIOLh5KOMEMUsto4BCX" Ids="BQCCavMaidjMkFZBQhf56e,HwDPRalGuUWOIHlOg1mZ1g" />
@@ -5091,7 +5131,7 @@
             <Link Id="PxWCoQ4m12RNMfJx90rDUd" Ids="PUIQHUfnQQrMyle5MGcDvt,CUwcHfq53bpNugvaLjATSy" />
             <Link Id="P3XiAzN7XBYMEhQWA1tfRN" Ids="QHkFdJXXpiJOw430ZaHrt8,TTupMhMvZA5PYSE8grDBFy" />
             <Link Id="TB0YL3XTJF6MgjZsz0WZxH" Ids="L5l7Vrle2TUN0bPOenDQgA,FujSc0wmRf5NYySmzVY7mr,EOWpkHKChfYPXzC9sbKvVl" />
-            <Link Id="CJnUfod5AzgLo06WbQl61G" Ids="DYX86ZDY5CWQVSt8bvEijt,OesZ8pKh2KJPavYYw2DNCe" />
+            <Link Id="CJnUfod5AzgLo06WbQl61G" Ids="WUBj5afnLWiHc7fjLfaIvt,OesZ8pKh2KJPavYYw2DNCe" />
             <Link Id="Vwi8oCzqlx3NNzhWShrFuZ" Ids="Cj4b8mDF1C0L7iH0mBE8iN,F0sBInYwG4FNi53l9ruzSO" />
             <Link Id="RPjHm8shAMmNQlrkAAi1PF" Ids="CqQEs0rer3JNJxUgPkrWE5,JN85z2nkyXhNOLtsQKKc8K" />
             <Link Id="MINkuq1GNftMUXqitLUhZF" Ids="L5l7Vrle2TUN0bPOenDQgA,PQwxE6IJwMiOn5NJsa9VJ8" />
@@ -5108,7 +5148,7 @@
                 </p:TypeAnnotation>
               </Pin>
               <Pin Id="VaCCygER5ZXMVagMmnSTvf" Name="Mod" Kind="InputPin" Bounds="658,496" />
-              <Pin Id="EUM4V7C9IMgLXggzgeiZy3" Name="Output" Kind="OutputPin" Bounds="584,802" />
+              <Pin Id="EUM4V7C9IMgLXggzgeiZy3" Name="Output" Kind="OutputPin" Bounds="584,926" />
             </Patch>
           </Patch>
         </Node>

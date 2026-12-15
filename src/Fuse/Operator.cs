@@ -17,8 +17,36 @@ public class Operator<T> : ResultNode<T> where T : struct
         SetInputs(myCheckedInputs);
     }
 
+    private string IntegerOperation()
+    {
+        var result = Ins[0].GetReference();
+        var unsigned = typeof(T) == typeof(uint) || typeof(T) == typeof(ushort);
+        var zero = unsigned ? "0u" : "0";
+        var one = unsigned ? "1u" : "1";
+        for (var i = 1; i < Ins.Count; i++)
+        {
+            var divisor = Ins[i].GetReference();
+            if (Ins[i] is ConstantValue<int> { Value: not 0 } or ConstantValue<uint> { Value: not 0 })
+            {
+                result = $"({result} {_operator} {divisor})";
+                continue;
+            }
+
+            // HLSL may evaluate both sides of a selection. Use a nonzero divisor even
+            // on inactive lanes. For a zero extent both quotient and index must be zero.
+            var safe = $"({divisor} == {zero} ? {one} : {divisor})";
+            result = _operator == "%"
+                ? $"({result} % {safe})"
+                : $"(({divisor} == {zero} ? {zero} : {result}) / {safe})";
+        }
+        return result;
+    }
+
     protected override string ImplementationTemplate()
     {
+        if (_operator is "/" or "%" && Ins.Count >= 2 && TypeHelpers.IsIntType<T>())
+            return IntegerOperation();
+
         var call = new StringBuilder();
         Ins.ForEach(input =>
         {
