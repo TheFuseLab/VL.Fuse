@@ -462,6 +462,7 @@ public abstract class AbstractShaderNode : IComputeNode
 
     // Delegate bodies are stored separately from Ins, but their properties propagate to callers.
     protected const string BufferCounterMutation = "BufferCounterMutation";
+    protected const string ResourceWrite = "ResourceWrite";
 
     /// <summary>Property key for constant array definitions.</summary>
     protected const string ConstantArrays = "ConstantArrays";
@@ -688,10 +689,11 @@ public abstract class AbstractShaderNode : IComputeNode
         SetProperty("ViewerID", new ViewerID(theID));
     }
 
-    // Neither viewer may execute an append/consume graph outside its simulation pass.
+    // A preview runs outside the simulation pass and must not mutate live GPU resources.
     public void SelectPreview(bool hasViewer, out bool useViewer, out bool useFallback)
     {
-        var safe = !PropertyIdsForTree().Contains(BufferCounterMutation);
+        var properties = PropertyIdsForTree();
+        var safe = !properties.Contains(BufferCounterMutation) && !properties.Contains(ResourceWrite);
         useViewer = safe && hasViewer;
         useFallback = safe && !hasViewer;
     }

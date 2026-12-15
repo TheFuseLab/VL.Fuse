@@ -236,4 +236,44 @@ public class ShaderGenerationTests
         shader.GenerateShaderSource(null, default);
         Assert.That(shader.ShaderCode, Is.EqualTo(merged));
     }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public void PreviewDoesNotExecuteResourceWrites(bool custom)
+    {
+        var context = NodeContext.CurrentRoot;
+        var index = new ConstantValue<int>(0);
+        var value = new ConstantValue<int>(7);
+        var buffer = new BufferInput<int>(context, new BufferTypeTracker<int>(value), value);
+        var typed = new ShaderNode<Stride.Graphics.Buffer<int>>(context, "buffer");
+        var texture = new TextureInput(context, new TextureTypeTracker(true));
+        var read = new BufferGet<int>(context, buffer, index, null);
+        AbstractShaderNode[] writes =
+        [
+            new BufferSet<int>(context, buffer, index, value),
+            new TypedBufferSet<int>(context, typed, index, value),
+            new InterlockedBuffer<int>(context, "InterlockedAdd", buffer, index, value),
+            new ComputeTextureSet<int, int>(context, texture, index, value),
+            new ComputeTextureAbstractSet(context, texture, index, value),
+            new InterlockedTexture<int, int>(context, "InterlockedAdd", texture, index, value)
+        ];
+
+        foreach (var write in writes)
+        {
+            var graph = new Do2<int>(context, read, [write]);
+            var call = new Fuse.function.Invoke0In1Out<int>(context,
+                new Fuse.function.Delegate0In1Out<int>(context, graph));
+            foreach (var node in new AbstractShaderNode[] { write, graph, call })
+            {
+                node.SelectPreview(custom, out var viewer, out var fallback);
+                Assert.That(viewer || fallback, Is.False, $"{write.GetType().Name} via {node.GetType().Name}");
+            }
+            Assert.That(write.SourceCode, Is.Not.Empty);
+        }
+
+        // Reading the same resource in a separate branch remains safe.
+        read.SelectPreview(custom, out var useViewer, out var useFallback);
+        Assert.That(useViewer, Is.EqualTo(custom));
+        Assert.That(useFallback, Is.EqualTo(!custom));
+    }
 }
