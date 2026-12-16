@@ -24,7 +24,7 @@
               <p:stringtype p:Assembly="VL.Core" p:Type="VL.Core.StringType">Comment</p:stringtype>
             </p:ValueBoxSettings>
           </Pad>
-          <Pad Id="F6d2c3e9c8b66b9d8ef7bd" Bounds="280,91,757,61" ShowValueBox="true" isIOBox="true" Value="Follow the two colors through Cons to ConstantArray. Index 0 selects white and index 1 selects red. With Color count at 2 the two bands are equally wide. Compare RandomArray on the right. For a changing palette, open HowTo Sample Buffer.">
+          <Pad Id="F6d2c3e9c8b66b9d8ef7bd" Bounds="280,91,757,61" ShowValueBox="true" isIOBox="true" Value="Start with the two colors on the left. Change the red swatch to blue. Only the right half of the first preview changes. Restore red (1, 0, 0, 1). Keep Color count at 2 so the index stays within the palette.">
             <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
               <Choice Kind="TypeFlag" Name="String" />
             </p:TypeAnnotation>
@@ -252,7 +252,7 @@
             <Pin Id="EdUZSU10dwHLadwRd0g79d" Name="Conversion" Kind="OutputPin" />
           </Node>
           <Pad Id="KM3TpWteq4tPpcp5O9eNyy" Comment="Shader Code" Bounds="732,1031,507,971" ShowValueBox="true" isIOBox="true" />
-          <Pad Id="Gmnd64XAWi8LpL9yTUCfGY" Bounds="341,1072,317,86" ShowValueBox="true" isIOBox="true" Value="ConstantArray embeds the values in the shader. Use a buffer for larger collections.">
+          <Pad Id="Gmnd64XAWi8LpL9yTUCfGY" Bounds="300,884,324,148" ShowValueBox="true" isIOBox="true" Value="ConstantArray embeds the palette in the shader. For a changing palette, open HowTo Sample Buffer. The code on the right comes from example 3. Follow the wire from its preview to DrawShaderGraph.">
             <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
               <Choice Kind="TypeFlag" Name="String" />
             </p:TypeAnnotation>
@@ -380,7 +380,7 @@
             <Pin Id="GeHQG0Ep6q1OB1Dr7Iv0dM" Name="Output" Kind="OutputPin" />
           </Node>
           <Pad Id="L99ki02ogGzQNW1qrOKUR3" Comment="ShaderNode" Bounds="1102,614,190,185" ShowValueBox="true" isIOBox="true" />
-          <ControlPoint Id="R54PydSYTBDP4UY4U2NNld" Bounds="1102,257" />
+          <ControlPoint Id="R54PydSYTBDP4UY4U2NNld" Bounds="1102,220" />
           <ControlPoint Id="AdQhvaLHyUpOxSAlEqRrOA" Bounds="1171,391" />
           <ControlPoint Id="Akqx24SGmgDNI8BpHJLJcM" Bounds="1148,396" />
           <ControlPoint Id="LDxF12gZ3ZmPEgEuiwpSkM" Bounds="1307,520" />
@@ -415,20 +415,60 @@
             <Pin Id="QIt6mAyatwjNzj7S7WUQRy" Name="Index" Kind="InputPin" />
             <Pin Id="Fn0782wpKbWPnhCBLeZAeF" Name="ShaderNode" Kind="OutputPin" />
           </Node>
-          <Node Bounds="1210,883,98,19" Id="SsdOVWRQDl6MWMo4pGHqVb">
-            <p:NodeReference LastCategoryFullName="Fuse.Rendering" LastDependency="VL.Fuse.vl">
-              <Choice Kind="NodeFlag" Name="Node" Fixed="true" />
-              <Choice Kind="ProcessAppFlag" Name="DrawShaderGraph (Simple)" />
-            </p:NodeReference>
-            <Pin Id="U0ENFkSCdGPL9fcEomXhFg" Name="Node Context" Kind="InputPin" IsHidden="true" />
-            <Pin Id="PllzSWfUIfdLAQ0VCJYJZa" Name="Position" Kind="InputPin" />
-            <Pin Id="DKBKcsYIZNFNz9ki7VRBtJ" Name="Geometry Stage" Kind="InputPin" IsHidden="true" />
-            <Pin Id="Lsaye1ZEdvfPfYBmAZyIcd" Name="Color" Kind="InputPin" />
-            <Pin Id="GfCduxplxh7MlGM18KxKGT" Name="Assign Vertex ID" Kind="InputPin" IsHidden="true" />
-            <Pin Id="LKqXl8Rps33OZL8b16gbKd" Name="Output" Kind="OutputPin" />
-            <Pin Id="Ed9Rdy71MnkMPGJnSvIjF9" Name="Error Message" Kind="OutputPin" IsHidden="true" />
-            <Pin Id="SdnvjugZiMmLFIxOxC2lwk" Name="Shader Code" Kind="OutputPin" />
-          </Node>
+          <Pad Id="F8ca781f9fb49e17e89b60" Bounds="280,172,342,36" ShowValueBox="true" isIOBox="true" Value="1   Fixed palette">
+            <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
+              <Choice Kind="TypeFlag" Name="String" />
+            </p:TypeAnnotation>
+            <p:ValueBoxSettings>
+              <p:fontsize p:Type="Int32">12</p:fontsize>
+              <p:stringtype p:Assembly="VL.Core" p:Type="VL.Core.StringType">Comment</p:stringtype>
+            </p:ValueBoxSettings>
+          </Pad>
+          <Pad Id="Fc775a3e05db4b50f56687" Bounds="680,172,322,36" ShowValueBox="true" isIOBox="true" Value="2   Random palette">
+            <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
+              <Choice Kind="TypeFlag" Name="String" />
+            </p:TypeAnnotation>
+            <p:ValueBoxSettings>
+              <p:fontsize p:Type="Int32">12</p:fontsize>
+              <p:stringtype p:Assembly="VL.Core" p:Type="VL.Core.StringType">Comment</p:stringtype>
+            </p:ValueBoxSettings>
+          </Pad>
+          <Pad Id="F9614aad7f2dc2cc6e8a9e" Bounds="1077,172,228,36" ShowValueBox="true" isIOBox="true" Value="3   Write and read">
+            <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
+              <Choice Kind="TypeFlag" Name="String" />
+            </p:TypeAnnotation>
+            <p:ValueBoxSettings>
+              <p:fontsize p:Type="Int32">12</p:fontsize>
+              <p:stringtype p:Assembly="VL.Core" p:Type="VL.Core.StringType">Comment</p:stringtype>
+            </p:ValueBoxSettings>
+          </Pad>
+          <Pad Id="F9c59f84035d58efe3b4e1" Bounds="280,224,340,100" ShowValueBox="true" isIOBox="true" Value="Cons lists white first and red second. The U coordinate selects index 0 on the left and index 1 on the right.">
+            <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
+              <Choice Kind="TypeFlag" Name="String" />
+            </p:TypeAnnotation>
+            <p:ValueBoxSettings>
+              <p:fontsize p:Type="Int32">9</p:fontsize>
+              <p:stringtype p:Assembly="VL.Core" p:Type="VL.Core.StringType">Comment</p:stringtype>
+            </p:ValueBoxSettings>
+          </Pad>
+          <Pad Id="Ff5aa5236cd58e67072f35" Bounds="680,224,316,106" ShowValueBox="true" isIOBox="true" Value="RandomArray generates ten colors. The same count controls the number of bands.">
+            <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
+              <Choice Kind="TypeFlag" Name="String" />
+            </p:TypeAnnotation>
+            <p:ValueBoxSettings>
+              <p:fontsize p:Type="Int32">9</p:fontsize>
+              <p:stringtype p:Assembly="VL.Core" p:Type="VL.Core.StringType">Comment</p:stringtype>
+            </p:ValueBoxSettings>
+          </Pad>
+          <Pad Id="Fb870d4417c879c149f35d" Bounds="1125,242,159,127" ShowValueBox="true" isIOBox="true" Value="Do runs SetItem first. GetItem then reads the color at the same index.">
+            <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
+              <Choice Kind="TypeFlag" Name="String" />
+            </p:TypeAnnotation>
+            <p:ValueBoxSettings>
+              <p:fontsize p:Type="Int32">9</p:fontsize>
+              <p:stringtype p:Assembly="VL.Core" p:Type="VL.Core.StringType">Comment</p:stringtype>
+            </p:ValueBoxSettings>
+          </Pad>
         </Canvas>
         <Patch Id="Urm5e8J3uh1LSCMFs446eF" Name="Create" />
         <Patch Id="HOAshcy4cLJMjwf36OVSV7" Name="Update" />

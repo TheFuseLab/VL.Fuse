@@ -33,15 +33,17 @@ Use these when the first image surprises you. For editor tools, open the patch w
 
 ## Values and coordinates
 
+Start with Swizzle to read channels, then SetMember and SetItem to write them. For texture coordinates, compare the flat UV previews before tracing TexCoord on a mesh. For palettes, start with two fixed colors before reading a buffer. For F1 on a node, choose Position or PositionWS for the sphere example. TexCoord can open HowTo Sample a Texture.
+
 | Task | Patch | Learn search | What to look for |
 | --- | --- | --- | --- |
 | Convert a scalar or vector input | [HowTo Use Value Input](../help/General/Value/HowTo%20Use%20Value%20Input.vl) | `Value input` | Each SRGBToRGB input starts at 0.5. Change Float32 to 1. Only the scalar output should change. Restore 0.5. |
-| Reorder vector channels | [Explanation Overview Swizzle](../help/General/Value/Explanation%20Overview%20Swizzle.vl) | `Swizzle` | Read the xxy example in the node map. |
-| Mirror coordinates or choose an atlas tile | [Reference Flip UV](../help/General/Texture/Reference%20Flip%20UV.vl) | `Flip UV` | Compare FlipY with the grid feeding FlipBookUV. |
-| Distinguish local and world space | [Explanation What are Semantics](../help/General/Value/Explanation%20What%20are%20Semantics.vl) | `Semantics` | Trace Position and PositionWS on the same sphere. |
-| Index a small, fixed palette | [HowTo Use Constant Arrays](../help/General/Value/HowTo%20Use%20Constant%20Arrays.vl) | `Constant arrays` | Match the first two indices to the two colors in Cons. |
+| Reorder vector channels | [Explanation Overview Swizzle](../help/General/Value/Explanation%20Overview%20Swizzle.vl) | `Swizzle` | Change X from 0.2 to 0.6. With xxy the first two rows change together. The last stays at 0.8. Restore 0.2. |
+| Write individual vector components | [HowTo Use SetMember and SetItem](../help/General/Value/HowTo%20Use%20SetMember%20and%20SetItem.vl) | `SetMember` | Set New y to 0.7. Read (0.7, 0.2) at yz. At Index 1, GetItem reads 0.7 too. Restore Index to 0 and New y to 0.2. |
+| Mirror coordinates or choose an atlas tile | [Reference Flip UV](../help/General/Texture/Reference%20Flip%20UV.vl) | `Flip UV` | Find the black corner in TexCoord, FlipY and Flip. It moves from top left to bottom left to bottom right. Change Tiles from 7 to 3, then restore 7. |
+| Distinguish local and world space | [Explanation What are Semantics](../help/General/Value/Explanation%20What%20are%20Semantics.vl) | `Semantics` | Connect + to Position on DrawShaderGraph. Compare Position, + and PositionWS at Color. The last two look alike here. Restore Position and Sample. |
+| Index a small, fixed palette | [HowTo Use Constant Arrays](../help/General/Value/HowTo%20Use%20Constant%20Arrays.vl) | `Constant arrays` | Change the red swatch in Cons to blue. Only the right half of the first preview changes. Restore red. Keep Color count at 2. |
 | Read a palette from a buffer | [HowTo Sample Buffer](../help/General/Buffer/HowTo%20Sample%20Buffer.vl) | `Sample buffer` | Follow Count into the index used by GetItem (Buffer). |
-| Write individual vector components | [HowTo Use SetMember and SetItem](../help/General/Value/HowTo%20Use%20SetMember%20and%20SetItem.vl) | `SetMember` | Compare SetMember on y with SetItem at index 2. |
 
 ## Decisions and loops
 
