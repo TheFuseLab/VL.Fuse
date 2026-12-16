@@ -124,6 +124,14 @@ Follow the same patch of color while the torus moves. ObjectSpace gives each poi
 | --- | --- | --- | --- |
 | Compare object space and world space noise in a moving material | [HowTo Patch a Material](../help/Material/HowTo%20Patch%20a%20Material.vl) | `Patch a Material` | Toggle Move Right on and off, then enable Use WorldSpace and repeat. The pattern travels with the torus in ObjectSpace. In WorldSpace the torus moves through the pattern. Turn both switches off to reset. Trace both Noise outputs into PBRMaterial (Fuse). |
 
+## Project a point in a draw shader
+
+Start with [Semantics](../help/General/Value/Explanation%20What%20are%20Semantics.vl) for the meaning of Position. The full draw shader follows the deformed local point through World and ViewProjection. ShadingPosition receives the clip position with w intact. In the pixel shader, project the interpolated world position, divide by w and map the result to screen UVs. The upper left is (0, 0).
+
+| Task | Patch | Learn search | What to look for |
+| --- | --- | --- | --- |
+| Project an object position through world space and clip space to screen UV | [Explanation Patching a draw shader](../help/Rendering/Explanation%20Patching%20a%20draw%20shader.vl) | `Patching a draw shader` | Set Object X to 0.35. The shape moves right while the blue band at world X = 0 stays centered. Set Camera X to 0.35 as well. The shape returns to the center and the band moves left. Restore both X values to 0. Turn Screen UV off to compare mesh UVs. |
+
 ## Continue into rendering and simulation
 
 These are follow-up examples. Start with the small graph before exploring the larger scenes. For simulations, compare new events after restoring a control. Earlier state can persist.
