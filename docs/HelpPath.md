@@ -8,13 +8,13 @@ Help on a selected node can lead to several examples. For instance, RectangleSDF
 
 ## First image and first shader
 
-Open these in order for a short introduction. Each patch has a control you can change and restore.
+For a first shader, open **ShaderNode** and then **Feeding values**. Continue with **Value Input** below to compare input types, or skip to **Basic workflow** to see a single expression move and shade a mesh. Save the wave and fluid scenes for later.
 
 | Task | Patch | Learn search | What to look for |
 | --- | --- | --- | --- |
 | Draw a shape with a filled interior and a separate outline | [HowTo Draw a Rectangle with Fill and Stroke (2D SDF)](../help/Signed%20Distance%20Fields/HowTo%20Draw%20a%20Rectangle%20with%20Fill%20and%20Stroke%20%282D%20SDF%29.vl) | `Stroke` | Follow the two color branches. Which one produces the texture? |
-| Compare a VL value with a GPU expression | [Explanation What is ShaderNode](../help/Introduction/Concepts/Explanation%20What%20is%20ShaderNode.vl) | `ShaderNode` | Change A on both sides. Compare the numeric sum and the color. |
-| Share a shader input across channels | [Explanation Feeding values](../help/Introduction/Concepts/Explanation%20Feeding%20values.vl) | `Feeding values` | Trace Shared through GPUIn to X and Y. |
+| Compare a VL value with a GPU expression | [Explanation What is ShaderNode](../help/Introduction/Concepts/Explanation%20What%20is%20ShaderNode.vl) | `ShaderNode` | Change the first component of A from 1 to 0.5 on both sides. Look for (0.5, 0, 1) and less red. Restore 1. |
+| Share a shader input across channels | [Explanation Feeding values](../help/Introduction/Concepts/Explanation%20Feeding%20values.vl) | `Feeding values` | Change Shared from 0.25 to 0.75. In XY, X and Y increase together while Z stays at zero. Restore 0.25. |
 | Read an image at a UV position | [HowTo Sample a Texture](../help/Introduction/Concepts/HowTo%20Sample%20a%20Texture.vl) | `Sample a Texture` | Compare Sample and SampleLevel at the marker. |
 | Choose coordinates and output types for noise | [Explanation What are noise domain and co-domain](../help/Introduction/Explanation%20What%20are%20noise%20domain%20and%20co-domain.vl) | `Noise domain` | Compare scalar and vector outputs for the same input dimension. |
 | Read the sign of a distance | [Explanation What is a Signed Distance Field](../help/Introduction/Explanation%20What%20is%20a%20Signed%20Distance%20Field.vl) | `Signed distance field` | Find the center, boundary and exterior. Try a smaller radius. |
@@ -25,15 +25,17 @@ Use these when the first image surprises you. For editor tools, open the patch w
 
 | Task | Patch | Learn search | What to look for |
 | --- | --- | --- | --- |
-| Choose a preview for a number, color or field | [HowTo Use Viewer](../help/General/HowTo%20Use%20Viewer.vl) | `Viewer` | Compare the viewer inputs and find the one matching your data. |
-| Control decimal precision | [Reference DebugValue](../help/General/Value/Reference%20DebugValue.vl) | `DebugValue` | Compare DebugValue with the raw GPUIn row. |
-| Inspect a tooltip or a generated shader | [HowTo Use Fuse HDE](../help/General/HowTo%20Use%20Fuse%20HDE.vl) | `HDE` | Trace RetrieveUpstreamTooltip and inspect Shader Code and Last Error. |
+| Choose a preview for a number, color or field | [HowTo Use Viewer](../help/General/HowTo%20Use%20Viewer.vl) | `Viewer` | Use DebugValue for digits and ColorViewer for channels. Change SphereSDF Radius from 0.53 to 0.3. Only the sphere shrinks. Restore 0.53. |
+| Control decimal precision | [Reference DebugValue](../help/General/Value/Reference%20DebugValue.vl) | `DebugValue` | Change Fractional Digits from 3 to 2 above the first preview. Read 1.97 and restore 3. |
+| Inspect a tooltip or a generated shader | [HowTo Use Fuse HDE](../help/General/HowTo%20Use%20Fuse%20HDE.vl) | `HDE` | Follow ColorViewer to Texture and Shader Code. Check Last Error. Compare the type from RetrieveUpstreamTooltip with the circle branch. |
+| Detect an invalid vector and replace it | [HowTo Check For NaN](../help/Math/HowTo%20Check%20For%20NaN.vl) | `Check For NaN` | Change Y from -1 to 1 before Sqrt. IsNaN turns black. CheckNAN changes from the red fallback to cyan. Restore -1. |
+| Read particle positions and IDs from the same buffer | [HowTo Debug Buffers](../help/Particles/General/HowTo%20Debug%20Buffers.vl) | `Debug Buffers` | Find Element Count in the Debug buffers group. At 5, each column has 20 entries. Read XYZ from Float32 and every fourth entry from Int32 for IDs 0 through 4. |
 
 ## Values and coordinates
 
 | Task | Patch | Learn search | What to look for |
 | --- | --- | --- | --- |
-| Convert a scalar or vector input | [HowTo Use Value Input](../help/General/Value/HowTo%20Use%20Value%20Input.vl) | `Value input` | Compare the first component across the four SRGBToRGB calls. |
+| Convert a scalar or vector input | [HowTo Use Value Input](../help/General/Value/HowTo%20Use%20Value%20Input.vl) | `Value input` | Each SRGBToRGB input starts at 0.5. Change Float32 to 1. Only the scalar output should change. Restore 0.5. |
 | Reorder vector channels | [Explanation Overview Swizzle](../help/General/Value/Explanation%20Overview%20Swizzle.vl) | `Swizzle` | Read the xxy example in the node map. |
 | Mirror coordinates or choose an atlas tile | [Reference Flip UV](../help/General/Texture/Reference%20Flip%20UV.vl) | `Flip UV` | Compare FlipY with the grid feeding FlipBookUV. |
 | Distinguish local and world space | [Explanation What are Semantics](../help/General/Value/Explanation%20What%20are%20Semantics.vl) | `Semantics` | Trace Position and PositionWS on the same sphere. |
@@ -91,7 +93,7 @@ These are follow-up examples. Start with the small graph before exploring the la
 
 | Task | Patch | Learn search | What to look for |
 | --- | --- | --- | --- |
-| Deform and shade a mesh | [Explanation Basic workflow](../help/Introduction/Overview/Explanation%20Basic%20workflow.vl) | `Workflow` | Follow the same noise into the vertex and pixel stages. |
+| Deform and shade a mesh | [Explanation Basic workflow](../help/Introduction/Overview/Explanation%20Basic%20workflow.vl) | `Workflow` | Change Amplitude from 2 to 0. The sphere stops wobbling and its color becomes uniform. Trace Noise to both shader stages and restore 2. |
 | Use a Fuse expression in Stride | [HowTo Use Fuse To ShaderFx](../help/General/HowTo%20Use%20Fuse%20To%20ShaderFx.vl) | `ShaderFx` | Follow ToShaderFX to Pixel Root and then MeshRenderer. |
 | Trace a ray toward a surface | [Explanation What is Raymarching](../help/Introduction/Explanation%20What%20is%20Raymarching.vl) | `Raymarching` | Compare two successive step lengths. |
 | Inspect thread indices | [Explanation Compute Introduction](../help/Introduction/Explanation%20Compute%20Introduction.vl) | `Compute introduction` | Read global and local IDs at a group boundary. |
