@@ -14,11 +14,21 @@ shader FuseDebugValue
 
         float shifted = place < 0.0 ? magnitude * scale : magnitude / scale;
 
-        // A decimal such as 0.29 can land just below 29 when scaled.
-        // Only correct a boundary that maps back to the same input float.
-        float nearest = round(shifted);
-        if (place < 0.0 && nearest / scale == magnitude)
-            shifted = nearest;
+        // Test the distance to the decimal boundary in scaled units. A GPU
+        // reciprocal can map 20 / 100 to the float immediately below 0.2.
+        // Split the significand so the two products retain the low bits.
+        if (place < 0.0 && magnitude > 0.0 && shifted < 8388608.0)
+        {
+            float nearest = round(shifted);
+            float high = asfloat(asuint(magnitude) & (uint)0xfffff000);
+            float low = magnitude - high;
+            precise float gap = (nearest - high * scale) - low * scale;
+            float ulp = asfloat(asuint(magnitude) + (uint)1) - magnitude;
+            if (abs(gap) <= 0.5 * ulp * scale)
+                shifted = nearest;
+            else if (shifted == nearest && gap > 0.0)
+                shifted = nearest - 1.0;
+        }
 
         uint digits = (uint)shifted;
         return (int)(digits % (uint)10);

@@ -103,6 +103,30 @@ public class DebugValueTests
     }
 
     [Test]
+    public void AdjacentFloatsStayOnTheirSideOfFourPlaceBoundaries()
+    {
+        // At 0.2 the previous float must display 1999, even when the GPU
+        // approximates division by 100 with a reciprocal multiplication.
+        const int boundaries = 9999;
+        var input = new float[boundaries * 2 * 4];
+        var expected = new float[input.Length];
+        for (int i = 1; i <= boundaries; i++)
+        {
+            float boundary = i / 10000f;
+            int start = (i - 1) * 8;
+            input[start] = System.MathF.BitDecrement(boundary);
+            input[start + 4] = System.MathF.BitIncrement(boundary);
+            for (int j = 3, below = i - 1, above = i; j >= 0; j--, below /= 10, above /= 10)
+            {
+                expected[start + j] = below % 10;
+                expected[start + 4 + j] = above % 10;
+            }
+        }
+
+        Assert.That(ReadDigits(input), Is.EqualTo(expected));
+    }
+
+    [Test]
     public void AllFourPlaceFractionsMatchTheEnteredDigits()
     {
         const int count = 10000;
