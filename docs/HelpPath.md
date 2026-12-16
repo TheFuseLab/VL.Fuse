@@ -108,6 +108,17 @@ Start with the input and folded coordinates. Then compare a single grid with a s
 
 **Finding the grid node.** Learn lists `Reference FractalizeGrid`. The node in `Fuse.Domain.2D` is spelled `FractelizeGrid`.
 
+## Derivatives and vector fields
+
+Start with the circle to see how distance changes across a contour. In FBM Derivatives, compare the gradient and curl at one point before watching either one steer particles. For the octave controls, see [Explanation What is Fractal Brownian Motion (FBM)](../help/Noise/Explanation%20What%20is%20Fractal%20Brownian%20Motion%20%28FBM%29.vl).
+
+| Task | Patch | Learn search | What to look for |
+| --- | --- | --- | --- |
+| Read a signed distance and its gradient on a circle | [Reference Scalable Distance Gradient Fields 2D](../help/Calculus/VectorFields/Reference%20Scalable%20Distance%20Gradient%20Fields%202D.vl) | `Scalable Distance Gradient Fields` | Set Circle radius from 0.5 to 0.75. The circle expands while its gradient still points outward. Restore 0.5. Compare the two unions in the bottom row. |
+| Compare FunctionGradient and Curl2D at the same point | [Reference FBM Derivatives](../help/Noise/Reference%20FBM%20Derivatives.vl) | `FBM Derivatives` | Move Probe UV from (0.5, 0.5) to (0.35, 0.65). Cyan points uphill. Amber follows the contour. Both arrows start at the white dot and show direction only. Restore (0.5, 0.5). |
+| Steer particles with different noise fields | [Example NoiseFields](../help/Calculus/VectorFields/Example%20NoiseFields.vl) | `NoiseFields` | Change Index from 3 (WarpNoise) to 0 (Noise) and then 1 (WaveNoise). Wait five seconds after each change. Compare the paths in the scene window and restore 3. |
+| Switch between gradient and curl forces around magnetic poles | [Reference Magnetic Poles](../help/Particles/Vectorfields/Reference%20Magnetic%20Poles.vl) | `Magnetic Poles` | Compare Index 0 and 1 in the Angle row, then 4 and 5 in Length. Even indices use the gradient and odd indices use curl. Particle motion also depends on noise and velocity. Restore 0. |
+
 ## Work with 2D distance fields
 
 Return to the rectangle to render a field as a color. For the underlying sign convention, revisit the circle in the first section.
