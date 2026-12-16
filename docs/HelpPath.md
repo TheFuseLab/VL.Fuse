@@ -81,6 +81,18 @@ Start with the three ways to implement the same remap. A delegate lets you pass 
 
 **Finding node help.** In gamma 8, select a node and press **F1**. Try `CustomFunction` for the template, `TypeFloat` after `CastAs` for the typed outputs, or `Fuse.Math.smin` and `Fuse.Noise.hash2` for MixinNodeFactory. The one-input Delegate region opens the argument example. For the four scenes, use `InTwoDee` or `InThreeDee` inside the original patch. The three local remap calls and `Invoke (Dynamic)` also belong to their own documents. Use the Learn searches above when working in a separate copy.
 
+## Coordinates, grids and subdivision
+
+Start with a single UV coordinate. A grid gives each cell a local coordinate system. Follow the local coordinates into CircleSDF to repeat a shape. Use NinePatch for fixed margins, QuadTree for adaptive detail and GridSpace for a bounded 3D grid.
+
+| Task | Patch | Learn search | What to look for |
+| --- | --- | --- | --- |
+| Convert UV to polar coordinates and back | [Reference Convert Cartesian To Polar and back](../help/Domain/Reference%20Convert%20Cartesian%20To%20Polar%20and%20back.vl) | `Cartesian` | Set Center X to 0.25. The polar origin moves left. The reconstructed UV stays the same and Error stays black. Restore 0.5. |
+| Compare square, triangle and hexagon grids | [Reference Overview Of Domain Nodes](../help/Domain/Reference%20Overview%20Of%20Domain%20Nodes.vl) | `Domain Nodes` | Turn Flat Top off. Compare Edge in the hexagon and square rows. Only the hexagons rotate. Restore true. Change Frequency from 3 to 6 to compare smaller cells across all five rows. Restore 3. |
+| Resize the borders of a nine-slice layout | [Reference Ninepatch](../help/Domain/Reference%20Ninepatch.vl) | `Ninepatch` | Change Left from 0.38 to 0.9. Compare ID and UV. The first column widens and the local gradient starts again at the new boundary. Restore 0.38. |
+| Subdivide a square into smaller cells near a moving shape | [Reference QuadTree](../help/Domain/Reference%20QuadTree.vl) | `QuadTree` | Change Max Depth from 6 to 2. Compare the colored cells with the black outlines below Edge distance. Restore 6. Cube Depth controls the separate 3D view. |
+| Find a cell position in a 3D grid | [Reference Use GridSpace](../help/Domain/Reference%20Use%20GridSpace.vl) | `GridSpace` | Set Grid Resolution to (3, 6, 6). Count three columns of spheres along X inside the same box. Restore (6, 6, 6). Compare IDToPosition with PositionToCell inside the delegate. |
+
 ## Work with 2D distance fields
 
 Return to the rectangle to render a field as a color. For the underlying sign convention, revisit the circle in the first section.
