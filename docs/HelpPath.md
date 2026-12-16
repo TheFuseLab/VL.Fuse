@@ -93,6 +93,21 @@ Start with a single UV coordinate. A grid gives each cell a local coordinate sys
 | Subdivide a square into smaller cells near a moving shape | [Reference QuadTree](../help/Domain/Reference%20QuadTree.vl) | `QuadTree` | Change Max Depth from 6 to 2. Compare the colored cells with the black outlines below Edge distance. Restore 6. Cube Depth controls the separate 3D view. |
 | Find a cell position in a 3D grid | [Reference Use GridSpace](../help/Domain/Reference%20Use%20GridSpace.vl) | `GridSpace` | Set Grid Resolution to (3, 6, 6). Count three columns of spheres along X inside the same box. Restore (6, 6, 6). Compare IDToPosition with PositionToCell inside the delegate. |
 
+## Folds and fractals
+
+Start with the input and folded coordinates. Then compare a single grid with a subdivided grid. The two 3D examples use different constructions. One revolves a 2D profile. The other transforms the point in 3D before sampling a sphere. The last two examples use gradients to steer particles.
+
+| Task | Patch | Learn search | What to look for |
+| --- | --- | --- | --- |
+| Repeat coordinates by reflection with MirrorFold | [Reference MirrorFold](../help/Domain/Fractal/Reference%20MirrorFold.vl) | `Reference MirrorFold` | Set Octaves to 1. Input XY stays smooth, Folded XY turns yellow and the fine lines below disappear. Restore 8.93. The box uses a separate 3D fold. |
+| Fractalize a grid by subdividing selected cells | [Reference FractalizeGrid](../help/Domain/Fractal/Reference%20FractalizeGrid.vl) | `Reference FractalizeGrid` | Keep Index at 1 for triangles. Set Octaves to 1. The smaller triangles disappear from the lower Edge preview. Restore 4. Try Index 0 for hexagons or 2 for squares, then return to 1. |
+| Revolve a repeated 2D grid into a 3D surface | [Example Fractalize A Grid 3D](../help/Domain/Fractal/Example%20Fractalize%20A%20Grid%203D.vl) | `Fractalize A Grid 3D` | Set End from 3 to 1. Narrow ridges give way to broad bands. Restore 3 and follow the profile into RevolveSDF before the two intersections. |
+| Build a 3D fractal by folding and rotating coordinates | [HowTo Create 3D Fractal](../help/Domain/Fractal/HowTo%20Create%203D%20Fractal.vl) | `Create 3D Fractal` | Turn off Animate. Change Iterations from 4 to 1. A dense cluster becomes a few separate spheres. Restore 4 and turn Animate back on. |
+| Compare a CircularFractal slice with its gradient | [Reference CircularFractal](../help/Domain/Fractal/Reference%20CircularFractal.vl) | `CircularFractal` | Pause the LFO and change Octaves from 10.21 to 2.25. Broad regions replace fine detail in both previews. The particles share the Z slice and use their own field settings. Restore 10.21 and release Pause. |
+| Steer particles with a folded distance field | [HowTo Use MirrorFoldFractal](../help/Particles/Vectorfields/HowTo%20Use%20MirrorFoldFractal.vl) | `Use MirrorFoldFractal` | Set XY force from 0.71 to 0. New particles fill the square without following the folds. Restore 0.71. Wait five seconds after each change for the previous particles to expire. |
+
+**Finding the grid node.** Learn lists `Reference FractalizeGrid`. The node in `Fuse.Domain.2D` is spelled `FractelizeGrid`.
+
 ## Work with 2D distance fields
 
 Return to the rectangle to render a field as a color. For the underlying sign convention, revisit the circle in the first section.
