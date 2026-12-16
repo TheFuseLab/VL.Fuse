@@ -108,6 +108,14 @@ Return to the rectangle to render a field as a color. For the underlying sign co
 | Control the reach of a mask | [Reference Fall Off](../help/Signed%20Distance%20Fields/Reference%20Fall%20Off.vl) | `Fall Off` | Compare Inside, Both and Outside at one radius. |
 | Drive a color blend with distance | [HowTo Use SDFs as a control source](../help/Signed%20Distance%20Fields/HowTo%20Use%20SDFs%20as%20a%20control%20source.vl) | `Control source` | Compare Circle falloff with Box falloff. Follow the weight from FalloffSDF to Lerp and watch the spheres change color. |
 
+## Transform a 3D distance field
+
+A mesh starts with local vertices. A ray marcher starts with sample points in world space. Follow the two branches of the same matrix to see why only the second branch needs `Invert`.
+
+| Task | Patch | Learn search | What to look for |
+| --- | --- | --- | --- |
+| Use the inverse transform to move a 3D distance field with a mesh | [HowTo Transform 3D SDF](../help/Signed%20Distance%20Fields/Operations/HowTo%20Transform%203D%20SDF.vl) | `Transform 3D SDF` | At X = 0.65, turn Use Inverse off. The orange SDF moves left while the gray mesh stays on the right. Turn it back on and trace the matrix into Transform (Position) inside the delegate. |
+
 ## Continue into rendering and simulation
 
 These are follow-up examples. Start with the small graph before exploring the larger scenes. For simulations, compare new events after restoring a control. Earlier state can persist.
