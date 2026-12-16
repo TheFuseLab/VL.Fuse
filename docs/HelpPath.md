@@ -55,6 +55,10 @@ Use these when the first image surprises you. For editor tools, open the patch w
 
 ## Functions and delegates
 
+For node help in gamma 8, select the Fuse node and press **F1**. Use `CustomFunction` for the template example or `TypeFloat` for the typed outputs after `CastAs`. The generated nodes `Fuse.Math.smin` and `Fuse.Noise.hash2` open the MixinNodeFactory example.
+
+For the three remap implementations, search Learn for `Implement function`. Inside that patch, F1 works on the three local calls above Switch. A node with the same name in another document has its own definition.
+
 | Task | Patch | Learn search | What to look for |
 | --- | --- | --- | --- |
 | Pass an argument to a function | [Explanation Delegate](../help/Introduction/Regions/Explanation%20Delegate.vl) | `Delegate` | Compare a direct input with the value supplied by Invoke. |

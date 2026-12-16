@@ -18,6 +18,12 @@ Use this checklist for Introduction, General, SDF and ComputeSystem. The [guided
 
 Keep a separate result for each check. Record the source revision, search surface, graph evidence, editor theme, compiler, runtime, output observations and independent task test. Mark missing evidence as untested. A successful launch alone cannot establish that a preview is clear or that a user can find the patch.
 
+## Check node help separately from Learn
+
+Put high help priority on a visible call in the Application canvas. For local processes, select the call when testing F1. A local definition is only meaningful in its own document. For a reusable Fuse node, also test the call in a separate patch with the installed package.
+
+When two examples share a node, choose a distinct teaching node for each if possible. In the function examples, `CustomFunction` leads to the template and `TypeFloat` leads to the typed outputs. Give the Learn search term for the related example when it is useful. Check both destinations after editing priorities. With generated nodes, verify the editor's actual target even if the list of candidates is empty.
+
 ## See the results on one canvas
 
 Open [HelpPreviews.vl](HelpPreviews.vl) in gamma 8 with VL.Fuse loaded. The Application canvas shows five pairs of live previews. Start with the controls on the right of each pair. The captions give the saved values. Open RectangleSample to trace the shared graph.
