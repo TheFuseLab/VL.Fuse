@@ -132,6 +132,14 @@ Start with [Semantics](../help/General/Value/Explanation%20What%20are%20Semantic
 | --- | --- | --- | --- |
 | Project an object position through world space and clip space to screen UV | [Explanation Patching a draw shader](../help/Rendering/Explanation%20Patching%20a%20draw%20shader.vl) | `Patching a draw shader` | Set Object X to 0.35. The shape moves right while the blue band at world X = 0 stays centered. Set Camera X to 0.35 as well. The shape returns to the center and the band moves left. Restore both X values to 0. Turn Screen UV off to compare mesh UVs. |
 
+## Transform points, directions and normals
+
+Use the same matrix on a point (w = 1) and a tangent direction (w = 0). For the normal, pass the inverse transpose to `Transform (Normal)`. Leave normalization off to see the scale factors. Normalize before lighting. For a mesh example, continue with [Reference Generate Tangents](../help/Math/Vector/Reference%20Generate%20Tangents.vl).
+
+| Task | Patch | Learn search | What to look for |
+| --- | --- | --- | --- |
+| Compare a point, direction and normal under translation and non-uniform scaling | [Explanation Transform a point, direction and normal](../help/Math/Vector/Explanation%20Transform%20a%20point%2C%20direction%20and%20normal.vl) | `Transform a point` | Turn on Move X. Only the pink point moves. Turn on Stretch X. The cyan tangent doubles its X component and the amber normal halves its own. Their dot product stays at 0. Enable Use Direct Matrix to break perpendicularity and see 3. Turn all three switches off to reset. |
+
 ## Continue into rendering and simulation
 
 These are follow-up examples. Start with the small graph before exploring the larger scenes. For simulations, compare new events after restoring a control. Earlier state can persist.
