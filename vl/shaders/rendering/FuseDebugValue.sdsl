@@ -1,0 +1,26 @@
+shader FuseDebugValue
+{
+    // UVToDigits skips the decimal point. The units column has offset 1,
+    // tenths have offset 0, hundredths -1, and so on.
+    int debugValueDigit(float magnitude, float offset)
+    {
+        float place = offset - 1.0;
+        float scale = round(pow(10.0, abs(place)));
+
+        // At 2^23 a float has no sub-unit precision. The whole part
+        // can swamp the fractional digit or overflow the integer conversion.
+        if (place < 0.0 && magnitude * scale >= 8388608.0)
+            magnitude = frac(magnitude);
+
+        float shifted = place < 0.0 ? magnitude * scale : magnitude / scale;
+
+        // A decimal such as 0.29 can land just below 29 when scaled.
+        // Only correct a boundary that maps back to the same input float.
+        float nearest = round(shifted);
+        if (place < 0.0 && nearest / scale == magnitude)
+            shifted = nearest;
+
+        uint digits = (uint)shifted;
+        return (int)(digits % (uint)10);
+    }
+};
