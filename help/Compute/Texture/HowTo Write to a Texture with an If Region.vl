@@ -54,7 +54,7 @@
             <Pin Id="AcETnvskVlAM6UP9vImrYD" Name="State Output" Kind="OutputPin" IsHidden="true" />
             <Pin Id="ClTvbQrWlKKNzcqzuuyAqV" Name="Output" Kind="OutputPin" />
           </Node>
-          <Pad Id="OwWcNwBbiJYMsF3pWGtDKy" Comment="Resolution" Bounds="351,257,35,28" ShowValueBox="true" isIOBox="true" Value="128, 128">
+          <Pad Id="OwWcNwBbiJYMsF3pWGtDKy" Comment="Resolution" Bounds="351,257,35,28" ShowValueBox="true" isIOBox="true" Value="32, 32">
             <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
               <Choice Kind="TypeFlag" Name="Int2" />
             </p:TypeAnnotation>
@@ -86,14 +86,14 @@
             <Pin Id="Mfrmu4XZYDLPOtK8E1rn3q" Name="Node Context" Kind="InputPin" IsHidden="true" />
             <Pin Id="VQU6pKUbwt2MVH8mvt8hNq" Name="Clock" Kind="InputPin" IsHidden="true" />
             <Pin Id="HH20GvKrHmROW7cJ0hgsIE" Name="New Clock" Kind="InputPin" IsHidden="true" />
-            <Pin Id="BXw2WvJTB8lN5AlHYGzRJo" Name="Period" Kind="InputPin" DefaultValue="0.01" />
+            <Pin Id="BXw2WvJTB8lN5AlHYGzRJo" Name="Period" Kind="InputPin" DefaultValue="0.1" />
             <Pin Id="D7YjYCmUbooPoNwhBaQGtF" Name="Pause" Kind="InputPin" />
             <Pin Id="QkTrY63bWhVPb3tOdfcmDM" Name="Reset" Kind="ApplyPin" />
             <Pin Id="D5JGMLFO2YaN4nJ5EYhbPH" Name="Phase" Kind="OutputPin" />
             <Pin Id="LxZw0FsauyiPYWl9wifQ89" Name="On New Cycle" Kind="OutputPin" />
             <Pin Id="UkGyPdTWltvMfhjsKLbAKw" Name="Cycles" Kind="OutputPin" />
           </Node>
-          <Pad Id="EjNFrxnQ72xPxa5Dl9lhBb" Comment="" Bounds="624,403,115,125" ShowValueBox="true" isIOBox="true" />
+          <Pad Id="EjNFrxnQ72xPxa5Dl9lhBb" Comment="" Bounds="634,350,195,195" ShowValueBox="true" isIOBox="true" />
           <Node Bounds="349,769,98,19" Id="LmcRb3avfulPPvXr4ekuJ1">
             <p:NodeReference LastCategoryFullName="Fuse.Core.StrideIntegration" LastDependency="VL.Fuse.vl">
               <Choice Kind="NodeFlag" Name="Node" Fixed="true" />
@@ -123,6 +123,7 @@
                   <Choice Kind="NodeFlag" Name="Node" Fixed="true" />
                   <Choice Kind="ProcessAppFlag" Name="TextureSet" />
                 </p:NodeReference>
+                <p:HelpFocus p:Assembly="VL.Lang" p:Type="VL.Model.HelpPriority">High</p:HelpFocus>
                 <Pin Id="ItII9RDKv78MzEUOpuvtcH" Name="Node Context" Kind="InputPin" IsHidden="true" />
                 <Pin Id="P3yJ4FW8gemMVnN7OK4vWw" Name="Texture" Kind="InputPin" />
                 <Pin Id="NdZs9WOgylwOzWqh2C6gjc" Name="index" Kind="InputPin" />
@@ -203,7 +204,7 @@
           </Node>
           <ControlPoint Id="ELSlqi1boWaQSjIDX4iYgk" Bounds="465,324" />
           <ControlPoint Id="CnpraInz2XKP3btqk0D2d7" Bounds="492,583" />
-          <Pad Id="B2vWLlXgp6MP2tJXPYtU0V" Bounds="508,265,276,42" ShowValueBox="true" isIOBox="true" Value="The If region writes a random color only to the current column of the texture.">
+          <Pad Id="B2vWLlXgp6MP2tJXPYtU0V" Bounds="352,146,682,81" ShowValueBox="true" isIOBox="true" Value="Turn Pause on to hold the column number. Only that column can change. Turn Pause off to resume the sweep. Earlier columns keep their colors until the next pass.">
             <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
               <Choice Kind="TypeFlag" Name="String" />
             </p:TypeAnnotation>
@@ -212,6 +213,52 @@
               <p:stringtype p:Assembly="VL.Core" p:Type="VL.Core.StringType">Comment</p:stringtype>
             </p:ValueBoxSettings>
           </Pad>
+          <Pad Id="Fc70e80c3738fc20bc5583" Bounds="352,105,684,33" ShowValueBox="true" isIOBox="true" Value="How do I write to just one column of a texture?">
+            <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
+              <Choice Kind="TypeFlag" Name="String" />
+            </p:TypeAnnotation>
+            <p:ValueBoxSettings>
+              <p:fontsize p:Type="Int32">12</p:fontsize>
+              <p:stringtype p:Assembly="VL.Core" p:Type="VL.Core.StringType">Comment</p:stringtype>
+            </p:ValueBoxSettings>
+          </Pad>
+          <Pad Id="F0bf308270366d35c50292" Bounds="887,351,308,113" ShowValueBox="true" isIOBox="true" Value="Each thread handles one pixel. MOD wraps the cycle count at the texture width. The selected column runs from 0 to 31.">
+            <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
+              <Choice Kind="TypeFlag" Name="String" />
+            </p:TypeAnnotation>
+            <p:ValueBoxSettings>
+              <p:fontsize p:Type="Int32">9</p:fontsize>
+              <p:stringtype p:Assembly="VL.Core" p:Type="VL.Core.StringType">Comment</p:stringtype>
+            </p:ValueBoxSettings>
+          </Pad>
+          <Pad Id="Fe6e4bb28e490c54605d92" Bounds="887,482,314,137" ShowValueBox="true" isIOBox="true" Value="The = node compares Column with DispatchThreadIdX. If (Fuse) runs TextureSet only for matching threads. The other pixels keep their last value.">
+            <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
+              <Choice Kind="TypeFlag" Name="String" />
+            </p:TypeAnnotation>
+            <p:ValueBoxSettings>
+              <p:fontsize p:Type="Int32">9</p:fontsize>
+              <p:stringtype p:Assembly="VL.Core" p:Type="VL.Core.StringType">Comment</p:stringtype>
+            </p:ValueBoxSettings>
+          </Pad>
+          <Pad Id="F96149feb3c0a8b3de2835" Bounds="887,652,312,108" ShowValueBox="true" isIOBox="true" Value="To compare a shader condition with a VL condition, open Explanation If Region.">
+            <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
+              <Choice Kind="TypeFlag" Name="String" />
+            </p:TypeAnnotation>
+            <p:ValueBoxSettings>
+              <p:fontsize p:Type="Int32">9</p:fontsize>
+              <p:stringtype p:Assembly="VL.Core" p:Type="VL.Core.StringType">Comment</p:stringtype>
+            </p:ValueBoxSettings>
+          </Pad>
+          <Pad Id="F1446243452e5ea176e21c" Comment="Pause" Bounds="394,395,35,18" ShowValueBox="true" isIOBox="true" Value="False">
+            <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
+              <Choice Kind="ImmutableTypeFlag" Name="Boolean" />
+              <CategoryReference Kind="Category" Name="Primitive" />
+            </p:TypeAnnotation>
+            <p:ValueBoxSettings>
+              <p:buttonmode p:Assembly="VL.UI.Forms" p:Type="VL.HDE.PatchEditor.Editors.ButtonModeEnum">Toggle</p:buttonmode>
+            </p:ValueBoxSettings>
+          </Pad>
+          <Pad Id="Fe1b556e79c519406e7ed0" Comment="Column" Bounds="225,519,44,19" ShowValueBox="true" isIOBox="true" />
         </Canvas>
         <Patch Id="J7dtQvMUPeKNcPhrNsVTLc" Name="Create" />
         <Patch Id="RWB2hyaFAsvLQWnr0FciCA" Name="Update" />
@@ -238,6 +285,8 @@
         <Link Id="TUqWSsP0P0fOmuMtYMztV4" Ids="NwvM0ktU5TaQSoA53TsxcR,FWrOwxan6x6NXRMxiXsObR" />
         <Link Id="Mu8ZUbhpNAnP5FvYu9NJfG" Ids="OwWcNwBbiJYMsF3pWGtDKy,ELSlqi1boWaQSjIDX4iYgk,JXNWTGqMwZ8PcVSAtl6boU" />
         <Link Id="PMXV69gNEZqMwjlujbp0mD" Ids="DA1oF64CxEWO8kgHCGCpFd,Rv6igf4t7RNPym9APPzYsD" />
+        <Link Id="Fcb640c70356f3e9e04755" Ids="F1446243452e5ea176e21c,D7YjYCmUbooPoNwhBaQGtF" />
+        <Link Id="F33c5f792dd16cb7826e23" Ids="SrBrJ8mLUfrO3EfYKLovyu,Fe1b556e79c519406e7ed0" />
       </Patch>
     </Node>
   </Patch>

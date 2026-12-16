@@ -24,7 +24,7 @@
               <p:stringtype p:Assembly="VL.Core" p:Type="VL.Core.StringType">Comment</p:stringtype>
             </p:ValueBoxSettings>
           </Pad>
-          <Pad Id="F0cbcd3a70b3ff9059a8df" Bounds="81,63,770,61" ShowValueBox="true" isIOBox="true" Value="Compare Length with the output of Do. The center has distance 0. Beyond radius 1 the comparison triggers Discard inside If (Fuse). Those fragments leave the background visible. Inspect the corners of the square.">
+          <Pad Id="F0cbcd3a70b3ff9059a8df" Bounds="81,63,770,61" ShowValueBox="true" isIOBox="true" Value="Change Radius from 1 to 0.5. The surviving disk shrinks to half its diameter. White in the discard mask marks the removed corners. Restore Radius to 1.">
             <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
               <Choice Kind="TypeFlag" Name="String" />
             </p:TypeAnnotation>
@@ -94,13 +94,12 @@
               </CategoryReference>
               <Choice Kind="ProcessAppFlag" Name="Do" />
             </p:NodeReference>
-            <p:HelpFocus p:Assembly="VL.Lang" p:Type="VL.Model.HelpPriority">High</p:HelpFocus>
             <Pin Id="HDTiS0nuqCgNtwGcX705XR" Name="Node Context" Kind="InputPin" IsHidden="true" />
             <Pin Id="BnPJJL4qrMfPmfFfgVmvcB" Name="The In" Kind="InputPin" />
             <Pin Id="P5j98kXTrLeOjjqvrtNCT4" Name="The Command" Kind="InputPin" />
             <Pin Id="FtislaJUXc1M37iyDypRd8" Name="Output" Kind="OutputPin" />
           </Node>
-          <Pad Id="FrLK4KmOCXBOIsLV4YfadL" Comment="After Do" Bounds="84,611,89,90" ShowValueBox="true" isIOBox="true" />
+          <Pad Id="FrLK4KmOCXBOIsLV4YfadL" Comment="" Bounds="84,610,175,175" ShowValueBox="true" isIOBox="true" />
           <Node Bounds="81,193,130,19" Id="PSqM9qjTFTINzLtYMV9GCb">
             <p:NodeReference LastCategoryFullName="Fuse.Core.Math" LastDependency="VL.Fuse.vl">
               <Choice Kind="NodeFlag" Name="Node" Fixed="true" />
@@ -110,16 +109,19 @@
             <Pin Id="EaU74JJ21qAMWOGuewObsc" Name="Input" Kind="InputPin" />
             <Pin Id="N6fjUj0nE12NM8glWl6jRY" Name="Output" Kind="OutputPin" />
           </Node>
-          <Pad Id="FS8Qbjm4OMrOEWvs59k5qR" Comment="Distance" Bounds="83,272,82,81" ShowValueBox="true" isIOBox="true" />
-          <Node Bounds="146,387,36,19" Id="FL3B5xElpkuPaSTJhUHs42">
-            <p:NodeReference LastCategoryFullName="Fuse.Core.Math" LastDependency="VL.Fuse.vl">
-              <Choice Kind="NodeFlag" Name="Node" Fixed="true" />
-              <Choice Kind="ProcessAppFlag" Name="ONE" />
-            </p:NodeReference>
-            <Pin Id="HZe5YhlXJVcOyTGQMnOhLB" Name="Node Context" Kind="InputPin" IsHidden="true" />
-            <Pin Id="BXRLKewprPHQKi08oZ6Gfu" Name="Output" Kind="OutputPin" />
-          </Node>
-          <Pad Id="LgqnGvWtpneQVOppxBq2CX" Bounds="274,238,477,330" ShowValueBox="true" isIOBox="true" Value="TexCoord starts in the range 0 to 1. ZeroOneToMinusOneOne moves the origin to the center so Length measures distance from there.&#xD;&#xA;&#xD;&#xA;Discard (Void) has no color output. The If region runs the command only where Length exceeds ONE. Do keeps the original distance for the surviving fragments.&#xD;&#xA;&#xD;&#xA;A black pixel and a discarded pixel can look identical on black. Compare them over a contrasting background. For another way to cut a hole, open Reference Do.">
+          <Pad Id="FS8Qbjm4OMrOEWvs59k5qR" Comment="Distance" Bounds="83,258,123,118" ShowValueBox="true" isIOBox="true" />
+          <Pad Id="Ff59d510d462ffd97202ac" Comment="Radius" Bounds="146,385,75,17" ShowValueBox="true" isIOBox="true" Value="1">
+            <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
+              <Choice Kind="TypeFlag" Name="Float32" />
+            </p:TypeAnnotation>
+            <p:ValueBoxSettings>
+              <p:maximum p:Type="Single">1</p:maximum>
+              <p:minimum p:Type="Single">0</p:minimum>
+              <p:showslider p:Type="Boolean">true</p:showslider>
+              <p:sliderdirection p:Assembly="VL.UI.Forms" p:Type="VL.HDE.PatchEditor.Editors.SliderDirectionEnum">Horizontal</p:sliderdirection>
+            </p:ValueBoxSettings>
+          </Pad>
+          <Pad Id="LgqnGvWtpneQVOppxBq2CX" Bounds="306,238,457,248" ShowValueBox="true" isIOBox="true" Value="TexCoord runs from 0 to 1. ZeroOneToMinusOneOne centers it on the origin. Length measures the distance to that center.&#xA;&#xA;Where the distance exceeds Radius, If (Fuse) runs Discard. Do returns the distance for surviving fragments.&#xA;&#xA;The center and the discarded corners both look black in this preview. Check the mask to tell them apart.">
             <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
               <Choice Kind="TypeFlag" Name="String" />
             </p:TypeAnnotation>
@@ -128,7 +130,37 @@
               <p:stringtype p:Assembly="VL.Core" p:Type="VL.Core.StringType">Comment</p:stringtype>
             </p:ValueBoxSettings>
           </Pad>
-          <Overlay Id="UTNLUQBfOzYMAgfle3zLWD" Name="" Bounds="252,203,543,401" />
+          <Overlay Id="UTNLUQBfOzYMAgfle3zLWD" Name="" Bounds="284,203,520,338" />
+          <Pad Id="Fd87c9b913b5a6e2746cd2" Comment="" Bounds="391,610,175,175" ShowValueBox="true" isIOBox="true" />
+          <ControlPoint Id="F2bbb590e86d81a40da845" Bounds="220,446" />
+          <ControlPoint Id="F74cc350a83fa8e00599c5" Bounds="220,554" />
+          <Pad Id="F835fb06b1f21f24330b78" Bounds="83,799,216,36" ShowValueBox="true" isIOBox="true" Value="After Do · surviving distance">
+            <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
+              <Choice Kind="TypeFlag" Name="String" />
+            </p:TypeAnnotation>
+            <p:ValueBoxSettings>
+              <p:fontsize p:Type="Int32">9</p:fontsize>
+              <p:stringtype p:Assembly="VL.Core" p:Type="VL.Core.StringType">Comment</p:stringtype>
+            </p:ValueBoxSettings>
+          </Pad>
+          <Pad Id="Fdfb6239e68f078419a784" Bounds="390,799,236,36" ShowValueBox="true" isIOBox="true" Value="Discard mask · white is removed">
+            <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
+              <Choice Kind="TypeFlag" Name="String" />
+            </p:TypeAnnotation>
+            <p:ValueBoxSettings>
+              <p:fontsize p:Type="Int32">9</p:fontsize>
+              <p:stringtype p:Assembly="VL.Core" p:Type="VL.Core.StringType">Comment</p:stringtype>
+            </p:ValueBoxSettings>
+          </Pad>
+          <Pad Id="F552ebdd2d3209638480a3" Bounds="306,482,477,47" ShowValueBox="true" isIOBox="true" Value="Open Reference Do for a comparison with Clip.">
+            <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
+              <Choice Kind="TypeFlag" Name="String" />
+            </p:TypeAnnotation>
+            <p:ValueBoxSettings>
+              <p:fontsize p:Type="Int32">9</p:fontsize>
+              <p:stringtype p:Assembly="VL.Core" p:Type="VL.Core.StringType">Comment</p:stringtype>
+            </p:ValueBoxSettings>
+          </Pad>
         </Canvas>
         <Patch Id="KkcJDUfdcATP3D5PX2jZAX" Name="Create" />
         <Patch Id="TF4c81UNf8LNUlx0Ojw5Yx" Name="Update" />
@@ -146,7 +178,8 @@
         <Link Id="TgQIf26mLboLl5ynI3xQny" Ids="Nil9sYsXaaQM0mwIesv4zD,FS8Qbjm4OMrOEWvs59k5qR" />
         <Link Id="FQkZXGfY9fhNVLFgnuxpFk" Ids="FS8Qbjm4OMrOEWvs59k5qR,RFYGOPPuCAeNTHIizGTeiX" />
         <Link Id="B0AQnbCjgaSPmXYd6Qtz4h" Ids="FS8Qbjm4OMrOEWvs59k5qR,BnPJJL4qrMfPmfFfgVmvcB" />
-        <Link Id="FeDROtH20WKMN7gPnSesAm" Ids="BXRLKewprPHQKi08oZ6Gfu,UZYqi6AzedjNO6wPRSFjey" />
+        <Link Id="FeDROtH20WKMN7gPnSesAm" Ids="Ff59d510d462ffd97202ac,UZYqi6AzedjNO6wPRSFjey" />
+        <Link Id="F32df59910eddff1794f7e" Ids="JsOhTtObC4HPy4oBZEfQn1,F2bbb590e86d81a40da845,F74cc350a83fa8e00599c5,Fd87c9b913b5a6e2746cd2" />
       </Patch>
     </Node>
   </Patch>

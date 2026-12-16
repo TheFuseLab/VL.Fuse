@@ -24,7 +24,7 @@
               <p:stringtype p:Assembly="VL.Core" p:Type="VL.Core.StringType">Comment</p:stringtype>
             </p:ValueBoxSettings>
           </Pad>
-          <Pad Id="F82ccd899343eb879f0eaa" Bounds="67,54,820,61" ShowValueBox="true" isIOBox="true" Value="Compare Sample with the first Do. Clip removes pixels where the noise is negative. The surviving pixels keep their sampled color. Below, follow the condition into If and compare Discard with Clip. See Reference Discard for the mask.">
+          <Pad Id="F82ccd899343eb879f0eaa" Bounds="67,54,820,61" ShowValueBox="true" isIOBox="true" Value="Follow Sample to the first Do. Compare the original image with the result next to it. Clip removes fragments where the noise is negative. Do passes the sampled color through for every surviving fragment.">
             <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
               <Choice Kind="TypeFlag" Name="String" />
             </p:TypeAnnotation>
@@ -76,7 +76,7 @@
             <Pin Id="E7IS0mTXQNiPa0QILUC5WS" Name="RW" Kind="InputPin" IsHidden="true" />
             <Pin Id="QNK2Xi0XAZtP7XDuYOnt2C" Name="Output" Kind="OutputPin" />
           </Node>
-          <Pad Id="Jp5GUK6Wz9HMqCqm2vuNq0" Comment="" Bounds="548,368,90,92" ShowValueBox="true" isIOBox="true">
+          <Pad Id="Jp5GUK6Wz9HMqCqm2vuNq0" Comment="" Bounds="631,371,134,124" ShowValueBox="true" isIOBox="true">
             <p:TypeAnnotation LastCategoryFullName="Fuse" LastDependency="VL.Fuse.vl">
               <Choice Kind="TypeFlag" Name="ShaderNode" />
               <p:TypeArguments>
@@ -138,7 +138,7 @@
             <Pin Id="QhGcDqjMSPMMkYvrR4Eoaa" Name="Index" Kind="InputPin" IsHidden="true" />
             <Pin Id="OBKaO96xkHSQTwrec0aUye" Name="Output" Kind="OutputPin" />
           </Node>
-          <Pad Id="CUBJDSTWwpfPKkLOKPLiWl" Bounds="89,166,294,79" ShowValueBox="true" isIOBox="true" Value="The Do node allows to execute a Void command on a ShaderNode input. What is a Void command you ask? Have a look inside the node browser, some nodes are a suffixed with Void :">
+          <Pad Id="CUBJDSTWwpfPKkLOKPLiWl" Bounds="89,166,294,79" ShowValueBox="true" isIOBox="true" Value="A command such as Clip returns GpuVoid. Use Do to apply the command to a value you can preview.">
             <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
               <Choice Kind="TypeFlag" Name="String" />
             </p:TypeAnnotation>
@@ -175,7 +175,7 @@
             <Pin Id="TC1mQNT6kxaMcaE5bD8yT0" Name="Node Context" Kind="InputPin" IsHidden="true" />
             <Pin Id="Utv61Bi9L4wMLtN1mkUtfm" Name="Output" Kind="OutputPin" />
           </Node>
-          <Pad Id="GnHA7gO0DRaP2mD6rhxFxm" Bounds="89,296,307,134" ShowValueBox="true" isIOBox="true" Value="As you can see, they all return a ShaderNode&lt;GpuVoid&gt;, which basically mean they don't return anything. If so, how would we apply them on something and get a result back? This is what the Do node does. Look to the right : we're loading a texture, and clipping it with some noise.">
+          <Pad Id="GnHA7gO0DRaP2mD6rhxFxm" Bounds="89,296,307,134" ShowValueBox="true" isIOBox="true" Value="Do takes the color from Sample and the command from Clip. The black gaps in the result show where the command removed fragments.">
             <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
               <Choice Kind="TypeFlag" Name="String" />
             </p:TypeAnnotation>
@@ -303,7 +303,7 @@
             <Pin Id="GgIZsl2huJtQcZf6JlbBKJ" Name="Output" Kind="OutputPin" />
             <Pin Id="NKnG9FfGVGeQcMVWoyIvAu" Name="Not" Kind="OutputPin" />
           </Node>
-          <Pad Id="HygwFI0vb9KOWZkI3jSWxq" Comment="" Bounds="571,773,90,92" ShowValueBox="true" isIOBox="true">
+          <Pad Id="HygwFI0vb9KOWZkI3jSWxq" Comment="" Bounds="572,764,145,136" ShowValueBox="true" isIOBox="true">
             <p:TypeAnnotation LastCategoryFullName="Fuse" LastDependency="VL.Fuse.vl">
               <Choice Kind="TypeFlag" Name="ShaderNode" />
               <p:TypeArguments>
@@ -313,7 +313,7 @@
               </p:TypeArguments>
             </p:TypeAnnotation>
           </Pad>
-          <Pad Id="Qm0iuATdtoXLuulnrJmEGQ" Bounds="88,617,284,115" ShowValueBox="true" isIOBox="true" Value="The Discard node does not have an input. But we can use Fuse's If region to tell whether the Discard occurs or not on a per pixel basis!&#xD;&#xA;&#xD;&#xA;You can also see the output is basically the inverse of Clip.">
+          <Pad Id="Qm0iuATdtoXLuulnrJmEGQ" Bounds="88,599,308,129" ShowValueBox="true" isIOBox="true" Value="Here If (Fuse) runs Discard where the noise is positive. Compare the gaps above and below. A value of exactly zero survives both tests.">
             <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
               <Choice Kind="TypeFlag" Name="String" />
             </p:TypeAnnotation>
@@ -331,6 +331,43 @@
             <Pin Id="Roc9Ch1oYYrOGRLUPxDzP3" Name="Node Context" Kind="InputPin" IsHidden="true" />
             <Pin Id="TViBIXYw7kEMGfF5mdF4LM" Name="Output" Kind="OutputPin" />
           </Node>
+          <Pad Id="Fb8bde49171070049009a8" Comment="" Bounds="443,371,134,124" ShowValueBox="true" isIOBox="true" />
+          <Pad Id="F393980faab741ee45d353" Bounds="444,338,95,24" ShowValueBox="true" isIOBox="true" Value="Original">
+            <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
+              <Choice Kind="TypeFlag" Name="String" />
+            </p:TypeAnnotation>
+            <p:ValueBoxSettings>
+              <p:fontsize p:Type="Int32">9</p:fontsize>
+              <p:stringtype p:Assembly="VL.Core" p:Type="VL.Core.StringType">Comment</p:stringtype>
+            </p:ValueBoxSettings>
+          </Pad>
+          <Pad Id="F4021e57df9d394a63c1c7" Bounds="640,338,131,24" ShowValueBox="true" isIOBox="true" Value="After Clip">
+            <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
+              <Choice Kind="TypeFlag" Name="String" />
+            </p:TypeAnnotation>
+            <p:ValueBoxSettings>
+              <p:fontsize p:Type="Int32">9</p:fontsize>
+              <p:stringtype p:Assembly="VL.Core" p:Type="VL.Core.StringType">Comment</p:stringtype>
+            </p:ValueBoxSettings>
+          </Pad>
+          <Pad Id="F36c1bdaa90a3a5d72e3de" Bounds="744,789,190,84" ShowValueBox="true" isIOBox="true" Value="After Discard">
+            <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
+              <Choice Kind="TypeFlag" Name="String" />
+            </p:TypeAnnotation>
+            <p:ValueBoxSettings>
+              <p:fontsize p:Type="Int32">9</p:fontsize>
+              <p:stringtype p:Assembly="VL.Core" p:Type="VL.Core.StringType">Comment</p:stringtype>
+            </p:ValueBoxSettings>
+          </Pad>
+          <Pad Id="F9373ba8c36ee7cc09172d" Bounds="78,799,318,77" ShowValueBox="true" isIOBox="true" Value="For an editable mask, open Reference Discard.">
+            <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
+              <Choice Kind="TypeFlag" Name="String" />
+            </p:TypeAnnotation>
+            <p:ValueBoxSettings>
+              <p:fontsize p:Type="Int32">9</p:fontsize>
+              <p:stringtype p:Assembly="VL.Core" p:Type="VL.Core.StringType">Comment</p:stringtype>
+            </p:ValueBoxSettings>
+          </Pad>
         </Canvas>
         <Patch Id="AOjo8LwLc4FLrK2XIeZnDn" Name="Create" />
         <Patch Id="CsKmFg1botPP6HMHzMA0xz" Name="Update" />
@@ -357,6 +394,7 @@
         <Link Id="Cn6S4obuMcMQZubCsMB1zJ" Ids="GgIZsl2huJtQcZf6JlbBKJ,OBgC2L81yBJPEWh9PwqsLU" />
         <Link Id="QvcHz2fKXwsO1Waboy2qJv" Ids="JwwoKNR7iwEN3PnhrXKkxH,HygwFI0vb9KOWZkI3jSWxq" />
         <Link Id="O1a9SctrRIbQHebRlReMXu" Ids="TViBIXYw7kEMGfF5mdF4LM,E9jlTMrdvIVMhP2AmGZNfU" />
+        <Link Id="F143d0fb3a73b30b2cd64d" Ids="LeSEG9Ei5V5MfvkGUegrkz,Fb8bde49171070049009a8" />
       </Patch>
     </Node>
   </Patch>

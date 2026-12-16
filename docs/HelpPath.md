@@ -47,15 +47,20 @@ Start with Swizzle to read channels, then SetMember and SetItem to write them. F
 
 ## Decisions and loops
 
+Use a comparison to build a condition. Switch selects a value. If (Fuse) puts a branch in the shader, so it can also guard a write or a Discard command. A VL If chooses which expression goes into the shader.
+
+For a direct comparison, set Threshold to 0.3 in both Switch (Boolean) and If Region. Both masks turn white to the right of the same boundary. Inspect SourceCode in If Region to see how the branch is expressed. Restore 0.6 in Switch (Boolean) and 0.65 in If Region.
+
 | Task | Patch | Learn search | What to look for |
 | --- | --- | --- | --- |
-| Test several conditions | [Reference Boolean Operations](../help/General/Control/Reference%20Boolean%20Operations.vl) | `Boolean operations` | Compare any component with all components. |
-| Choose between two values per pixel | [Reference Switch (Boolean)](../help/General/Control/Reference%20Switch%20%28Boolean%29.vl) | `Switch Boolean` | Follow the comparison into Fuse.Control.Switch (Boolean). |
-| Choose between several colors | [Reference Switch](../help/General/Control/Reference%20Switch.vl) | `Switch Control` | Find the index that selects the default color. |
-| Run part of a graph conditionally | [Explanation If Region](../help/Introduction/Regions/Explanation%20If%20Region.vl) | `Introduction If Region` | Compare a shader branch with a VL If. |
-| Apply a command to a sampled color | [Reference Do](../help/General/Control/Reference%20Do.vl) | `General Do` | Follow Clip through Do. |
-| Leave part of the background visible | [Reference Discard](../help/General/Control/Reference%20Discard.vl) | `Discard` | Find the region that runs Discard. |
-| Repeat a calculation on the GPU | [Explanation For Region](../help/Introduction/Regions/Explanation%20For%20Region.vl) | `For region` | Compare the code produced by ForEach with For (Fuse). |
+| Test several conditions | [Reference Boolean Operations](../help/General/Control/Reference%20Boolean%20Operations.vl) | `Boolean operations` | Turn All on. The right comparison now requires both X and Y to pass and matches the left mask. Restore false. |
+| Use a threshold to split a mask into black and white | [Reference Switch (Boolean)](../help/General/Control/Reference%20Switch%20%28Boolean%29.vl) | `Switch Boolean` | Change Threshold from 0.6 to 0.3 to widen the white band. Restore 0.6. |
+| Choose a stripe color by index and set a fallback | [Reference Switch](../help/General/Control/Reference%20Switch.vl) | `Switch Control` | Index 3 selects the cyan default. Change Scale from 4 to 3 to remove that band. Restore 4. |
+| Run part of a graph conditionally | [Explanation If Region](../help/Introduction/Regions/Explanation%20If%20Region.vl) | `Introduction If Region` | Toggle the VL Condition off. Tree changes from 1 - 1 to 1 + 1. Restore true. Compare with the shader if on the left. |
+| Apply a command to a sampled color | [Reference Do](../help/General/Control/Reference%20Do.vl) | `General Do` | Compare the original sample with the result of Do. Clip removes negative noise values. In the lower example If runs Discard for positive values. |
+| Leave part of the background visible | [Reference Discard](../help/General/Control/Reference%20Discard.vl) | `Discard` | Change Radius from 1 to 0.5. The disk shrinks. White in the mask marks removed fragments. Restore 1. |
+| Write one column of a texture at a time | [HowTo Write to a Texture with an If Region](../help/Compute/Texture/HowTo%20Write%20to%20a%20Texture%20with%20an%20If%20Region.vl) | `Write to a Texture with an If Region` | Turn Pause on to hold Column. Trace the comparison with DispatchThreadIdX to TextureSet. Turn Pause off to resume. |
+| Repeat a calculation on the GPU | [Explanation For Region](../help/Introduction/Regions/Explanation%20For%20Region.vl) | `For region` | Compare the three PSMain sections. Set Initial minimum to 0 in For (Fuse). Only the right preview turns black. Restore 1. |
 
 ## Functions and delegates
 
