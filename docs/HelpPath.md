@@ -63,7 +63,7 @@ Use these when the first image surprises you. For editor tools, open the patch w
 | Choose a function in VL before evaluating it | [HowTo Pass Functions](../help/General/Function/HowTo%20Pass%20Functions.vl) | `Pass functions` | Control.Switch (Boolean) selects a delegate. Compare the two arithmetic expressions. |
 | Implement a remap in three ways | [Explanation Implement a Function](../help/General/Function/Explanation%20Implement%20a%20Function.vl) | `Implement function` | Use Index to compare a patch, a template and a mixin. |
 | Return several values from a custom function | [HowTo Use Custom Functions](../help/General/Function/HowTo%20Use%20Custom%20Functions.vl) | `Custom functions` | Trace the return, out and inout values of MinusPlus. |
-| Find a typed output in a nested function | [HowTo Access out and InOut Parameters](../help/General/Function/HowTo%20Access%20out%20and%20InOut%20Parameters.vl) | `InOut` | Open RayMarch (Surface) and follow the CastAs nodes inside Cache. |
+| Read return, inout and out values | [HowTo Access out and InOut Parameters](../help/General/Function/HowTo%20Access%20out%20and%20InOut%20Parameters.vl) | `InOut` | Change Start from 2 to 6. The three rows in Result change from 2, 1, 8 to 6, 3, 4. Then trace CastAs inside RayMarch (Surface). |
 | Find the shader source for a generated node | [HowTo Use MixinNodeFactory](../help/General/Function/HowTo%20Use%20MixinNodeFactory.vl) | `MixinNodeFactory` | Look up hash2 in [FuseExportedMixin.sdsl](../vl/shaders/FuseExportedMixin.sdsl). |
 
 ## Work with 2D distance fields
@@ -79,7 +79,7 @@ Return to the rectangle to render a field as a color. For the underlying sign co
 | Use the field in another operation | [Reference SDF Operations](../help/Signed%20Distance%20Fields/Operations/Reference%20SDF%20Operations.vl) | `SDF Operations` | Trace an outline into a combination and compare the 2D and 3D sections. |
 | Repeat shapes across neighboring cells | [Reference Domain RepeatCombine](../help/Signed%20Distance%20Fields/Domain/Reference%20Domain%20RepeatCombine.vl) | `RepeatCombine` | Freeze time and isolate the effect of Jitter. |
 | Control the reach of a mask | [Reference Fall Off](../help/Signed%20Distance%20Fields/Reference%20Fall%20Off.vl) | `Fall Off` | Compare Inside, Both and Outside at one radius. |
-| Drive a color blend with distance | [HowTo Use SDFs as a control source](../help/Signed%20Distance%20Fields/HowTo%20Use%20SDFs%20as%20a%20control%20source.vl) | `Control source` | Find the wire carrying the weight from FalloffSDF to Lerp. |
+| Drive a color blend with distance | [HowTo Use SDFs as a control source](../help/Signed%20Distance%20Fields/HowTo%20Use%20SDFs%20as%20a%20control%20source.vl) | `Control source` | Compare Circle falloff with Box falloff. Follow the weight from FalloffSDF to Lerp and watch the spheres change color. |
 
 ## Continue into rendering and simulation
 
@@ -91,7 +91,7 @@ These are follow-up examples. Start with the small graph before exploring the la
 | Use a Fuse expression in Stride | [HowTo Use Fuse To ShaderFx](../help/General/HowTo%20Use%20Fuse%20To%20ShaderFx.vl) | `ShaderFx` | Follow ToShaderFX to Pixel Root and then MeshRenderer. |
 | Trace a ray toward a surface | [Explanation What is Raymarching](../help/Introduction/Explanation%20What%20is%20Raymarching.vl) | `Raymarching` | Compare two successive step lengths. |
 | Inspect thread indices | [Explanation Compute Introduction](../help/Introduction/Explanation%20Compute%20Introduction.vl) | `Compute introduction` | Read global and local IDs at a group boundary. |
-| Render a shared buffer | [Explanation What is ComputeSystem](../help/Introduction/Explanation%20What%20is%20ComputeSystem.vl) | `What is ComputeSystem` | Follow the resource from a compute stage to its renderer. |
+| Render a shared buffer | [Explanation What is ComputeSystem](../help/Introduction/Explanation%20What%20is%20ComputeSystem.vl) | `What is ComputeSystem` | Follow ItemPosition and ItemColor into Sprite. Toggle Enabled on BufferToRenderEntity to hide and restore the sprites. |
 | Explore particle lifetime | [HowTo Use ParticleSystem](../help/Introduction/HowTo%20Use%20ParticleSystem.vl) | `ParticleSystem` | Emit two bursts and compare how long they last. |
 | Explore a complete GPU scene | [Reference What is Fuse](../help/Introduction/Overview/Reference%20What%20is%20Fuse.vl) | `What is Fuse Overview` | Find the texture that carries wave state between updates. |
 | Follow motion through a fluid and particle system | [Example Fuse Hero Image](../help/General/Example%20Fuse%20Hero%20Image.vl) | `Hero` | Trace the velocity field to Texture3DForceField. |
