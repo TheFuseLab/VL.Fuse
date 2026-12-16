@@ -41,7 +41,8 @@ The templates use one rectangle so you can compare the four teaching approaches.
 
 - Put a short question or task above the controls. Follow it with **one experiment**. Name the control, its starting value, a second value, the visible difference and how to restore the baseline. Use the same names as the controls.
 - Use native VL comments. Start with **12 pt for headings and 9 pt for body text**. Leave room for wrapping. Check at normal zoom before reducing a box. Keep paragraphs close to the relevant wire, control or preview.
-- Read from top to bottom. Keep the input, the operation being taught and its result easy to follow. Use named overlays for distinct steps. Start with the editor's default overlay color and check the contrast of labels and comments. Number them when execution order is difficult to see. A small reference can stand alone. Align parallel comparisons side by side.
+- Read from top to bottom. Keep the input, the operation being taught and its result easy to follow. Align parallel comparisons side by side. Number the steps when order matters. A small reference can stand alone.
+- Group distinct steps with overlays. In gamma 8 the built-in title stays gray in both themes. Keep the default fill, leave the overlay name empty and place a 12 pt VL comment inside the top edge of the group. The text will follow the theme. Check both themes at normal zoom for clipping and wires crossing the text.
 - Label editable IOBoxes with their effect and units where relevant, such as `Particle count`, `Lifetime (s)` or `Size (px)`. Explain indices, axes, ranges and unusual defaults. Keep secondary setup inside a clearly named process when it obscures the lesson.
 - Start with a useful output. For a mouse gesture, external input or warm-up, say what to do and when the result should appear. Use packaged samples and relative paths. For a numeric result, give an expected value or relation and show where to read it.
 
