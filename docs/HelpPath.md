@@ -64,20 +64,22 @@ For a direct comparison, set Threshold to 0.3 in both Switch (Boolean) and If Re
 
 ## Functions and delegates
 
-For node help in gamma 8, select the Fuse node and press **F1**. Use `CustomFunction` for the template example or `TypeFloat` for the typed outputs after `CastAs`. The generated nodes `Fuse.Math.smin` and `Fuse.Noise.hash2` open the MixinNodeFactory example.
-
-For the three remap implementations, search Learn for `Implement function`. Inside that patch, F1 works on the three local calls above Switch. A node with the same name in another document has its own definition.
+Start with the three ways to implement the same remap. A delegate lets you pass a calculation to another node. Invoke supplies the arguments and evaluates it. Follow the first five examples to see who supplies each input. For shader code, continue with the last three.
 
 | Task | Patch | Learn search | What to look for |
 | --- | --- | --- | --- |
-| Pass an argument to a function | [Explanation Delegate](../help/Introduction/Regions/Explanation%20Delegate.vl) | `Delegate` | Compare a direct input with the value supplied by Invoke. |
-| Reuse a shape in different scenes | [Explanation Why to use a Delegate function](../help/Introduction/Regions/Explanation%20Why%20to%20use%20a%20Delegate%20function.vl) | `Delegate function` | Follow the same delegate into InTwoDee and InThreeDee. |
-| Expose parameters on a dynamic call | [Explanation Dynamic Delegate](../help/Introduction/Regions/Explanation%20Dynamic%20Delegate.vl) | `Dynamic delegate` | Compare Freq_2 on two instances of Invoke. |
-| Choose a function in VL before evaluating it | [HowTo Pass Functions](../help/General/Function/HowTo%20Pass%20Functions.vl) | `Pass functions` | Control.Switch (Boolean) selects a delegate. Compare the two arithmetic expressions. |
-| Implement a remap in three ways | [Explanation Implement a Function](../help/General/Function/Explanation%20Implement%20a%20Function.vl) | `Implement function` | Use Index to compare a patch, a template and a mixin. |
-| Return several values from a custom function | [HowTo Use Custom Functions](../help/General/Function/HowTo%20Use%20Custom%20Functions.vl) | `Custom functions` | Trace the return, out and inout values of MinusPlus. |
-| Read return, inout and out values | [HowTo Access out and InOut Parameters](../help/General/Function/HowTo%20Access%20out%20and%20InOut%20Parameters.vl) | `InOut` | Change Start from 2 to 6. The three rows in Result change from 2, 1, 8 to 6, 3, 4. Then trace CastAs inside RayMarch (Surface). |
-| Find the shader source for a generated node | [HowTo Use MixinNodeFactory](../help/General/Function/HowTo%20Use%20MixinNodeFactory.vl) | `MixinNodeFactory` | Look up hash2 in [FuseExportedMixin.sdsl](../vl/shaders/FuseExportedMixin.sdsl). |
+| Implement a remap in three ways | [Explanation Implement a Function](../help/General/Function/Explanation%20Implement%20a%20Function.vl) | `Implement function` | Index 0 uses a graph, 1 a template and 2 a mixin. Compare the same RGB gradient at all three settings. Restore 2. |
+| Supply an argument when calling a delegate | [Explanation Delegate](../help/Introduction/Regions/Explanation%20Delegate.vl) | `Delegate` | Set Arg to 1. The square below Invoke turns white while the RGBA swatch stays cyan. Restore 0.35. |
+| Switch functions to add two inputs or subtract with an offset | [HowTo Pass Functions](../help/General/Function/HowTo%20Pass%20Functions.vl) | `Pass functions` | Turn Condition off. Invoke switches from subtraction with Offset (0.29) to addition (0.58). The calls on the right still add up to 0.44. Restore true. |
+| Reuse a curve function in 2D and 3D | [Explanation Why to use a Delegate function](../help/Introduction/Regions/Explanation%20Why%20to%20use%20a%20Delegate%20function.vl) | `Delegate function` | Set the Y component of B to 0.6. Compare the same bend across the four panels in SceneWindow. Restore -1.33. |
+| Expose arguments on a dynamic delegate | [Explanation Dynamic Delegate](../help/Introduction/Regions/Explanation%20Dynamic%20Delegate.vl) | `Dynamic delegate` | Set the left Freq_2 to (4, 2). Compare horizontal spacing in the two Noise previews. Restore (2, 2). The right region already supplies Domain and Time. |
+| Read return, inout and out values | [HowTo Access out and InOut Parameters](../help/General/Function/HowTo%20Access%20out%20and%20InOut%20Parameters.vl) | `InOut` | Set Start to 6. The three rows in Result change from 2, 1, 8 to 6, 3, 4. Restore 2. Follow the extra outputs through CastAs and TypeFloat. |
+| Write a custom function with multiple outputs | [HowTo Use Custom Functions](../help/General/Function/HowTo%20Use%20Custom%20Functions.vl) | `Custom functions` | Set Start to 4. MinusPlus returns 8, halves val0 to 2 and writes -4 to val1. Restore 2. On the left, trace the delegate passed into the template through Cons. |
+| Find the SDSL source of a generated node | [HowTo Use MixinNodeFactory](../help/General/Function/HowTo%20Use%20MixinNodeFactory.vl) | `MixinNodeFactory` | Change Scalar from 40 to 20. The colored cells double in width. Restore 40. Compare hash2 and smin with their signatures in [FuseExportedMixin.sdsl](../vl/shaders/FuseExportedMixin.sdsl). |
+
+**Copying the remap example.** Copy [RemapMixin2.sdsl](../help/General/Function/shaders/RemapMixin2.sdsl) into a `shaders` subfolder next to the copied patch. Index 2 needs that file to compile.
+
+**Finding node help.** In gamma 8, select a node and press **F1**. Try `CustomFunction` for the template, `TypeFloat` after `CastAs` for the typed outputs, or `Fuse.Math.smin` and `Fuse.Noise.hash2` for MixinNodeFactory. The one-input Delegate region opens the argument example. For the four scenes, use `InTwoDee` or `InThreeDee` inside the original patch. The three local remap calls and `Invoke (Dynamic)` also belong to their own documents. Use the Learn searches above when working in a separate copy.
 
 ## Work with 2D distance fields
 
