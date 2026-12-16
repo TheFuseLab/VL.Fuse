@@ -116,6 +116,14 @@ A mesh starts with local vertices. A ray marcher starts with sample points in wo
 | --- | --- | --- | --- |
 | Use the inverse transform to move a 3D distance field with a mesh | [HowTo Transform 3D SDF](../help/Signed%20Distance%20Fields/Operations/HowTo%20Transform%203D%20SDF.vl) | `Transform 3D SDF` | At X = 0.65, turn Use Inverse off. The orange SDF moves left while the gray mesh stays on the right. Turn it back on and trace the matrix into Transform (Position) inside the delegate. |
 
+## Choose coordinates for a material
+
+Follow the same patch of color while the torus moves. ObjectSpace gives each point on the surface a fixed set of coordinates. WorldSpace samples the noise field at the point's current position in the scene.
+
+| Task | Patch | Learn search | What to look for |
+| --- | --- | --- | --- |
+| Compare object space and world space noise in a moving material | [HowTo Patch a Material](../help/Material/HowTo%20Patch%20a%20Material.vl) | `Patch a Material` | Toggle Move Right on and off, then enable Use WorldSpace and repeat. The pattern travels with the torus in ObjectSpace. In WorldSpace the torus moves through the pattern. Turn both switches off to reset. Trace both Noise outputs into PBRMaterial (Fuse). |
+
 ## Continue into rendering and simulation
 
 These are follow-up examples. Start with the small graph before exploring the larger scenes. For simulations, compare new events after restoring a control. Earlier state can persist.
