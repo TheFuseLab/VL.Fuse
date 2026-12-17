@@ -215,6 +215,28 @@ Start with [domain and co-domain](../help/Introduction/Explanation%20What%20are%
 | Compare two animated wave presets | [Reference WaveNoise](../help/Noise/Other%20Noises/Reference%20WaveNoise.vl) | `Reference WaveNoise` | Change Frequency on WaveNoise from 9 to 3. Watch the spacing on the left. Restore 9. The right preset has its own motion and scale. |
 | Compare a gyroid with other periodic surfaces | [Reference GyroidNoise](../help/Noise/Other%20Noises/Reference%20GyroidNoise.vl) | `Reference GyroidNoise` | Set the first SurfaceFunction to Diamond. Compare the first and third previews, then restore Gyroid. The scene uses a separate selector. |
 
+## Apply noise
+
+Follow the field to the input it controls. The first example builds the field. The next two move vertices, either through a material or directly in a draw shader. Clip changes which pixels survive. Domain distortion changes where the field is sampled. The first four examples open a scene window. The last two use editor previews.
+
+Before trying the first example, see [how FBM combines octaves](../help/Noise/Explanation%20What%20is%20Fractal%20Brownian%20Motion%20%28FBM%29.vl). To compare the shapes of the fields themselves, return to [Noise](#noise).
+
+### Build a field and move vertices
+
+| Task | Patch | Learn search | What to look for |
+| --- | --- | --- | --- |
+| Add detail to a surface with FBM | [HowTo Use FBM](../help/Noise/HowTo%20Use%20FBM.vl) | `HowTo Use FBM` | Set Octaves on the right from 8 to 1. Compare both previews at the same time. Restore 8 and look for the extra detail in the scene. |
+| Use noise as a heightmap on a plane | [HowTo Use noise as a heightmap](../help/Noise/HowTo%20Use%20noise%20as%20a%20heightmap.vl) | `HowTo Use noise as a heightmap` | Wait for the material to appear in the scene window. Change Strength from 1 to 0. Look along the edge of the plane, then restore 1. |
+| Displace sphere vertices with noise | [HowTo Use noise for displacement](../help/Noise/HowTo%20Use%20noise%20for%20displacement.vl) | `HowTo Use noise for displacement` | Set Scale B from 2.43 to 1. Both Lerp endpoints now give the same radius scale. Watch the color move on the round sphere. Restore 2.43. |
+
+### Discard pixels or change the sample position
+
+| Task | Patch | Learn search | What to look for |
+| --- | --- | --- | --- |
+| Cut holes in a sphere with Clip | [HowTo Use noise for clip](../help/Noise/HowTo%20Use%20noise%20for%20clip.vl) | `HowTo Use noise for clip` | Change Reject from -1 to 1. Both switch paths now keep their pixels. The holes close and the color keeps moving. Restore -1. |
+| Warp grid coordinates with DomainDistortion | [HowTo Use noise for domain distortion](../help/Noise/HowTo%20Use%20noise%20for%20domain%20distortion.vl) | `HowTo Use noise for domain distortion` | Set Warp strength from (1, 1) to (0, 0). Compare the middle grid and noise with the originals above. Restore (1, 1). The bottom pair uses separate controls. |
+| Chain several warps with texture based FBM | [Example FBM Warp Noise](../help/Noise/Other%20Noises/Example%20FBM%20Warp%20Noise.vl) | `Example FBM Warp Noise` | Change Octaves from 8 to 1. Read Warp 0, Warp 1 and Warp 2 from left to right, then compare Output on the far left. Restore 8. |
+
 ## Work with 2D distance fields
 
 Return to the rectangle to render a field as a color. For the underlying sign convention, revisit the circle in the first section.
