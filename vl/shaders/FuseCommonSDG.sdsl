@@ -2,13 +2,24 @@ shader FuseCommonSDG
 {
 	// HLSL Converted Shader Code
 
-// Forward declaration for sdgTrapezoid's out parameter if needed,
-// but it's usually fine if functions are defined before use or if it's clear.
+// Preserve the sign and every nonzero length. A zero offset gives no direction.
+float2 sdgGradient(float2 offset, float signedLength)
+{
+    if (signedLength == 0.0f) return float2(0.0f, 0.0f);
+    return offset / signedLength;
+}
+
+// Collapsed edges project to their start point.
+float sdgProjection(float2 delta, float2 edge)
+{
+    float len2 = dot(edge, edge);
+    return dot(delta, edge) / (len2 == 0.0f ? 1.0f : len2);
+}
 
 float3 sdgCircle(in float2 p, in float r)
 {
     float l = length(p);
-    float2 grad = p / l;
+    float2 grad = sdgGradient(p, l);
     return float3(l - r, grad.x, grad.y);
 }
 
@@ -25,12 +36,12 @@ float3 sdgPie(in float2 p, in float2 c, in float r)
     float3 res_val;
     if (n > m)
     {
-        float2 grad = p / l;
+        float2 grad = sdgGradient(p, l);
         res_val = float3(n, grad.x, grad.y);
     }
     else
     {
-        float2 grad = q_pie / m; // Use q_pie
+        float2 grad = sdgGradient(q_pie, m); // Use q_pie
         res_val = float3(m, grad.x, grad.y);
     }
     return float3(res_val.x, s * res_val.y, res_val.z);
@@ -56,14 +67,14 @@ float3 sdgArc(in float2 p, in float2 sca, in float2 scb, in float ra, in float r
         float d = length(w);
         // GLSL: vec2(s*w.x,w.y)*ma -> row_vector * matrix
         float2 grad_mul_result = mul(float2(s * w.x, w.y), ma);
-        float2 grad = grad_mul_result / d;
+        float2 grad = sdgGradient(grad_mul_result, d);
         return float3(d - rb, grad.x, grad.y);
     }
     else
     {
         float l = length(q_arc); // Use q_arc
         float w = l - ra;
-        float2 grad = sign(w) * q_arc / l; // Use q_arc
+        float2 grad = sdgGradient(sign(w) * q_arc, l); // Use q_arc
         return float3(abs(w) - rb, grad.x, grad.y);
     }
 }
@@ -72,15 +83,15 @@ float3 sdgTriangleIsosceles(in float2 p, in float2 q_tri) // Renamed q to q_tri
 {
     float w = sign(p.x);
     p.x = abs(p.x);
-    float2 a = p - q_tri * clamp(dot(p, q_tri) / dot(q_tri, q_tri), 0.0f, 1.0f);
-    float2 b = p - float2(q_tri.x * clamp(p.x / q_tri.x, 0.0f, 1.0f), q_tri.y); // q_tri.y * 1.0
+    float2 a = p - q_tri * clamp(sdgProjection(p, q_tri), 0.0f, 1.0f);
+    float2 b = p - float2(min(p.x, max(q_tri.x, 0.0f)), q_tri.y);
     float k = sign(q_tri.y);
     float l1 = dot(a, a);
     float l2 = dot(b, b);
     float d_val = sqrt((l1 < l2) ? l1 : l2); // Renamed d to d_val
     float2 g = (l1 < l2) ? a : b;
     float s = max(k * (p.x * q_tri.y - p.y * q_tri.x), k * (p.y - q_tri.y));
-    float2 grad = float2(w * g.x, g.y) / d_val;
+    float2 grad = sdgGradient(float2(w * g.x, g.y), d_val);
     return float3(d_val, grad.x, grad.y) * sign(s);
 }
 
@@ -95,7 +106,7 @@ float3 sdgQuad(in float2 p, in float2 v0, in float2 v1, in float2 v2, in float2 
     {
         float2 e = v1 - v0;
         float2 w = p - v0;
-        float2 q_edge = w - e * clamp(dot(w, e) / dot(e, e), 0.0f, 1.0f); // Renamed q to q_edge
+        float2 q_edge = w - e * clamp(sdgProjection(w, e), 0.0f, 1.0f); // Renamed q to q_edge
         float d = dot(q_edge, q_edge);
         float s = gs * cro(w, e);
         res = float4(d, q_edge.x, q_edge.y, s);
@@ -105,7 +116,7 @@ float3 sdgQuad(in float2 p, in float2 v0, in float2 v1, in float2 v2, in float2 
     {
         float2 e = v2 - v1;
         float2 w = p - v1;
-        float2 q_edge = w - e * clamp(dot(w, e) / dot(e, e), 0.0f, 1.0f);
+        float2 q_edge = w - e * clamp(sdgProjection(w, e), 0.0f, 1.0f);
         float d = dot(q_edge, q_edge);
         float s = gs * cro(w, e);
         // res = float4( (d<res.x) ? float3(d,q_edge.x,q_edge.y) : res.xyz, (s>res.w) ? s : res.w );
@@ -121,7 +132,7 @@ float3 sdgQuad(in float2 p, in float2 v0, in float2 v1, in float2 v2, in float2 
     {
         float2 e = v3 - v2;
         float2 w = p - v2;
-        float2 q_edge = w - e * clamp(dot(w, e) / dot(e, e), 0.0f, 1.0f);
+        float2 q_edge = w - e * clamp(sdgProjection(w, e), 0.0f, 1.0f);
         float d = dot(q_edge, q_edge);
         float s = gs * cro(w, e);
         // res = float4( (d<res.x) ? float3(d,q_edge.x,q_edge.y) : res.xyz, (s>res.w) ? s : res.w );
@@ -136,7 +147,7 @@ float3 sdgQuad(in float2 p, in float2 v0, in float2 v1, in float2 v2, in float2 
     {
         float2 e = v0 - v3;
         float2 w = p - v3;
-        float2 q_edge = w - e * clamp(dot(w, e) / dot(e, e), 0.0f, 1.0f);
+        float2 q_edge = w - e * clamp(sdgProjection(w, e), 0.0f, 1.0f);
         float d = dot(q_edge, q_edge);
         float s = gs * cro(w, e);
         // res = float4( (d<res.x) ? float3(d,q_edge.x,q_edge.y) : res.xyz, (s>res.w) ? s : res.w );
@@ -149,7 +160,7 @@ float3 sdgQuad(in float2 p, in float2 v0, in float2 v1, in float2 v2, in float2 
 
     // distance and sign
     float d_final = sqrt(res.x) * sign(res.w); // Renamed d to d_final
-    float2 grad = res.yz / d_final;
+    float2 grad = sdgGradient(res.yz, d_final);
     return float3(d_final, grad.x, grad.y);
 }
 
@@ -171,7 +182,7 @@ float3 sdgCross(in float2 p, in float2 b)
     }
     else
     {
-        float2 grad_o_l = o / l;
+        float2 grad_o_l = sdgGradient(o, l);
         r_val = float3(l, grad_o_l.x, grad_o_l.y);
     }
 
@@ -183,10 +194,10 @@ float3 sdgSegment(in float2 p, in float2 a, in float2 b, in float radius)
 {
     float2 ba = b - a;
     float2 pa = p - a;
-    float h = clamp(dot(pa, ba) / dot(ba, ba), 0.0f, 1.0f);
+    float h = clamp(sdgProjection(pa, ba), 0.0f, 1.0f);
     float2 q_seg = pa - h * ba; // Renamed q to q_seg
     float d = length(q_seg);
-    float2 grad = q_seg / d;
+    float2 grad = sdgGradient(q_seg, d);
     return float3(d - radius, grad.x, grad.y);
 }
 
@@ -205,7 +216,7 @@ float3 sdgHexagon(in float2 p, in float r)
     //         [ -k.x   k.y ]
     float2x2 mat_hex = float2x2(-k_hexagon.y, -k_hexagon.x, -k_hexagon.x, k_hexagon.y);
     float2 g = (w < 0.0f) ? mul(mat_hex, p) : p;
-    float2 grad = s * g / d_hex;
+    float2 grad = sdgGradient(s * g, d_hex);
     return float3(d_hex, grad.x, grad.y);
 }
 
@@ -214,21 +225,21 @@ float3 sdgVesica(float2 p, float r, float d_vesica_param) // Renamed d to d_vesi
     float2 s = sign(p);
     p = abs(p);
 
-    float b = sqrt(r * r - d_vesica_param * d_vesica_param);
+    float b = sqrt(max(r * r - d_vesica_param * d_vesica_param, 0.0f));
 
     float3 res_val;
     if ((p.y - b) * d_vesica_param > p.x * b)
     {
         float2 q_ves = float2(p.x, p.y - b); // Renamed q to q_ves
         float l = length(q_ves) * sign(d_vesica_param);
-        float2 grad_q = q_ves / l;
+        float2 grad_q = sdgGradient(q_ves, l);
         res_val = float3(l, grad_q.x, grad_q.y);
     }
     else
     {
         float2 q_ves = float2(p.x + d_vesica_param, p.y); // Renamed q to q_ves
         float l = length(q_ves);
-        float2 grad_q = q_ves / l;
+        float2 grad_q = sdgGradient(q_ves, l);
         res_val = float3(l - r, grad_q.x, grad_q.y);
     }
     float2 final_grad = res_val.yz * s;
@@ -258,7 +269,7 @@ float3 sdgParallelogram(in float2 p, float wi, float he, float sk)
         v = -v;
     }
     float2 q_para = p - float2(wi, 0.0f); // Renamed q to q_para
-    q_para -= e * clamp(dot(q_para, e) / dot(e, e), -1.0f, 1.0f);
+    q_para -= e * clamp(sdgProjection(q_para, e), -1.0f, 1.0f);
     float d_para = dot(q_para, q_para); // Renamed d to d_para
     s = abs(s) - wi * he;
 
@@ -272,7 +283,7 @@ float3 sdgParallelogram(in float2 p, float wi, float he, float sk)
     // signed distance
     float d_final = sqrt(dsg.x) * sign(dsg.w); // Renamed d to d_final
     // and gradient
-    float2 grad = dsg.yz / d_final;
+    float2 grad = sdgGradient(dsg.yz, d_final);
     return float3(d_final, grad.x, grad.y);
 }
 
@@ -281,14 +292,17 @@ float3 sdMoon(float2 p, float d_moon_param, float ra, float rb) // Renamed d to 
     float s = sign(p.y);
     p.y = abs(p.y);
 
-    float a = (ra * ra - rb * rb + d_moon_param * d_moon_param) / (2.0f * d_moon_param);
+    // Concentric circles have no intersection to test.
+    float a = 0.0f;
+    if (d_moon_param != 0.0f)
+        a = (ra * ra - rb * rb + d_moon_param * d_moon_param) / (2.0f * d_moon_param);
     float b = sqrt(max(ra * ra - a * a, 0.0f));
     if (d_moon_param * (p.x * b - p.y * a) > d_moon_param * d_moon_param * max(b - p.y, 0.0f))
     {
         float2 w = p - float2(a, b);
         float d_len = length(w); // Renamed d to d_len
         w.y *= s;
-        float2 grad = w / d_len;
+        float2 grad = sdgGradient(w, d_len);
         return float3(d_len, grad.x, grad.y);
     }
 
@@ -303,41 +317,49 @@ float3 sdMoon(float2 p, float d_moon_param, float ra, float rb) // Renamed d to 
 
     if (d1 > d2)
     {
-        float2 grad1 = w1 / l1;
+        float2 grad1 = sdgGradient(w1, l1);
         return float3(d1, grad1.x, grad1.y);
     }
     else
     {
-        float2 grad2 = -w2 / l2;
+        float2 grad2 = sdgGradient(-w2, l2);
         return float3(d2, grad2.x, grad2.y);
     }
 }
 
 float3 sdgEllipse(float2 p, in float2 ab)
 {
+    if (ab.x == ab.y) return sdgCircle(p, ab.x);
+    if (ab.x == 0.0f || ab.y == 0.0f) return sdgSegment(p, -ab, ab, 0.0f);
+
     float2 sp = sign(p);
     p = abs(p);
 
-    bool s_inside = dot(p / ab, p / ab) > 1.0f; // Renamed s to s_inside
-    float w_angle = atan2(p.y * ab.x, p.x * ab.y); // Renamed w to w_angle
-    if (!s_inside) w_angle = (ab.x * (p.x - ab.x) < ab.y * (p.y - ab.y)) ? 1.570796327f : 0.0f;
+    bool outside = dot(p / ab, p / ab) > 1.0f;
+    float w_angle;
+    if (outside) w_angle = atan2(p.y * ab.x, p.x * ab.y);
+    else w_angle = (ab.x * (p.x - ab.x) < ab.y * (p.y - ab.y)) ? 1.570796327f : 0.0f;
 
     for (int i = 0; i < 4; i++)
     {
         float2 cs = float2(cos(w_angle), sin(w_angle));
         float2 u = ab * cs; // cs.xy is fine too
         float2 v = ab * float2(-cs.y, cs.x);
-        w_angle = w_angle + dot(p - u, v) / (dot(p - u, u) + dot(v, v));
+        float denominator = dot(p - u, u) + dot(v, v);
+        if (denominator != 0.0f) w_angle += dot(p - u, v) / denominator;
     }
     float2 q_ellipse = ab * float2(cos(w_angle), sin(w_angle)); // Renamed q to q_ellipse
 
     float d_ellipse = length(p - q_ellipse); // Renamed d to d_ellipse
-    float2 grad_ellipse = sp * (p - q_ellipse) / d_ellipse;
-    return float3(d_ellipse, grad_ellipse.x, grad_ellipse.y) * (s_inside ? 1.0f : -1.0f);
+    float2 grad_ellipse = sdgGradient(sp * (p - q_ellipse), d_ellipse);
+    return float3(d_ellipse, grad_ellipse.x, grad_ellipse.y) * (outside ? 1.0f : -1.0f);
 }
 
 float3 sdParabola(in float2 pos, in float wi, in float he, in float radius)
 {
+    if (he == 0.0f) return sdgSegment(pos, float2(-wi, 0.0f), float2(wi, 0.0f), radius);
+    if (wi == 0.0f) return sdgSegment(pos, float2(0.0f, 0.0f), float2(0.0f, he), radius);
+
     float s = sign(pos.x);
     pos.x = abs(pos.x);
 
@@ -350,14 +372,13 @@ float3 sdParabola(in float2 pos, in float wi, in float he, in float radius)
     if (h > 0.0f) // 1 root
     {
         float r = sqrt(h);
-        x = pow(q_par + r, 1.0f / 3.0f) + pow(abs(q_par - r), 1.0f / 3.0f) * sign(p_par);
+        x = pow(abs(q_par + r), 1.0f / 3.0f) + pow(abs(q_par - r), 1.0f / 3.0f) * sign(p_par);
     }
     else // 3 roots
     {
         float r = sqrt(p_par);
-        // For acos(x/ (p*r)) part, ensure p*r is not zero if q_par is also zero.
-        // The original shadertoy link might have more robust acos_approx.
-        float acos_arg = q_par / (p_par * r);
+        float acos_arg = 0.0f;
+        if (p_par != 0.0f) acos_arg = q_par / (p_par * r);
         x = 2.0f * r * cos(acos(clamp(acos_arg, -1.0f, 1.0f)) / 3.0f);
     }
 
@@ -366,7 +387,7 @@ float3 sdParabola(in float2 pos, in float wi, in float he, in float radius)
     float2 w = pos - float2(x, he - x * x / ik);
     float d_par = length(w); // Renamed d to d_par
     w.x *= s;
-    float2 grad = w / d_par;
+    float2 grad = sdgGradient(w, d_par);
     return float3(d_par - radius, grad.x, grad.y);
 }
 
@@ -377,7 +398,10 @@ float3 sdBezier(in float2 pos, in float2 A, in float2 B, in float2 C)
     float2 c = a * 2.0f;
     float2 d_bez = A - pos; // Renamed d to d_bez
 
-    float kk = 1.0f / dot(b, b);
+    // With no quadratic term the curve is a line segment.
+    float curvature2 = dot(b, b);
+    if (curvature2 == 0.0f) return sdgSegment(pos, A, C, 0.0f);
+    float kk = 1.0f / curvature2;
     float kx = kk * dot(a, b);
     float ky = kk * (2.0f * dot(a, a) + dot(d_bez, b)) / 3.0f;
     float kz = kk * dot(d_bez, a);
@@ -439,7 +463,7 @@ float3 sdBezier(in float2 pos, in float2 A, in float2 B, in float2 C)
     }
 
     res.x = sqrt(res.x);
-    res.yz /= -res.x; // HLSL allows this component-wise division
+    res.yz = sdgGradient(-res.yz, res.x);
 
     return res;
 }
@@ -468,7 +492,7 @@ float3 sdgTrapezoid(in float2 p, in float ra, float rb, float he, out float2 ocl
     {
         float2 k = float2(rb - ra, 2.0f * he);
         float2 w = p - float2(ra, -he);
-        float h_proj = clamp(dot(w, k) / dot(k, k), 0.0f, 1.0f); // Renamed h to h_proj
+        float h_proj = clamp(sdgProjection(w, k), 0.0f, 1.0f); // Renamed h to h_proj
         float2 c_side = float2(ra, -he) + h_proj * k; // Renamed c to c_side
         float2 q_side = p - c_side; // Renamed q to q_side
         float d_val = dot(q_side, q_side); // Renamed d to d_val
@@ -489,7 +513,7 @@ float3 sdgTrapezoid(in float2 p, in float ra, float rb, float he, out float2 ocl
     res.y *= sx;
     ocl.x *= sx;
 
-    float2 grad = res.yz / d_final;
+    float2 grad = sdgGradient(res.yz, d_final);
     return float3(d_final, grad.x, grad.y);
 }
 
@@ -540,7 +564,7 @@ float3 sdgHeart(in float2 p)
         float3 d2 = float3(dot(q2, q2), q2.x, q2.y);
         float3 d_heart = (d1.x < d2.x) ? d1 : d2; // Renamed d to d_heart
         d_heart.x = sqrt(d_heart.x);
-        d_heart.yz /= d_heart.x;
+        d_heart.yz = sdgGradient(d_heart.yz, d_heart.x);
         d_heart *= ((p.x > p.y) ? 1.0f : -1.0f);
         d_heart.y *= sx;
         return d_heart;
@@ -589,7 +613,7 @@ float3 sdgPentagon(in float2 p, in float r)
 
     g.x *= s;
 
-    float2 grad = g / d_pent;
+    float2 grad = sdgGradient(g, d_pent);
     return float3(d_pent, grad.x, grad.y);
 }
 
@@ -597,6 +621,7 @@ float3 sdgPentagon(in float2 p, in float r)
 // .yz = ∇f(p) = {∂f(p)/∂x, ∂f(p)/∂y} with ‖∇f(p)‖<1 unfortunately
 float3 sdgSMinSmooth(in float3 a, in float3 b, in float k)
 {
+    if (k <= 0.0f) return (a.x < b.x) ? a : b;
     k *= 4.0f;
     float h = max(k - abs(a.x - b.x), 0.0f) / (2.0f * k); // Must be 2.0*k based on GLSL, not just k.
                                                         // Original GLSL: max( k-abs(a.x-b.x), 0.0 )/(2.0*k);
