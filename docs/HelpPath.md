@@ -16,7 +16,7 @@ For a first shader, open **ShaderNode** and then **Feeding values**. Continue wi
 | Compare a VL value with a GPU expression | [Explanation What is ShaderNode](../help/Introduction/Concepts/Explanation%20What%20is%20ShaderNode.vl) | `ShaderNode` | Change the first component of A from 1 to 0.5 on both sides. Look for (0.5, 0, 1) and less red. Restore 1. |
 | Share a shader input across channels | [Explanation Feeding values](../help/Introduction/Concepts/Explanation%20Feeding%20values.vl) | `Feeding values` | Change Shared from 0.25 to 0.75. In XY, X and Y increase together while Z stays at zero. Restore 0.25. |
 | Read an image at a UV position | [HowTo Sample a Texture](../help/Introduction/Concepts/HowTo%20Sample%20a%20Texture.vl) | `Sample a Texture` | Compare Sample and SampleLevel at the marker. |
-| Choose coordinates and output types for noise | [Explanation What are noise domain and co-domain](../help/Introduction/Explanation%20What%20are%20noise%20domain%20and%20co-domain.vl) | `Noise domain` | Compare scalar and vector outputs for the same input dimension. |
+| Choose coordinates and output types for noise | [Explanation What are noise domain and co-domain](../help/Introduction/Explanation%20What%20are%20noise%20domain%20and%20co-domain.vl) | `Noise domain` | Change the top left Frequency from (3, 3) to (6, 3). Compare the horizontal spacing with the unchanged vector field. Restore (3, 3). |
 | Read the sign of a distance | [Explanation What is a Signed Distance Field](../help/Introduction/Explanation%20What%20is%20a%20Signed%20Distance%20Field.vl) | `Signed distance field` | Find the center, boundary and exterior. Try a smaller radius. |
 
 ## Inspect a result
@@ -170,6 +170,50 @@ Start with the color coordinates. Use the same endpoints to compare interpolatio
 | Compare contrast, vibrance and sharpness on a photograph | [Reference Contrast](../help/Color/Reference%20Contrast.vl) | `Reference Contrast` | Change Strength above Contrast from 0.18 to 0. Compare with the source image, then restore 0.18. |
 | Adjust a photograph in OKLab | [Reference OkLabAdjust](../help/Color/Reference%20OkLabAdjust.vl) | `Reference OkLabAdjust` | Turn Apply off to bypass OKLabAdjust. Watch the building shadows in the same preview. Turn Apply back on. |
 | Compare tone mapping curves on an HDR image | [Reference ToneMap](../help/Color/Reference%20ToneMap.vl) | `Reference ToneMap` | Change the first Index from Linear to Uncharted2. Compare the lamps and sky with the Uncharted2 preview below. Restore Linear. |
+
+## Noise
+
+Start with [domain and co-domain](../help/Introduction/Explanation%20What%20are%20noise%20domain%20and%20co-domain.vl) to choose input and output dimensions. For a visual comparison of six patterns, jump to the last group in Reference Noise node parameters. Use the patch titles below to find these comparisons in Learn. F1 on the shared Noise nodes leads back to the introduction. F1 on FBM opens [HowTo Use FBM](../help/Noise/HowTo%20Use%20FBM.vl). For a particle example, see [Example NoiseFields](../help/Calculus/VectorFields/Example%20NoiseFields.vl).
+
+### Components and pattern selection
+
+| Task | Patch | Learn search | What to look for |
+| --- | --- | --- | --- |
+| Read the X and Y components of vector noise | [Explanation Scalar and vector noises](../help/Noise/Explanation%20Scalar%20and%20vector%20noises.vl) | `Explanation Scalar and vector noises` | Set the vector Frequency to (6, 3). Match red and green to the two grayscale views. The scalar field stays fixed. Restore (3, 3). |
+| Compare six noise types at the same scale | [Reference Noise node parameters](../help/Noise/Reference%20Noise%20node%20parameters.vl) | `Reference Noise node parameters` | In the last group change Grid frequency from (4, 4) to (8, 4). Compare Sine, ValueNoise, GradientNoise, Simplex, WorleySimple and Random. Restore (4, 4). |
+
+### Octaves and volume density
+
+| Task | Patch | Learn search | What to look for |
+| --- | --- | --- | --- |
+| Build fractal Brownian motion from a sine wave | [Explanation What is Fractal Brownian Motion (FBM)](../help/Noise/Explanation%20What%20is%20Fractal%20Brownian%20Motion%20%28FBM%29.vl) | `Explanation What is Fractal Brownian Motion (FBM)` | Reduce Octaves from 4 to 1. Compare the lower curve with the sine above it. Restore 4 to see the extra detail. |
+| Use FBMRootNoise for volume density | [Reference FBMRootNoise](../help/Noise/Other%20Noises/Reference%20FBMRootNoise.vl) | `Reference FBMRootNoise` | Change Lacunarity from 0.59 to 1.9. Compare the four channels and the raymarched volume. At 1.9 the fine detail can make the volume look almost solid. Restore 0.59. |
+
+### Cells and distances
+
+| Task | Patch | Learn search | What to look for |
+| --- | --- | --- | --- |
+| Find cell edges from Worley distances | [Explanation What is Worley Noise](../help/Noise/Explanation%20What%20is%20Worley%20Noise.vl) | `Explanation What is Worley Noise` | Set the first Jitter to 0 to align the seeds. Restore 0.87. Below, look for small differences between F2 and F1 along cell boundaries. |
+| Compare Worley distance metrics | [Reference WorleyNoise](../help/Noise/Reference%20WorleyNoise.vl) | `Reference WorleyNoise` | Set the upper Jitter to 0. Compare Euclidean and Minkowski distances for the same seeds. Restore 0.79. |
+| Blend neighboring cells with Voronoise | [Reference Voronoise](../help/Noise/Other%20Noises/Reference%20Voronoise.vl) | `Reference Voronoise` | Change v above the 2D field from 0.41 to 0. Compare the boundaries and the derivatives. Restore 0.41. |
+
+### Direction and derivatives
+
+| Task | Patch | Learn search | What to look for |
+| --- | --- | --- | --- |
+| Read the slope of a sine field | [Reference SinNoise](../help/Noise/Other%20Noises/Reference%20SinNoise.vl) | `Reference SinNoise` | Change 2D scale from 4.53 to 9. Compare the spacing in the value and derivative images. Restore 4.53. |
+| Rotate the bands of Gabor noise | [Reference GaborNoise](../help/Noise/Other%20Noises/Reference%20GaborNoise.vl) | `Reference GaborNoise` | Set Orientation to 0.25. Compare the 2D bands and derivatives with the independent lower pair. Restore -0.06. |
+| Steer Gavoronoise and drive erosion with a slope | [Reference Gavoronoise](../help/Noise/Other%20Noises/Reference%20Gavoronoise.vl) | `Reference Gavoronoise` | Follow Direction on the left. On the right, set Frequency to (2, 2). Compare height and gradient detail. Restore (0.55, 0.55). |
+| Change the sharpness of ShardNoise | [Reference ShardNoise](../help/Noise/Other%20Noises/Reference%20ShardNoise.vl) | `Reference ShardNoise` | Lower sharpness from 17.12 to 2. Compare the 2D edges and their derivatives. Restore 17.12. |
+
+### Value noise, waves and periodic surfaces
+
+| Task | Patch | Learn search | What to look for |
+| --- | --- | --- | --- |
+| Compare ValueNoise dimensions and interpolation | [Reference ValueNoise](../help/Noise/Other%20Noises/Reference%20ValueNoise.vl) | `Reference ValueNoise` | Change Grid scale from 15.57 to 5. Read inputs down and outputs across. Compare cell sizes with the separate hash examples. Restore 15.57. |
+| Sample two channels of value noise from a texture | [Reference Texture Based ValueNoise](../help/Noise/Other%20Noises/Reference%20Texture%20Based%20ValueNoise.vl) | `Reference Texture Based ValueNoise` | Set Domain scale to 5. Match red and green to the two grayscale fields. Restore 18.5. |
+| Compare two animated wave presets | [Reference WaveNoise](../help/Noise/Other%20Noises/Reference%20WaveNoise.vl) | `Reference WaveNoise` | Change Frequency on WaveNoise from 9 to 3. Watch the spacing on the left. Restore 9. The right preset has its own motion and scale. |
+| Compare a gyroid with other periodic surfaces | [Reference GyroidNoise](../help/Noise/Other%20Noises/Reference%20GyroidNoise.vl) | `Reference GyroidNoise` | Set the first SurfaceFunction to Diamond. Compare the first and third previews, then restore Gyroid. The scene uses a separate selector. |
 
 ## Work with 2D distance fields
 
