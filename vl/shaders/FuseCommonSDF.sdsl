@@ -1716,6 +1716,12 @@ shader FuseCommonSDF : FuseCoreMath, FuseCoreTransform, FuseCoreDomain, FuseCore
 	}
 
 
+	// GridSDF needs only the signed distance to the cell border.
+	float fHexGridDistance(float2 p, float r)
+	{
+		return fHexGrid(p, r).x;
+	}
+
 	// sample 3D distance field texture
 	float fDistVolume (float3 p, Texture3D dfTex, SamplerState s, float4x4 invMat ={ 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1 }, bool repeat = false)
 	{

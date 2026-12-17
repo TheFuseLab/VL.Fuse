@@ -24,15 +24,23 @@ public class SdfShapeTests
         private readonly Dictionary<string, XElement> elements;
         private readonly Dictionary<string, string> drivers;
 
-        public SdfGraph(string process, string function)
+        public SdfGraph(string process, string function) : this(FindProcess(process, function)) { }
+
+        private static XElement FindProcess(string process, string function)
         {
             var file = Path.Combine(TestContext.CurrentContext.TestDirectory, "../../../../vl/Fuse.SDF.vl");
-            patch = XDocument.Load(file).Descendants("Node").Single(n => (string)n.Attribute("Name") == process
+            return XDocument.Load(file).Descendants("Node").Single(n => (string)n.Attribute("Name") == process
                 && n.Descendants("Pad").Any(p => (string)p.Attribute("Value") == function)
                 && n.Elements("Patch").Elements("Patch").Elements("Pin").Any(p => (string)p.Attribute("Name") == "~Domain"
                     && p.Descendants("Choice").Any(c => (string)c.Attribute("Name") == "Vector3"))).Element("Patch");
+        }
+
+        public SdfGraph(XElement patch)
+        {
+            this.patch = patch;
             elements = patch.Descendants().Where(e => e.Attribute("Id") != null).ToDictionary(e => e.Attribute("Id").Value);
-            drivers = patch.Elements("Link").Select(l => l.Attribute("Ids").Value.Split(','))
+            drivers = patch.Elements("Link").Where(l => (bool?)l.Attribute("IsFeedback") != true)
+                .Select(l => l.Attribute("Ids").Value.Split(','))
                 .ToDictionary(ids => ids[^1], ids => ids[0]);
         }
 
@@ -77,6 +85,107 @@ public class SdfShapeTests
         Assert.That(julia.Parent, Is.SameAs(graph.Update));
         Assert.That((string)julia.Attribute("Name"), Is.EqualTo("Julia"));
         Assert.That(julia.Descendants("Choice").Any(c => (string)c.Attribute("Name") == "Vector4"), Is.True);
+    }
+
+    private static XElement HelpPatch(string path)
+    {
+        var file = Path.Combine(TestContext.CurrentContext.TestDirectory, "../../../../help", path + ".vl");
+        return XDocument.Load(file).Descendants("Node")
+            .Single(n => (string)n.Attribute("Name") == "Application").Element("Patch");
+    }
+
+    private static IEnumerable<XElement> Calls(XElement patch, string name) =>
+        patch.Descendants("Node").Where(n => n.Element(XName.Get("NodeReference", "property"))?
+            .Elements("Choice").Any(c => (string)c.Attribute("Name") == name) == true);
+
+    [TestCase("General/Example Fuse Hero Image", 1)]
+    [TestCase("Particles/Simulation/HowTo Use Collision", 2)]
+    [TestCase("Signed Distance Fields/Operations/Reference SDF Operations", 1)]
+    public void SdfSamplesUseTheInverseMatrix(string path, int count)
+    {
+        var patch = HelpPatch(path);
+        var graph = new SdfGraph(patch);
+        Assert.That(Calls(patch, "TransformSDF (3D)"), Is.Empty);
+        var transforms = Calls(patch, "Transform (Position)").ToArray();
+        Assert.That(transforms, Has.Length.EqualTo(count));
+        foreach (var transform in transforms)
+        {
+            var matrix = graph.Source(transform, "Input");
+            Assert.That(SdfGraph.Operation(matrix), Is.EqualTo("TransformTRSWithInverse"));
+            Assert.That((string)matrix.Attribute("Name"), Is.EqualTo("InverseMatrix"));
+        }
+    }
+
+    [Test]
+    public void ScaledFrameCorrectsTheDistanceWithTheSameInverseMatrix()
+    {
+        var patch = HelpPatch("Signed Distance Fields/Operations/Reference SDF Operations");
+        var graph = new SdfGraph(patch);
+        var distance = graph.Source(Calls(patch, "SetViewerID").Single(), "Input");
+        Assert.That(SdfGraph.Operation(distance), Is.EqualTo("/"));
+        var sample = graph.Source(distance.Parent, "Input").Parent;
+        var local = graph.Source(sample, "Arg");
+        Assert.That(SdfGraph.Operation(local), Is.EqualTo("Transform (Position)"));
+        var maximum = graph.Source(distance.Parent, "Input 2");
+        Assert.That(SdfGraph.Operation(maximum), Is.EqualTo("MaxComponent"));
+        var scale = graph.Source(maximum.Parent, "Input");
+        Assert.That(SdfGraph.Operation(scale), Is.EqualTo("GetScale"));
+        Assert.That(graph.Source(scale.Parent, "Input"), Is.SameAs(graph.Source(local.Parent, "Input")));
+    }
+
+    [TestCase("HowTo Create a custom combination operation", "~Domain")]
+    [TestCase("Operations/Reference SDF Operations", "Arg")]
+    public void ExtrusionSamplesTheProfileAtXyAndKeepsZForDepth(string path, string positionPin)
+    {
+        var patch = HelpPatch("Signed Distance Fields/" + path);
+        var graph = new SdfGraph(patch);
+        var extrude = Calls(patch, "ExtrudeSDF").Single();
+        var profile = graph.Source(extrude, "Input").Parent;
+        var xy = graph.Source(profile, positionPin);
+        Assert.That(SdfGraph.Operation(xy), Is.EqualTo("xy"));
+        Assert.That(graph.Source(xy.Parent, "Input"), Is.SameAs(graph.Source(extrude, "~Domain")));
+        if (positionPin != "~Domain") return;
+
+        // A delegate shared by the loop iterations used only the first line's endpoints.
+        var flat = Calls(patch, "LineSDF").Single(n => n != profile);
+        foreach (var input in new[] { "From", "To", "Width" })
+            Assert.That(graph.Source(profile, input), Is.SameAs(graph.Source(flat, input)));
+    }
+
+    [Test]
+    public void FbmIntersectionSubtractsTheModulatorFromTheAccumulatedDistance()
+    {
+        var file = Path.Combine(TestContext.CurrentContext.TestDirectory, "../../../../vl/Fuse.SDF.vl");
+        var patch = XDocument.Load(file).Descendants("Node")
+            .Single(n => (string)n.Attribute("Name") == "SDFFbmIntersection").Element("Patch");
+        var graph = new SdfGraph(patch);
+        var cut = graph.Source(graph.Update, "Output");
+        Assert.That(SdfGraph.Operation(cut), Is.EqualTo("Difference"));
+        var initial = graph.Source(cut.Parent, "Input");
+        Assert.That((string)graph.Source(initial.Parent, "Delegate").Attribute("Name"), Is.EqualTo("Base SDF"));
+        Assert.That(SdfGraph.Operation(graph.Source(cut.Parent, "Input 2")), Is.EqualTo("*"));
+        Assert.That((string)graph.Source(cut.Parent, "Smooth Operation").Attribute("Name"), Is.EqualTo("Union Smooth Operation"));
+    }
+
+    [Test]
+    public void HexGridDistanceUsesOnlyTheBorderComponent()
+    {
+        var root = Path.Combine(TestContext.CurrentContext.TestDirectory, "../../../../vl");
+        var grid = XDocument.Load(Path.Combine(root, "Fuse.SDF.vl")).Descendants("Node")
+            .Single(n => (string)n.Attribute("Name") == "GridSDF");
+        Assert.That(grid.Descendants("Pad").Any(p => (string)p.Attribute("Value") == "fHexGridDistance"), Is.True);
+        var sdf = File.ReadAllText(Path.Combine(root, "shaders/FuseCommonSDF.sdsl"));
+        var shader = Function(sdf, @"float4 fHexGrid\([^)]*\)") +
+                     Function(sdf, @"float fHexGridDistance\([^)]*\)") + @"
+            RWStructuredBuffer<float> results : register(u0);
+            [numthreads(1,1,1)]
+            void main()
+            {
+                float2 p = float2(0.31, -1.7);
+                results[0] = fHexGridDistance(p, 0.07) - fHexGrid(p, 0.07).x;
+                results[1] = fHexGridDistance(-p, 0.17) - fHexGridDistance(p, 0.07);
+            }";
+        AssertShaderResults(shader, [0f, -0.1f]);
     }
 
     // Compile the actual SDSL function bodies without the surrounding Stride mixin.
