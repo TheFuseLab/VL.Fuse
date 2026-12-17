@@ -197,10 +197,12 @@ shader FuseCoreMathMap: FuseCoreMath
 	float mapMirror(float input, float InMin, float InMax, float OutMin, float OutMax)
 	{
 		float range = InMax - InMin;
-		float normalized = (input - InMin) / range;	
-		normalized = 1-2*abs(frac(normalized*.5)-.5);
-		float output = OutMin + (normalized % 1) * (OutMax - OutMin);
-		return output;
+		if (range == 0.0f) return OutMin;
+
+		// A full cycle spans two intervals. Keep both turning points, including 1.
+		float phase = frac(abs((input - InMin) / range) * 0.5f);
+		float mirrored = 2.0f * min(phase, 1.0f - phase);
+		return lerp(OutMin, OutMax, mirrored);
 	}
 
 
