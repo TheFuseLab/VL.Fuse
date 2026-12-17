@@ -18,8 +18,6 @@ public class Delegate<T> : ShaderNode<T>, IDelegate
     {
         Parameters = theParameters ?? [];
 
-        FunctionName = Name + "_" + HashCode;
-
         if (theDelegate != null) BuildFunction(theDelegate);
     }
 
@@ -29,7 +27,7 @@ public class Delegate<T> : ShaderNode<T>, IDelegate
 
     public sealed override IDictionary<string, string> Functions { get; protected set; }
 
-    public virtual string FunctionName { get; }
+    public virtual string FunctionName => ID;
 
     public static List<IFunctionParameter> GetUniqueParameters(List<IFunctionParameter> parameters)
     {
@@ -45,8 +43,6 @@ public class Delegate<T> : ShaderNode<T>, IDelegate
     {
         _delegate = theDelegate;
 
-        theDelegate.CheckHashCodes();
-
         // A function is declared outside the caller's loop. Pass free indices explicitly
         // while leaving indices declared by loops in the function body local.
         var arguments = BuildArguments(Parameters);
@@ -60,18 +56,32 @@ public class Delegate<T> : ShaderNode<T>, IDelegate
                 arguments += (arguments.Length > 0 ? ", " : "") + "in int " + index.ID;
         }
 
+        _arguments = arguments;
+        theDelegate.PropertiesForTree().ForEach(kv => AddProperties(kv.Key, kv.Value));
+
+        // Standalone delegates are usable immediately. A surrounding shader may
+        // later assign different names to this function and its captured fields.
+        new CheckIdsVisitor().Visit(this, 0);
+    }
+
+    private string _arguments;
+
+    internal override void PrepareFunctions(CheckIdsVisitor names)
+    {
+        if (_delegate == null) return;
+        _delegate.PreOrderVisit(names);
         Functions = new Dictionary<string, string>();
 
         var functionValueMap = new Dictionary<string, string>
         {
             { "resultType", TypeHelpers.GetGpuType<T>() },
             { "functionName", FunctionName },
-            { "arguments", arguments },
-            { "functionImplementation", theDelegate.BuildSourceCode() },
-            { "result", theDelegate.ID }
+            { "arguments", _arguments },
+            { "functionImplementation", _delegate.BuildSourceCode() },
+            { "result", _delegate.ID }
         };
         string functionCode;
-        if (TypeHelpers.IsVoidNode(theDelegate))
+        if (TypeHelpers.IsVoidNode(_delegate))
             functionCode = @"${resultType} ${functionName}(${arguments}){
                 ${functionImplementation}
             }";
@@ -81,8 +91,7 @@ public class Delegate<T> : ShaderNode<T>, IDelegate
                 return ${result};
             }";
         Functions.Add(FunctionName, ShaderNodesUtil.Evaluate(functionCode, functionValueMap) + Environment.NewLine);
-        theDelegate.FunctionMap().ForEach(kv2 => Functions.Add(kv2));
-        theDelegate.PropertiesForTree().ForEach(kv => { AddProperties(kv.Key, kv.Value); });
+        _delegate.FunctionMap().ForEach(kv => Functions.Add(kv));
     }
 
     private static string BuildArguments(List<IFunctionParameter> inputs)

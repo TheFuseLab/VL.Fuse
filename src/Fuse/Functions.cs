@@ -186,10 +186,28 @@ public sealed class CustomFunction<T> : AbstractFunction<T>
 
         _templateValues = theFunctionValues;
 
-        BuildFunction();
+        if (_delegates is { Count: > 0 })
+        {
+            foreach (var function in _delegates.Values)
+                function?.PropertiesForTree().ForEach(kv => AddProperties(kv.Key, kv.Value));
+
+            new CheckIdsVisitor().Visit(this, 0);
+        }
+        else BuildFunction();
     }
 
-    private string Signature => base.FunctionName + HashCode;
+    // Only templates that embed delegate calls need a per-instance signature.
+    private string Signature => (_delegates is { Count: > 0 } ? Name : base.FunctionName) + HashCode;
+
+    internal override void PrepareFunctions(CheckIdsVisitor names)
+    {
+        if (_delegates is not { Count: > 0 }) return;
+        foreach (var function in _delegates.Values)
+            if (function is AbstractShaderNode node) node.PreOrderVisit(names);
+
+        Functions.Clear();
+        BuildFunction();
+    }
 
     public override IDictionary<string, string> Functions { get; protected set; }
 
@@ -231,7 +249,6 @@ public sealed class CustomFunction<T> : AbstractFunction<T>
 
             theFunctionValueMap.Add(delegateNode.Key, delegateNode.Value.FunctionName);
             delegateNode.Value.Functions.ForEach(kv => Functions[kv.Key] = kv.Value);
-            delegateNode.Value.PropertiesForTree().ForEach(kv => { AddProperties(kv.Key, kv.Value); });
         }
     }
 

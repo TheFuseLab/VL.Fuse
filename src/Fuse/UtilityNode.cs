@@ -47,13 +47,18 @@ public class PassThroughNode<T> : ShaderNode<T>
 public class PassThroughDelegate<T> : Delegate<T>
 {
     public PassThroughDelegate(NodeContext nodeContext, string theName, AbstractShaderNode theValue) : base(nodeContext,
-        theValue, null, theName)
+        null, null, theName)
     {
-        // ReSharper disable once VirtualMemberCallInConstructor
-
         Input = theValue as Delegate<T>;
+        Functions = Input?.Functions;
         if (Input != null) CapturedIndices = Input.CapturedIndices;
         SetInputs(new List<AbstractShaderNode> { Input });
+    }
+
+    internal override void PrepareFunctions(CheckIdsVisitor names)
+    {
+        Input?.PreOrderVisit(names);
+        Functions = Input?.Functions;
     }
 
     public Delegate<T> Input { get; }

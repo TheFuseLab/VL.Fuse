@@ -1,6 +1,8 @@
 using System.Collections.Generic;
 using Fuse;
 using Fuse.compute;
+using Fuse.function;
+using System.Linq;
 using Fuse.ShaderFX;
 using NUnit.Framework;
 using VL.App.ConsoleHost;
@@ -71,6 +73,113 @@ public class ShaderGenerationTests
     private sealed class NamedInput(NodeContext context, string name) : ValueInput<float>(context, name)
     {
         public string Binding => ParameterKey.Name;
+    }
+
+    [Test]
+    public void ForEachDelegatesKeepTheirOwnCapturesAcrossRebuilds()
+    {
+        // Four CPU iterations execute the same VL nodes. Each node therefore has
+        // the same path in every iteration, but a different pair of GPU inputs.
+        var factory = new NodeSubContextFactory(NodeContext.CurrentRoot);
+        var fromSite = factory.NextSubContext();
+        var toSite = factory.NextSubContext();
+        var functionSite = factory.NextSubContext();
+        var callSite = factory.NextSubContext();
+        var starts = new List<NamedInput>();
+        var ends = new List<NamedInput>();
+        var calls = new List<Invoke1In1Out<float, float>>();
+        var functions = new List<Delegate1In1Out<float, float>>();
+        var offset = new NamedInput(factory.NextSubContext(), "offset");
+        for (var i = 0; i < 4; i++)
+        {
+            var start = new NamedInput(fromSite, "start") { Value = i };
+            var end = new NamedInput(toSite, "end") { Value = i + 1 };
+            var arg = new FunctionParameter<float>(functionSite, null);
+            var position = new Operator<float>(functionSite, [arg, offset, start, end], null, "+");
+            var fn = new Delegate1In1Out<float, float>(functionSite, position, arg);
+            starts.Add(start);
+            ends.Add(end);
+            functions.Add(fn);
+            calls.Add(new Invoke1In1Out<float, float>(callSite, fn, new ConstantValue<float>(0)));
+        }
+
+        var group = new Group(factory.NextSubContext(), calls);
+        var shader = new ToComputeFx<GpuVoid>(group);
+        shader.GenerateShaderSource(null, default);
+        var original = shader.ShaderCode;
+        void CheckBindings()
+        {
+            Assert.That(functions.Select(f => f.FunctionName).Distinct().Count(), Is.EqualTo(4));
+            var inputs = starts.Concat(ends).Append(offset).ToArray();
+            Assert.That(inputs.Select(n => n.ID).Distinct().Count(), Is.EqualTo(9));
+            foreach (var input in inputs)
+            {
+                Assert.That(input.Binding, Is.EqualTo(input.ID));
+                Assert.That(shader.ShaderCode, Does.Contain($"stage float {input.ID};"));
+            }
+            for (var i = 0; i < calls.Count; i++)
+            {
+                var function = functions[i];
+                var body = function.Functions[function.FunctionName];
+                Assert.That(body, Does.Contain(starts[i].ID).And.Contain(ends[i].ID).And.Contain(offset.ID));
+                Assert.That(calls[i].SourceCode, Does.Contain(function.FunctionName + "("));
+                Assert.That(shader.ShaderCode, Does.Contain(function.FunctionName + "("));
+            }
+        }
+        CheckBindings();
+        group.SetInputs(calls.AsEnumerable().Reverse().ToArray());
+        shader.GenerateShaderSource(null, default);
+        CheckBindings();
+        group.SetInputs(calls);
+        shader.GenerateShaderSource(null, default);
+        CheckBindings();
+        Assert.That(shader.ShaderCode, Is.EqualTo(original));
+    }
+
+    [Test]
+    public void CustomFunctionsKeepTheDelegateOfTheirOwnIteration()
+    {
+        var site = NodeContext.CurrentRoot;
+        CustomFunction<float> Wrap(Delegate0In1Out<float> function) =>
+            new(site, "wrap", "float ${signature}() { return ${sample}(); }", null, [],
+                new Dictionary<string, Fuse.Function.IDelegate>
+                {
+                    ["sample"] = new PassThroughDelegate<float>(site, "sample", function)
+                });
+
+        var a = new Delegate0In1Out<float>(site, new NamedInput(site, "value"));
+        var b = new Delegate0In1Out<float>(site, new NamedInput(site, "value"));
+        var first = Wrap(a);
+        var second = Wrap(b);
+        var group = new Group(site, [first, second]);
+        group.CheckHashCodes();
+        var map = group.FunctionMap();
+        Assert.That(map.Count, Is.EqualTo(4));
+        Assert.That(map[first.FunctionName], Does.Contain(a.FunctionName + "()"));
+        Assert.That(map[second.FunctionName], Does.Contain(b.FunctionName + "()"));
+        Assert.That(map[a.FunctionName], Is.Not.EqualTo(map[b.FunctionName]));
+        Assert.That(second.SourceCode, Does.Contain(second.FunctionName + "()"));
+    }
+
+    [Test]
+    public void NestedForEachCallsEmitSeparateFunctionsButReuseTheSameDelegate()
+    {
+        var site = NodeContext.CurrentRoot;
+        var a = new Delegate0In1Out<float>(site, new ConstantValue<float>(2));
+        var b = new Delegate0In1Out<float>(site, new ConstantValue<float>(7));
+        var sum = new Operator<float>(site, [new Invoke0In1Out<float>(site, a),
+            new Invoke0In1Out<float>(site, b), new Invoke0In1Out<float>(site, a)], null, "+");
+        var outer = new Delegate0In1Out<float>(site, sum);
+        Assert.That(outer.Functions.Count, Is.EqualTo(3));
+        Assert.That(outer.Functions[a.FunctionName], Does.Contain("return 2"));
+        Assert.That(outer.Functions[b.FunctionName], Does.Contain("return 7"));
+        var body = outer.Functions[outer.FunctionName];
+        Assert.That(body.Split(a.FunctionName + "()"), Has.Length.EqualTo(3));
+        Assert.That(body, Does.Contain(b.FunctionName + "()"));
+        var source = outer.Functions[a.FunctionName] + outer.Functions[b.FunctionName] + body
+            + $"float4 main() : SV_Target {{ return {outer.FunctionName}(); }}";
+        using var compiled = SharpDX.D3DCompiler.ShaderBytecode.Compile(source, "main", "ps_5_0");
+        Assert.That(compiled.HasErrors, Is.False, compiled.Message);
     }
 
     [Test]

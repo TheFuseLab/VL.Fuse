@@ -177,14 +177,17 @@ public class CheckIdsVisitor : IShaderNodeVisitor
 {
     private readonly Dictionary<uint, uint> _hashInstances = new();
     private readonly HashSet<(uint, string)> _usedNames = new();
+    private readonly HashSet<AbstractShaderNode> _named = new();
 
     public void Visit(AbstractShaderNode node, int recursionLevel)
     {
-        if (node.HasFixedName) return;
+        // A captured input can also occur in another function or in the caller.
+        if (node.HasFixedName || !_named.Add(node)) return;
 
         _hashInstances.TryGetValue(node.HashCode, out var instance);
         _hashInstances[node.HashCode] = ++instance;
         node.SetInstanceName(instance, _usedNames);
+        node.PrepareFunctions(this);
     }
 }
 
@@ -589,6 +592,8 @@ public abstract class AbstractShaderNode : IComputeNode
     /// </summary>
     internal void SetInstanceName(uint instance, HashSet<(uint, string)> usedNames)
     {
+        // A child may get a different name even when this node keeps its own.
+        _cachedBuildSourceCode = null;
         // A name set from elsewhere since the last call is the new base name
         if (Name != _instanceName) _baseName = Name;
 
@@ -639,6 +644,10 @@ public abstract class AbstractShaderNode : IComputeNode
     public virtual void InvalidateId()
     {
     }
+
+    // Function bodies are outside Ins. Assign their names in this shader's scope
+    // without emitting their local statements into the caller.
+    internal virtual void PrepareFunctions(CheckIdsVisitor names) { }
 
     public virtual string DelegateID => ID;
 
