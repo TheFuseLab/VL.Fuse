@@ -18,6 +18,7 @@ Requires vvvv gamma 8.0 and .NET 10 on Windows x64. Keep gamma 7.1 projects on t
 
 ### Fixed
 
+- `StripEmitter` now keeps `StripId` and `StripBlend` nonnegative when the write position wraps around the first strip.
 - HowTo Render Line Strips with weights now sizes the particle buffer from `Strips` and `Strip Length` so both renderers use valid indices.
 - `UnitAxis` now defaults to +Y. To keep the previous +X result, set `Orientation` to `XPositive`. If a saved pin or IOBox contains the invalid name `Y_Positive`, select `YPositive` for +Y. A connected `AxisIndex` still takes precedence.
 - Shader generation for texture indexing, 3D value noise derivatives, interlocked buffer operations and nodes with colliding hash codes.
