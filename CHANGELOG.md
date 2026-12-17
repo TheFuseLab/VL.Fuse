@@ -18,6 +18,7 @@ Requires vvvv gamma 8.0 and .NET 10 on Windows x64. Keep gamma 7.1 projects on t
 
 ### Fixed
 
+- `UnitAxis` now defaults to +Y. To keep the previous +X result, set `Orientation` to `XPositive`. If a saved pin or IOBox contains the invalid name `Y_Positive`, select `YPositive` for +Y. A connected `AxisIndex` still takes precedence.
 - Shader generation for texture indexing, 3D value noise derivatives, interlocked buffer operations and nodes with colliding hash codes.
 - CircularFractal now includes the last whole octave and weights partial octaves consistently. The field fades in from zero over the first octave. Sampling the origin no longer divides by zero.
 - Compute effects are disposed when a rebuild replaces them.
