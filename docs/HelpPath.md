@@ -377,6 +377,21 @@ Start with one curve, compare three curves, then sample points along a curve in 
 | Vary line width along a strip with StripBlend and LineStripWidth | [HowTo Render Line Strips with weights](../help/Compute%20System/Rendering/HowTo%20Render%20Line%20Strips%20with%20weights.vl) | `Line Strips with weights` | Follow StripBlend through SmoothStep2 to Size. Reduce its multiplier from 0.03 to 0.0075 for thinner ribbons, then restore 0.03. Toggle Condition in Rendering to compare the material and effect paths. Return to false. |
 | Displace a grid of lines with noise and a spherical field | [HowTo Displace Lines](../help/Compute%20System/Rendering/HowTo%20Displace%20Lines.vl) | `Displace Lines` | Set the three components of Amplitude in noise displacement from 0.65 to 0. The bend around the sphere remains. Restore (0.65, 0.65, 0.65). Leave the two-component amplitude unchanged. |
 
+## Materials, mapping and lighting
+
+Start with [material coordinates](#choose-coordinates-for-a-material). Follow the Fresnel and bump examples to see how a material responds to the viewing angle and surface detail. The two mapping examples use the same Index values. Choose 0 for a raymarched field, 1 for a material and 2 for a draw shader. Compare 1 and 2 to keep the geometry fixed.
+
+| Task | Patch | Learn search | What to look for |
+| --- | --- | --- |
+| Use Fresnel to change the rim color with the viewing angle | [HowTo Use Fresnel](../help/Material/HowTo%20Use%20Fresnel.vl) | `Use Fresnel` | Compare the second sphere with the first. Change Exponent from 0.3 to 4, watch the rim and restore 0.3. The next two pairs use a gradient and noise. |
+| Add surface detail with a procedural bump map | [HowTo Create a procedural bump map](../help/Material/HowTo%20Create%20a%20procedural%20bump%20map.vl) | `procedural bump map` | Set Bump Amt on the left to 0. The sphere becomes smooth while the tiled plane keeps its grooves. Restore 0.18. Follow the right branch from TruchetSDF through SDFToBump to SurfaceBump. |
+| Compare MatCap shading on a distance field and a mesh | [HowTo Use matcap](../help/Material/HowTo%20Use%20matcap.vl) | `Use matcap` | Switch Index from 0 to 1 to see the same gold image on a teapot. Compare 1 and 2 to see how ColorMaterial and a draw shader use MatCapUV. Return to 0. |
+| Map a stone texture without mesh UVs using triplanar mapping | [HowTo Use Triplanar Mapping](../help/Material/HowTo%20Use%20Triplanar%20Mapping.vl) | `Triplanar Mapping` | With Index at 0, change the left Scale from 0.14 to 0.35 on all three axes and restore it. Compare the stone pattern on the teapot at 1 and 2. Both mesh paths share one TriPlanar node. |
+| Combine a triplanar normal map with a MatCap | [HowTo Combine Triplanar NormalMap MatCap](../help/Material/HowTo%20Combine%20Triplanar%20NormalMap%20MatCap.vl) | `Combine Triplanar` | Compare Normal mix at 0 and 1. Follow the remapped texture values into Lerp, MatCapUV and Sample. Restore 0.3 for a subtle grid on the same shape. |
+| Light a metal torus with a procedural skybox | [HowTo Patch a SkyboxLight](../help/Rendering/HowTo%20Patch%20a%20SkyboxLight.vl) | `Patch a SkyboxLight` | Set Intensity to 0 to darken the torus. Restore 0.51. Set Background Intensity to 0 to hide the sky while keeping the reflection. Restore 0.47. |
+| Reflect a scene in a flat mirror quad | [HowTo Create a Mirror Quad](../help/Rendering/HowTo%20Create%20a%20Mirror%20Quad.vl) | `Mirror Quad` | Orbit slightly to compare each box with its reflection. Change Scaling from (10, 10, 10) to (3, 3, 3) and back. Size sets the texture resolution. |
+| Light a point cloud and control fog density | [HowTo Render Points With Pointlight](../help/Material/HowTo%20Render%20Points%20With%20Pointlight.vl) | `Points With Pointlight` | Set Fog Density to 0 and look at the distant points. Restore 0.18. Trace PointLight (PointCloud) and the exponential fog into the sprite color. |
+
 ## Continue into rendering and simulation
 
 These are follow-up examples. Start with the small graph before exploring the larger scenes. For simulations, compare new events after restoring a control. Earlier state can persist.
@@ -384,7 +399,7 @@ These are follow-up examples. Start with the small graph before exploring the la
 | Task | Patch | Learn search | What to look for |
 | --- | --- | --- | --- |
 | Deform and shade a mesh | [Explanation Basic workflow](../help/Introduction/Overview/Explanation%20Basic%20workflow.vl) | `Workflow` | Change Amplitude from 2 to 0. The sphere stops wobbling and its color becomes uniform. Trace Noise to both shader stages and restore 2. |
-| Use a Fuse expression in Stride | [HowTo Use Fuse To ShaderFx](../help/General/HowTo%20Use%20Fuse%20To%20ShaderFx.vl) | `ShaderFx` | Follow ToShaderFX to Pixel Root and then MeshRenderer. |
+| Use a Fuse expression in Stride | [HowTo Use Fuse To ShaderFx](../help/General/HowTo%20Use%20Fuse%20To%20ShaderFx.vl) | `ShaderFx` | Follow ToShaderFX to Pixel Root and then MeshRenderer. Toggle Torus to compare the flat surface with a curved mesh, then turn it off. |
 | Inspect thread indices | [Explanation Compute Introduction](../help/Introduction/Explanation%20Compute%20Introduction.vl) | `Compute introduction` | Read global and local IDs at a group boundary. |
 | Render a shared buffer | [Explanation What is ComputeSystem](../help/Introduction/Explanation%20What%20is%20ComputeSystem.vl) | `What is ComputeSystem` | Follow ItemPosition and ItemColor into Sprite. Toggle Enabled on BufferToRenderEntity to hide and restore the sprites. |
 | Explore particle lifetime | [HowTo Use ParticleSystem](../help/Introduction/HowTo%20Use%20ParticleSystem.vl) | `ParticleSystem` | Emit two bursts and compare how long they last. |
