@@ -9,7 +9,7 @@ Use this checklist for Introduction, General, SDF and ComputeSystem. The [guided
 | Check | Evidence to look for |
 | --- | --- |
 | Find | One recognizable task in the title or opening question. Search by everyday wording and by the actual node. Mark the teaching node with high help priority where possible. Qualify similar names by category. |
-| Read | Start at the question and follow the wires to a named preview, output pin or window. Check both editor themes at normal zoom. Use the theme background for groups. Keep captions clear of wires and IOBox labels. |
+| Read | Start at the question and follow the wires to a named preview, output pin or window. Check [pin alignment and wire routing](#align-nodes-and-route-wires) in both editor themes at normal zoom. Use the theme background for groups. Keep captions clear of wires and IOBox labels. |
 | Try | Give a saved value, a second value, the visible or numeric difference, an unchanged reference if available and a way back. A gallery can compare two existing cases. A code example can trace a specific argument to its result instead. |
 | Verify | Check the relevant channel, sign, direction, unit or state. For thin features inspect the full output. Compare the smallest feature with the preview at normal zoom. Check alpha separately if transparency matters. |
 | Continue | Point to a specific next task. Keep overlapping explanations in one place. Preserve distinct node lookups, dependencies and examples when consolidating. |
@@ -57,6 +57,19 @@ The templates use one rectangle so you can compare the four teaching approaches.
 > Change Width from 0.16 to 0.4. The outline grows thicker while the filled square stays the same. Restore 0.16.
 
 The two previews share the distance field. The reader can trace Width to StrokeSDF and see why only one image changes.
+
+## Align nodes and route wires
+
+Apply this layout to new and revised help patches, their local processes and regions, and the four [templates](HelpTemplates/). Follow the main path from input to result.
+
+1. **Size the nodes first.** Show the pins needed for the lesson. Reduce each node to the smallest width gamma allows with those pins and a readable name. Keep controls, comments and previews large enough to use at normal zoom.
+2. **Line up the pins.** Left-align each vertical chain. Place an input pin or IOBox directly above the pin it feeds and an output directly below its source. Align the actual connection points. Stagger neighboring controls vertically to make room for their labels and units. When the pin and the left edge disagree, favor the straight wire.
+3. **Keep direct connections short.** Use a straight vertical wire wherever possible. For a longer sideways connection, use native VL control points to leave the source vertically, cross open space on a diagonal and enter the destination vertically. Aim for about **30° from horizontal**, roughly 50 units down for 87 across. Give nearby diagonals the same slope. Use only the bends that help the reader trace the wire.
+4. **Leave a clear path.** Route long runs through the gap between groups. Keep wires clear of unrelated nodes, other pins, headings, labels and previews. Minimize crossings and avoid overlapping separate wires. Move a group or adjust the angle when space is tight. Keep enough room to follow each branch at a glance.
+
+In the [Explanation template](HelpTemplates/TEMPLATE_Explanation.vl), follow the two wires from `RectangleSDF`. The first goes straight to `FillSDF`. The second crosses to `StrokeSDF` above the comparison. The shared color and softness connections run in parallel. Each preview sits under its source.
+
+For a layout-only edit, compare the source and destination pins of each link before and after routing. Intermediate control points describe the route. Keep node identities, pin visibility, values, dependencies and behavior unchanged. Reopen in gamma 8 and inspect the actual pin positions and labels in both themes at normal zoom.
 
 ## Make the output explain the graph
 
@@ -116,6 +129,7 @@ Use a copy of [HowTo Draw a Rectangle with Fill and Stroke (2D SDF)](../help/Sig
 
 - [ ] **Find it.** Search by node and by task. Check the title, topic and neighboring examples. Verify renamed files and relative assets in the package.
 - [ ] **Read it.** Open and reload in gamma 8 at normal zoom. Check labels, wrapping, wire crossings and the first visible result. Trace the relevant pins and saved defaults.
+- [ ] **Check the layout.** Follow the [layout standard](#align-nodes-and-route-wires) on the main canvas and inside subpatches. Trace each branch past labels and previews. Verify pin alignment, clear bends and readable spacing in both themes.
 - [ ] **Try it.** Follow the text literally, compare both states and restore the baseline. Check embedded previews as well as output windows. Have another reader repeat the experiment without coaching.
 - [ ] **Run it.** Check compiler messages, runtime errors and shader warnings. Export with gamma 8 when the patch is intended to run standalone. Record any editor-only dependencies.
 - [ ] **For ComputeSystem**, run on the GPU. Check pause, resume, reset and relevant changes in size or count. For a migration, compare with the original on controlled inputs. Keep visual review and numerical comparison separate.
