@@ -274,6 +274,20 @@ Start with two shapes. If F1 on CombineSDF opens the introduction, search Learn 
 | Layer repeated cells at several scales | [Reference FBM Combine](../help/Signed%20Distance%20Fields/Domain/Reference%20FBM%20Combine.vl) | `FBM Combine` | Turn Enabled off and set Extra octaves from 9 to 0. Compare distance magnitude, contour and fill with just the base layer. |
 | Add repeated surface detail or carve spherical cavities | [Reference SDF FBM Operations](../help/Signed%20Distance%20Fields/Operations/Reference%20SDF%20FBM%20Operations.vl) | `SDF FBM Operations` | Change both Octaves values from 6 to 1. Compare each surface with its own starting point. On the right SDFFbmIntersection subtracts a grid of spheres from the box at each octave. The two Union controls adjust the smoothness of these cuts. |
 
+## Build, inspect and query distance fields
+
+Start with the image or the mesh. Each produces a field you can sample at a position. A slice shows many samples on one plane. For a continuous control signal, revisit [FalloffSDF](../help/Signed%20Distance%20Fields/HowTo%20Use%20SDFs%20as%20a%20control%20source.vl) and watch the moving mask change the noise frequency. For a position on the surface, compare the last two examples. Only the ray projection asks you for a direction.
+
+| Task | Patch | Learn search | What to look for |
+| --- | --- | --- | --- |
+| Turn a grayscale height map into terrain | [Reference HeightMap](../help/Signed%20Distance%20Fields/Operations/Reference%20HeightMap.vl) | `HeightMap` | Set Amount from 0.51 to 0. The image stays the same while the relief flattens. Restore 0.51 and follow HeightMap into PlaneSDF. |
+| Carve grooves into a procedural landscape | [Example Create a terrain](../help/Signed%20Distance%20Fields/Example%20Create%20a%20terrain.vl) | `Create a terrain` | Inside the tall delegate find the thin BoxSDF below DomainRepeat. Raise its Size X from 0.04 to 0.20. The slots widen. Restore 0.04 and follow the same field into March, AmbientOcclusion and SoftShadow. |
+| Bake a mesh into a 3D distance field | [HowTo Baking Mesh SDF](../help/Signed%20Distance%20Fields/HowTo%20Baking%20Mesh%20SDF.vl) | `Baking Mesh SDF` | Reduce Resolution from 128 to 32 on all three axes. Wait for the bake and inspect the teapot handle and spout. Restore 128 on all axes. Turn Show source mesh on to compare the original, then off. |
+| Debug a distorted distance field with contour lines | [HowTo debug 3D SDF functions](../help/Signed%20Distance%20Fields/HowTo%20debug%203D%20SDF%20functions.vl) | `debug 3D SDF` | Raise Amplitude from 0 to 0.16. Compare the contour spacing on the DebugSDF plane and the orange surface drawn by RayMarch. Restore 0. |
+| Render a 2D texture slice through a 3D distance field | [HowTo render a texture 2d slice from 3d SDF](../help/Signed%20Distance%20Fields/Operations/HowTo%20render%20a%20texture%202d%20slice%20from%203d%20SDF.vl) | `texture 2d slice` | Trace the plane through GridSpace and Invoke to FillSDF. Turn Show plane off. The inset at the top left keeps updating. Turn it back on. |
+| Estimate the closest surface point for a cloud of samples | [HowTo Find Closest Position On SDF](../help/Compute%20System/SDF/HowTo%20Find%20Closest%20Position%20On%20SDF.vl) | `Closest Position` | Set Field from 2 to 0. The lines now lead to a rotating slab. Follow ClosestPointOnSDF into Target. Restore 2. A local estimate can depend on the starting point. |
+| Project samples along rays and reconstruct them from a second center | [HowTo Project Position On SDF](../help/Compute%20System/SDF/HowTo%20Project%20Position%20On%20SDF.vl) | `Project Position On SDF` | Each ray starts at a white point and heads towards Red Center. Set Blue Center Y from 1.09 to -0.52. The reconstructed points line up with the white samples. Restore 1.09. The red results stay fixed. |
+
 ## Transform a 3D distance field
 
 A mesh starts with local vertices. A ray marcher starts with sample points in world space. Follow the two branches of the same matrix to see why only the second branch needs `Invert`.

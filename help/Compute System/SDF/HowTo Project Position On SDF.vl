@@ -15,8 +15,6 @@
       </p:NodeReference>
       <Patch Id="Khww2eIrynjNr0CjtPO8io">
         <Canvas Id="CRzzBJrCHQMM2WJdVdaY5s" CanvasType="Group">
-          <Pad Id="LUW8mhtRYufOw2hmuw97eK" SlotId="CDqajKsqsfrMblE0rIgHFG" Bounds="-2329,2003" Value="" />
-          <Pad Id="MHNqXWIM4uiMyUgjaZOVUP" SlotId="VFtLDAgdy2OO59rdlCoyny" Bounds="-2632,1712" Value="" />
           <Node Bounds="515,300,53,19" Id="RHV7wMvM7obPRxOl4zzWtU">
             <p:NodeReference LastCategoryFullName="Fuse.Particles.Attribute" LastDependency="VL.Fuse.vl">
               <Choice Kind="NodeFlag" Name="Node" Fixed="true" />
@@ -85,7 +83,7 @@
             <Pin Id="GeUy27fjBBLNiyC48bgUYH" Name="Last Error" Kind="OutputPin" />
             <Pin Id="LEZ5mI2Wu5VM1zjhq4VzYH" Name="Shader Code" Kind="OutputPin" />
           </Node>
-          <Pad Id="Hujy8YSIuj2N82iLhIhuBJ" Comment="" Bounds="295,675,86,19" ShowValueBox="true" isIOBox="true" Value="200">
+          <Pad Id="Hujy8YSIuj2N82iLhIhuBJ" Comment="Samples" Bounds="295,675,86,19" ShowValueBox="true" isIOBox="true" Value="24">
             <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
               <Choice Kind="TypeFlag" Name="Integer32" />
             </p:TypeAnnotation>
@@ -297,6 +295,7 @@
               <Choice Kind="NodeFlag" Name="Node" Fixed="true" />
               <Choice Kind="ProcessAppFlag" Name="ProjectPointOnSDF" />
             </p:NodeReference>
+            <p:HelpFocus p:Assembly="VL.Lang" p:Type="VL.Model.HelpPriority">High</p:HelpFocus>
             <Pin Id="LzaEkCNwhHINFuoNJ16E9l" Name="Node Context" Kind="InputPin" IsHidden="true" />
             <Pin Id="J8o9Lw3wXf9PhTJRK5J0r0" Name="~SDF" Kind="InputPin" />
             <Pin Id="TLpL4fv1n0oM3J9GHttwzM" Name="Ray Origin" Kind="InputPin" />
@@ -1021,12 +1020,79 @@
             <Pin Id="LNOrh874mWqP84M4CE9Uu8" Name="Node Context" Kind="InputPin" IsHidden="true" />
             <Pin Id="MwK6xJBmq0DLMjKAUN2Cer" Name="The Instance" Kind="InputPin" IsHidden="true" />
           </Node>
-          <Pad Id="QoQYr6eVgEcNExQ4cUqDWa" Bounds="55,371,315,191" ShowValueBox="true" isIOBox="true" Value="White points are the original samples. Rays from Red Center hit the surface at the red points. Blue points are the shifted samples. Move Blue Center and follow one connecting line to see how the second view is constructed.">
+          <Pad Id="QoQYr6eVgEcNExQ4cUqDWa" Bounds="55,375,368,208" ShowValueBox="true" isIOBox="true" Value="1    Project towards Red Center&#10;&#10;Each white point is a ray origin. Subtract the sample from Red Center and normalize. ProjectPointOnSDF takes up to five steps along this direction. FromRed stores the red result.">
             <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
               <Choice Kind="TypeFlag" Name="String" />
             </p:TypeAnnotation>
             <p:ValueBoxSettings>
               <p:fontsize p:Type="Int32">9</p:fontsize>
+              <p:stringtype p:Assembly="VL.Core" p:Type="VL.Core.StringType">Comment</p:stringtype>
+            </p:ValueBoxSettings>
+          </Pad>
+          <Node Bounds="721,1552,245,19" Id="F8d35ec7ec48a1470fb2b8">
+            <p:NodeReference LastCategoryFullName="Stride.Cameras" LastDependency="VL.Stride.vl">
+              <Choice Kind="NodeFlag" Name="Node" Fixed="true" />
+              <Choice Kind="ProcessAppFlag" Name="OrbitCamera" />
+            </p:NodeReference>
+            <Pin Id="Fb14c6d643189150fddb62" Name="Node Context" Kind="InputPin" IsHidden="true" />
+            <Pin Id="F033605454006cd4d8394b" Name="Components" Kind="InputPin" />
+            <Pin Id="Fe45b287785625707ccaa1" Name="Children" Kind="InputPin" />
+            <Pin Id="Fad3dc11c5520a7c12481a" Name="Initial Interest" Kind="InputPin" />
+            <Pin Id="F6e27f0ecd454b3ba2eebc" Name="Initial Yaw" Kind="InputPin" />
+            <Pin Id="F2cf5f7c75ef8b01e84da5" Name="Initial Pitch" Kind="InputPin" />
+            <Pin Id="Fee43878c418592f3ea5b4" Name="Initial Distance" Kind="InputPin" DefaultValue="-10" />
+            <Pin Id="Fdd2257d63c9eea19d83bb" Name="Initial Vertical Field Of View" Kind="InputPin" />
+            <Pin Id="F26ee8f04a4db312a817ee" Name="Projection" Kind="InputPin" />
+            <Pin Id="Fa4c5c21783c68048781e1" Name="Near Clip Plane" Kind="InputPin" />
+            <Pin Id="Fe5e3cd86d0dc8aa3052e0" Name="Far Clip Plane" Kind="InputPin" />
+            <Pin Id="Fa8bc732dede9f1d1e7a6e" Name="Auto Fetch Input Source" Kind="InputPin" IsHidden="true" />
+            <Pin Id="F2958ced01d902dcbf416e" Name="Input Source" Kind="InputPin" IsHidden="true" />
+            <Pin Id="Fb70b98b5f34a77a4cd032" Name="Aspect Ratio" Kind="InputPin" />
+            <Pin Id="F3a75ccedfe53760533b38" Name="Use Custom Aspect Ratio" Kind="InputPin" />
+            <Pin Id="F6153b858aa72bfbb9ff62" Name="Show Helper" Kind="InputPin" />
+            <Pin Id="F5bec57e047de64221ebec" Name="Projection Matrix" Kind="InputPin" IsHidden="true" />
+            <Pin Id="F6efdc68c711187067813f" Name="Reset" Kind="InputPin" />
+            <Pin Id="Ff4e5e0361ce1da9387945" Name="Enabled" Kind="InputPin" />
+            <Pin Id="Fb84bed4bed987396391a0" Name="Output" Kind="OutputPin" />
+            <Pin Id="F58a27e4fd4457f88d6657" Name="Position" Kind="OutputPin" />
+            <Pin Id="F1b8385315da4c1bfd33a7" Name="Frustum" Kind="OutputPin" />
+            <Pin Id="Fbc859329aebeeeb6b4d03" Name="Inverse View" Kind="OutputPin" />
+            <Pin Id="F814b5b2e506c7fca91cbe" Name="Camera Component" Kind="OutputPin" />
+            <Pin Id="Fdd35e4eef34b7085ee6d5" Name="Interest" Kind="OutputPin" />
+          </Node>
+          <Pad Id="F83212753ee18fe47bc508" Bounds="55,-100,921,46" ShowValueBox="true" isIOBox="true" Value="How does a ray choose a point on the surface?">
+            <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
+              <Choice Kind="TypeFlag" Name="String" />
+            </p:TypeAnnotation>
+            <p:ValueBoxSettings>
+              <p:fontsize p:Type="Int32">14</p:fontsize>
+              <p:stringtype p:Assembly="VL.Core" p:Type="VL.Core.StringType">Comment</p:stringtype>
+            </p:ValueBoxSettings>
+          </Pad>
+          <Pad Id="F04b5bfedd2c1b0ecf4150" Bounds="55,-48,921,92" ShowValueBox="true" isIOBox="true" Value="Pick a white sample and follow the line to its red result. Set Blue Center Y from 1.09 to -0.52 to match Red Center. The shifted samples return towards the white points. Restore 1.09.">
+            <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
+              <Choice Kind="TypeFlag" Name="String" />
+            </p:TypeAnnotation>
+            <p:ValueBoxSettings>
+              <p:fontsize p:Type="Int32">10</p:fontsize>
+              <p:stringtype p:Assembly="VL.Core" p:Type="VL.Core.StringType">Comment</p:stringtype>
+            </p:ValueBoxSettings>
+          </Pad>
+          <Pad Id="Fe8241eb3a432fc546fbdc" Bounds="55,800,230,282" ShowValueBox="true" isIOBox="true" Value="2    Reconstruct from Blue Center&#10;&#10;Start at the red result. Move away from Blue Center by the distance from the white sample to the red result. ToBlue stores that shifted point. Moving Blue Center leaves the red result fixed.">
+            <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
+              <Choice Kind="TypeFlag" Name="String" />
+            </p:TypeAnnotation>
+            <p:ValueBoxSettings>
+              <p:fontsize p:Type="Int32">10</p:fontsize>
+              <p:stringtype p:Assembly="VL.Core" p:Type="VL.Core.StringType">Comment</p:stringtype>
+            </p:ValueBoxSettings>
+          </Pad>
+          <Pad Id="Fc67c60b581c4da7e84d27" Bounds="55,1160,246,178" ShowValueBox="true" isIOBox="true" Value="For a query without a ray direction, open HowTo Find Closest Position On SDF. Compare the line from each starting point to the surface.">
+            <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
+              <Choice Kind="TypeFlag" Name="String" />
+            </p:TypeAnnotation>
+            <p:ValueBoxSettings>
+              <p:fontsize p:Type="Int32">10</p:fontsize>
               <p:stringtype p:Assembly="VL.Core" p:Type="VL.Core.StringType">Comment</p:stringtype>
             </p:ValueBoxSettings>
           </Pad>
@@ -1037,8 +1103,7 @@
           <Fragment Id="QfpU3p3X5teQXV2VEk9bvX" Patch="Vh5zF5zZLlWNMNF0eEz2p1" Enabled="true" />
           <Fragment Id="GBNIIBCPIXIQWXCnzZ6ntO" Patch="TE7f66CesXYNYDA3tBIeZ9" Enabled="true" />
         </ProcessDefinition>
-        <Slot Id="CDqajKsqsfrMblE0rIgHFG" Name="RenderCode" />
-        <Slot Id="VFtLDAgdy2OO59rdlCoyny" Name="RenderError" />
+        <Link Id="Fcbafe23ace1822f9ba675" Ids="Fb84bed4bed987396391a0,FpHHk8THBukQX6jCUjdCPJ" />
         <Link Id="MscZHWmKTm0Mh2RjqHk6gN" Ids="Pdugl6yWdqwL92khsBzNbQ,UCMz2zPSNxxOuMSAkkWW4U" />
         <Link Id="OZXQDDLnGV6PkuyLdrmF5F" Ids="JWqcQCNpQHVLc1zP33Vfm8,H5SaCFCxFPXLFZ7X1coPOY" />
         <Link Id="KcE56DPUABSOo0zFTSSu5H" Ids="KFu6eOnFWgsQXrAg6gwtp1,S4tYgZ3eCHsQGfoqEJRckQ" />
