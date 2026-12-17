@@ -252,6 +252,15 @@ Return to the rectangle to render a field as a color. For the underlying sign co
 | Control the reach of a mask | [Reference Fall Off](../help/Signed%20Distance%20Fields/Reference%20Fall%20Off.vl) | `Fall Off` | Compare Inside, Both and Outside at one radius. |
 | Drive a color blend with distance | [HowTo Use SDFs as a control source](../help/Signed%20Distance%20Fields/HowTo%20Use%20SDFs%20as%20a%20control%20source.vl) | `Control source` | Compare Circle falloff with Box falloff. Follow the weight from FalloffSDF to Lerp and watch the spheres change color. |
 
+## Choose a 3D distance field
+
+Each preview samples a distance field. Start with the sphere and boxes. For a curve, a fractal or a lattice, use the second reference. Let the previews finish compiling before comparing the shapes. To move a mesh and a ray-marched shape together, continue to [Transform a 3D distance field](#transform-a-3d-distance-field).
+
+| Task | Patch | Learn search | What to look for |
+| --- | --- | --- | --- |
+| Compare 3D primitives, rounded boxes and capsules | [Reference 3D SDF primitives](../help/Signed%20Distance%20Fields/Reference%203D%20SDF%20primitives.vl) | `3D SDF primitives` | Change Bevel Size on RoundBoxSDF from 0.1 to 0. Compare with BoxSDF, then restore 0.1. In the cylinder row, compare a vertical capsule with one defined by two endpoints. |
+| Bend a 3D Bezier curve or explore fractals and lattices | [Reference 3D SDF sources](../help/Signed%20Distance%20Fields/Reference%203D%20SDF%20sources.vl) | `3D SDF sources` | Set the Y component of B on BezierSDF from 0.75 to 0. The arc straightens to match LineSDF. Restore 0.75. Below, compare the Julia and Mandelbulb fractals, then struts and a gyroid sheet. |
+
 ## Transform a 3D distance field
 
 A mesh starts with local vertices. A ray marcher starts with sample points in world space. Follow the two branches of the same matrix to see why only the second branch needs `Invert`.
