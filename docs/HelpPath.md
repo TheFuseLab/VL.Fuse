@@ -142,6 +142,35 @@ A glow uses distance from a point. For distance from an outline, use [Reference 
 | Modulate a color blend with noise and position | [Reference Modulated Blend](../help/Math/Blend/Reference%20Modulated%20Blend.vl) | `Modulated Blend` | Try Blend at 0 and 1, then restore 0.5. Trace the transition band from the mask to the final color. |
 
 
+## Color, mixing and tone mapping
+
+Start with the color coordinates. Use the same endpoints to compare interpolation, then choose a palette or a gradient to color a scalar field. For two images, start with BlendModes. For one image, choose Contrast, OkLabAdjust or ToneMap.
+
+### Color spaces and interpolation
+
+| Task | Patch | Learn search | What to look for |
+| --- | --- | --- | --- |
+| Convert HSV and HSL to RGB and encode sRGB | [Reference Color Conversion](../help/Color/Reference%20Color%20Conversion.vl) | `Reference Color Conversion` | Lower Value from 1 to 0.5. Compare the HSV row with the encoded results below it. HSL keeps Lightness 0.5. Restore Value to 1. |
+| Explore lightness and chroma in OKLab | [Reference OkLabSpace](../help/Color/Reference%20OkLabSpace.vl) | `Reference OkLabSpace` | Set Chroma from 0.33 to 0 above the right image. Its gray ramp retains the lightness gradient. Restore 0.33. |
+| Mix two colors using the same interpolation ramp | [Reference Color Mix](../help/Color/Reference%20Color%20Mix.vl) | `Reference Color Mix` | Follow A, B and t into all five strips. Change Hue B from 0.62 to 0.32 and back. Set Gamma to 1 to match GammaMix with RGB. Restore 1.59. |
+
+### From a scalar to a color
+
+| Task | Patch | Learn search | What to look for |
+| --- | --- | --- | --- |
+| Find color constants, built-in palettes and temperature ramps | [Reference Color Utilities](../help/Color/Reference%20Color%20Utilities.vl) | `Reference Color Utilities` | Change cold from 10000 to 3000 in KelvinToRGB. Check the right end of the ramp and restore 10000. |
+| Build a cosine palette and color noise | [Reference Palettes](../help/Color/Reference%20Palettes.vl) | `Reference Palettes` | Set the first Phase from (0, 0.33, 0.67) to (0, 0, 0). The first strip becomes gray. Restore the three offsets. |
+| Sample a gradient with a moving noise field | [Reference Gradient](../help/Color/Reference%20Gradient.vl) | `Reference Gradient` | Raise Min on Smoothstep from -0.5 to 0. Look for more of the first gradient color in the output window. Restore -0.5. |
+
+### Layers and image adjustments
+
+| Task | Patch | Learn search | What to look for |
+| --- | --- | --- | --- |
+| Compare layer blend modes at the same opacity | [Reference BlendModes](../help/Color/Reference%20BlendModes.vl) | `Reference BlendModes` | Move Opacity from 0.8 to 0 and back. Compare Normal, Screen and Difference. Select Screen in Compositor to see it at a larger size. Restore Normal. |
+| Compare contrast, vibrance and sharpness on a photograph | [Reference Contrast](../help/Color/Reference%20Contrast.vl) | `Reference Contrast` | Change Strength above Contrast from 0.18 to 0. Compare with the source image, then restore 0.18. |
+| Adjust a photograph in OKLab | [Reference OkLabAdjust](../help/Color/Reference%20OkLabAdjust.vl) | `Reference OkLabAdjust` | Turn Apply off to bypass OKLabAdjust. Watch the building shadows in the same preview. Turn Apply back on. |
+| Compare tone mapping curves on an HDR image | [Reference ToneMap](../help/Color/Reference%20ToneMap.vl) | `Reference ToneMap` | Change the first Index from Linear to Uncharted2. Compare the lamps and sky with the Uncharted2 preview below. Restore Linear. |
+
 ## Work with 2D distance fields
 
 Return to the rectangle to render a field as a color. For the underlying sign convention, revisit the circle in the first section.
