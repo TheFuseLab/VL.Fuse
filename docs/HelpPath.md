@@ -239,16 +239,11 @@ Before trying the first example, see [how FBM combines octaves](../help/Noise/Ex
 
 ## Work with 2D distance fields
 
-Return to the rectangle to render a field as a color. For the underlying sign convention, revisit the circle in the first section.
+Return to the rectangle to render a field as a color. For the underlying sign convention, revisit the circle in the first section. To combine shapes, make a ring or repeat a cell, continue to [Combine and repeat distance fields](#combine-and-repeat-distance-fields).
 
 | Task | Patch | Learn search | What to look for |
 | --- | --- | --- | --- |
 | Choose a source shape | [Reference 2D SDF sources](../help/Signed%20Distance%20Fields/Reference%202D%20SDF%20sources.vl) | `2D SDF sources` | Compare the circle and ellipse before replacing the rectangle. |
-| Combine two shapes | [Reference Combining SDFs](../help/Signed%20Distance%20Fields/Operations/Reference%20Combining%20SDFs.vl) | `Combining SDFs` | Identify which input remains after Difference. |
-| Blend between shapes | [HowTo Lerp between two SDF functions](../help/Signed%20Distance%20Fields/HowTo%20Lerp%20between%20two%20SDF%20functions.vl) | `Lerp SDF` | Watch both pairs of shapes follow the same animated Mix. |
-| Make a ring that is still a distance field | [Reference Outline](../help/Signed%20Distance%20Fields/Operations/Reference%20Outline.vl) | `Outline` | Compare OutlineSDF with the colored stroke in the rectangle patch. |
-| Use the field in another operation | [Reference SDF Operations](../help/Signed%20Distance%20Fields/Operations/Reference%20SDF%20Operations.vl) | `SDF Operations` | Trace an outline into a combination and compare the 2D and 3D sections. |
-| Repeat shapes across neighboring cells | [Reference Domain RepeatCombine](../help/Signed%20Distance%20Fields/Domain/Reference%20Domain%20RepeatCombine.vl) | `RepeatCombine` | Freeze time and isolate the effect of Jitter. |
 | Control the reach of a mask | [Reference Fall Off](../help/Signed%20Distance%20Fields/Reference%20Fall%20Off.vl) | `Fall Off` | Compare Inside, Both and Outside at one radius. |
 | Drive a color blend with distance | [HowTo Use SDFs as a control source](../help/Signed%20Distance%20Fields/HowTo%20Use%20SDFs%20as%20a%20control%20source.vl) | `Control source` | Compare Circle falloff with Box falloff. Follow the weight from FalloffSDF to Lerp and watch the spheres change color. |
 
@@ -260,6 +255,24 @@ Each preview samples a distance field. Start with the sphere and boxes. For a cu
 | --- | --- | --- | --- |
 | Compare 3D primitives, rounded boxes and capsules | [Reference 3D SDF primitives](../help/Signed%20Distance%20Fields/Reference%203D%20SDF%20primitives.vl) | `3D SDF primitives` | Change Bevel Size on RoundBoxSDF from 0.1 to 0. Compare with BoxSDF, then restore 0.1. In the cylinder row, compare a vertical capsule with one defined by two endpoints. |
 | Bend a 3D Bezier curve or explore fractals and lattices | [Reference 3D SDF sources](../help/Signed%20Distance%20Fields/Reference%203D%20SDF%20sources.vl) | `3D SDF sources` | Set the Y component of B on BezierSDF from 0.75 to 0. The arc straightens to match LineSDF. Restore 0.75. Below, compare the Julia and Mandelbulb fractals, then struts and a gyroid sheet. |
+
+## Combine and repeat distance fields
+
+Start with two shapes. If F1 on CombineSDF opens the introduction, search Learn for `Combining SDFs` to see both subtraction orders. To keep the result usable as a field, try Lerp or OutlineSDF before drawing it. To change where a field is sampled, start with DomainRepeat. The last two examples add detail at several scales. Restore the initial values after each comparison.
+
+| Task | Patch | Learn search | What to look for |
+| --- | --- | --- | --- |
+| Combine two shapes or reverse a subtraction | [Reference Combining SDFs](../help/Signed%20Distance%20Fields/Operations/Reference%20Combining%20SDFs.vl) | `Combining SDFs` | Compare Union and Intersect. The last two previews use Difference with opposite input order. Move the circle and watch which part survives. |
+| Compare a smooth union, a cut and an intersection in 3D | [Example Union](../help/Signed%20Distance%20Fields/Example%20Union.vl) | `Example Union` | Watch the same moving pair three times. Switch Smooth Operation from Cubic to None to see the seams, then restore Cubic. |
+| Merge moving spheres into metaballs | [Example Metaballs](../help/Signed%20Distance%20Fields/Example%20Metaballs.vl) | `Metaballs` | Follow the buffer from center and radius to the loop. Watch the neck between two spheres with Cubic and None. |
+| Leave a gap between shapes with a custom operation | [HowTo Create a custom combination operation](../help/Signed%20Distance%20Fields/HowTo%20Create%20a%20custom%20combination%20operation.vl) | `custom combination operation` | Increase both 2D Cut Size values from 0.1 to 0.2. Compare the explicit steps with CombineWithCut. The delegate below applies the operation to a spread. |
+| Morph a circle into a triangle and a sphere into a box | [HowTo Lerp between two SDF functions](../help/Signed%20Distance%20Fields/HowTo%20Lerp%20between%20two%20SDF%20functions.vl) | `Lerp SDF` | Compare both Mix values. Lerp interpolates the distances at each position. The zero contour changes as Mix moves between 0 and 1. |
+| Make a ring that is still a distance field | [Reference Outline](../help/Signed%20Distance%20Fields/Operations/Reference%20Outline.vl) | `Outline` | Raise Width from 0.1 to 0.5. Follow the 3D outline into the plane cut. For a colored line only, see StrokeSDF in the rectangle patch. |
+| Find the closest point or turn a profile into a solid | [Reference SDF Operations](../help/Signed%20Distance%20Fields/Operations/Reference%20SDF%20Operations.vl) | `SDF Operations` | Change Move Me and follow the line to the surface. Scroll down to compare RevolveSDF with ExtrudeSDF. TransformSDF (3D) is obsolete. For new work, see [Transform a 3D distance field](#transform-a-3d-distance-field). |
+| Repeat a 3D shape and distort only one branch | [Example Use Domain Operations](../help/Signed%20Distance%20Fields/Domain/Example%20Use%20Domain%20Operations.vl) | `Use Domain Operations` | Set Size X from 2 to 3 to change the spacing. Follow DomainRepeat to the frame and DomainDistortion to the sphere. |
+| Repeat shapes across neighboring cells | [Reference Domain RepeatCombine](../help/Signed%20Distance%20Fields/Domain/Reference%20Domain%20RepeatCombine.vl) | `RepeatCombine` | Freeze both clocks with Enabled. Compare Jitter at 0.77 and 0 in the left previews. On the right, DomainRepeat samples a single cell. |
+| Layer repeated cells at several scales | [Reference FBM Combine](../help/Signed%20Distance%20Fields/Domain/Reference%20FBM%20Combine.vl) | `FBM Combine` | Turn Enabled off and set Extra octaves from 9 to 0. Compare distance magnitude, contour and fill with just the base layer. |
+| Add repeated surface detail or carve spherical cavities | [Reference SDF FBM Operations](../help/Signed%20Distance%20Fields/Operations/Reference%20SDF%20FBM%20Operations.vl) | `SDF FBM Operations` | Change both Octaves values from 6 to 1. Compare each surface with its own starting point. The left begins with a plane, the right with a box. |
 
 ## Transform a 3D distance field
 
