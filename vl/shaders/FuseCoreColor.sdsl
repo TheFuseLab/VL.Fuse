@@ -640,9 +640,8 @@ shader FuseCoreColor
 	{
 		float3 lumaWeights = float3(0.2126, 0.7152, 0.0722);
 		float luma = dot(color, lumaWeights);
-		float toneMappedLuma = luma / (1.0 + luma);
-		color *= toneMappedLuma / luma;
-		return color;
+		// Cancel the common luma factor before dividing so black stays black.
+		return color / (1.0 + luma);
 	}
 
 	float3 WhitePreservingLumaBasedReinhardToneMapping(float3 color)
@@ -650,9 +649,8 @@ shader FuseCoreColor
 		float white = 2.0;
 		float3 lumaWeights = float3(0.2126, 0.7152, 0.0722);
 		float luma = dot(color, lumaWeights);
-		float toneMappedLuma = luma * (1.0 + luma / (white * white)) / (1.0 + luma);
-		color *= toneMappedLuma / luma;
-		return color;
+		float scale = (1.0 + luma / (white * white)) / (1.0 + luma);
+		return color * scale;
 	}
 
 	float3 RomBinDaHouseToneMapping(float3 color)
