@@ -17,6 +17,68 @@ namespace PatchTests;
 [TestFixture]
 public class SdfShapeTests
 {
+    // Follow the saved VL wiring across cache boundaries without relying on node IDs or layout.
+    private sealed class SdfGraph
+    {
+        private readonly XElement patch;
+        private readonly Dictionary<string, XElement> elements;
+        private readonly Dictionary<string, string> drivers;
+
+        public SdfGraph(string process, string function)
+        {
+            var file = Path.Combine(TestContext.CurrentContext.TestDirectory, "../../../../vl/Fuse.SDF.vl");
+            patch = XDocument.Load(file).Descendants("Node").Single(n => (string)n.Attribute("Name") == process
+                && n.Descendants("Pad").Any(p => (string)p.Attribute("Value") == function)
+                && n.Elements("Patch").Elements("Patch").Elements("Pin").Any(p => (string)p.Attribute("Name") == "~Domain"
+                    && p.Descendants("Choice").Any(c => (string)c.Attribute("Name") == "Vector3"))).Element("Patch");
+            elements = patch.Descendants().Where(e => e.Attribute("Id") != null).ToDictionary(e => e.Attribute("Id").Value);
+            drivers = patch.Elements("Link").Select(l => l.Attribute("Ids").Value.Split(','))
+                .ToDictionary(ids => ids[^1], ids => ids[0]);
+        }
+
+        public XElement Update => patch.Elements("Patch").Single(p => (string)p.Attribute("Name") == "Update");
+
+        public XElement Source(XElement owner, string input)
+        {
+            var pin = owner.Elements("Pin").Single(p => (string)p.Attribute("Name") == input);
+            do
+            {
+                pin = elements[drivers[pin.Attribute("Id").Value]];
+            } while (pin.Name == "ControlPoint");
+            return pin;
+        }
+
+        public static string Operation(XElement pin) => pin.Parent.Element(XName.Get("NodeReference", "property"))
+            .Elements("Choice").Last().Attribute("Name").Value;
+    }
+
+    [Test]
+    public void BezierDistanceUsesThe3DViewerAndPhaseStaysSeparate()
+    {
+        var graph = new SdfGraph("BezierSDF", "fBezier");
+        var distance = graph.Source(graph.Update, "Output");
+        Assert.That(SdfGraph.Operation(distance), Is.EqualTo("SetViewerID"));
+        Assert.That(SdfGraph.Operation(graph.Source(distance.Parent, "Viewer ID")), Is.EqualTo("SDF3DViewerID"));
+        var subtract = graph.Source(distance.Parent, "Input");
+        Assert.That(SdfGraph.Operation(subtract), Is.EqualTo("-"));
+        var phase = graph.Source(graph.Update, "Phase");
+        Assert.That((string)phase.Attribute("Name"), Is.EqualTo("y"));
+        Assert.That(graph.Source(subtract.Parent, "Input").Parent, Is.SameAs(phase.Parent));
+    }
+
+    [Test]
+    public void MandelboxPassesOnlyJuliaXyzToTheThreeComponentShader()
+    {
+        var graph = new SdfGraph("MandelboxSDF", "fMandelbox");
+        var mixin = graph.Source(graph.Update, "Output").Parent;
+        var xyz = graph.Source(mixin, "Argument 4");
+        Assert.That((string)xyz.Attribute("Name"), Is.EqualTo("xyz"));
+        var julia = graph.Source(xyz.Parent, "value");
+        Assert.That(julia.Parent, Is.SameAs(graph.Update));
+        Assert.That((string)julia.Attribute("Name"), Is.EqualTo("Julia"));
+        Assert.That(julia.Descendants("Choice").Any(c => (string)c.Attribute("Name") == "Vector4"), Is.True);
+    }
+
     // Compile the actual SDSL function bodies without the surrounding Stride mixin.
     private static string Function(string source, string signature)
     {
