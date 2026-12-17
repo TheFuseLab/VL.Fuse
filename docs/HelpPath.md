@@ -337,6 +337,18 @@ Start with the step diagram. Use **Basic** for a shading function or **Material*
 | Change the layer limit for refraction | [HowTo Use Raymarch (Transparent)](../help/Raymarch/HowTo%20Use%20Raymarch%20%28Transparent%29.vl) | `Raymarch (Transparent)` | Set Max Layers from 2 to 1, watch the pattern inside the shape, then restore 2. Follow the two refractive indices into RefractRay. Keep Maximum Iterations at 180. |
 | Light a density volume from a flipbook | [Reference Simple Directional Lighting](../help/Raymarch/Volumetric/Reference%20Simple%20Directional%20Lighting.vl) | `Simple Directional Lighting` | Follow the 12 by 12 tiles into FlipBookToVolume. Set Density Scale from 0.32 to 0. The wisps disappear while the frame remains. Restore 0.32. |
 
+## Volumes, 3D textures and zero surfaces
+
+For **Raymarch (Volume)** start with the reference and trace one sample from position to RGB and opacity. The renderer combines samples along the ray. For **VolumeSDF** start with the comparison patch. It uses a scalar texture to define a surface at zero. Both approaches can read a 3D texture. The stored values and the way the renderer uses them determine what you see.
+
+| Task | Patch | Learn search | What to look for |
+| --- | --- | --- | --- |
+| Accumulate color and opacity along a ray in front of opaque geometry | [Reference Raymarch (Volume)](../help/Raymarch/Volumetric/Reference%20Raymarch%20%28Volume%29.vl) | `Reference Raymarch (Volume)` | Start in the delegate. SplitRay supplies the sample position. Set Opacity limit from 0.14 to 0 to see only the grid. Restore 0.14 and trace the depth texture through DistanceFromTexture to Check Distance. Turn on Show coverage. Render Fullscreen switches from the box interval to Min Distance and Max Distance. Restore both switches to off. |
+| Raymarch a translucent volume from RGB values in a Texture3D | [HowTo Raymarch Texture3D](../help/Raymarch/HowTo%20Raymarch%20Texture3D.vl) | `HowTo Raymarch Texture3D` | The compute shader writes RGB. The delegate reads xyz and supplies opacity in w. Raise Opacity from 0.003 to 0.05, then restore 0.003. The grid and the ray box share the same scale. |
+| Draw the zero surface of a scalar noise texture | [HowTo Raymarch Texture3D SDF](../help/Raymarch/HowTo%20Raymarch%20Texture3D%20SDF.vl) | `Raymarch Texture3D SDF` | Follow the R32_Float texture through VolumeSDF to RayMarch (Basic). Reduce Scaling from (2, 2, 2) to (1, 1, 1). The field shrinks. Restore (2, 2, 2). Signed noise is not an exact distance field. |
+| Compare VolumeSDF surface tracing with volume accumulation | [HowTo Use VolumeSDF](../help/Signed%20Distance%20Fields/HowTo%20Use%20VolumeSDF.vl) | `HowTo Use VolumeSDF` | Turn Show surface off and Show volume on. Compare the same static texture in both renderers. Restore Show surface on and Show volume off. Follow the shared transform into each branch. |
+| Upsample a low resolution volume using scene depth | [Reference DepthUpsample Raymarch (Volume)](../help/Raymarch/Volumetric/Reference%20DepthUpsample%20Raymarch%20%28Volume%29.vl) | `DepthUpsample Raymarch` | Reduce Volume Render Size Factor from 0.5 to 0.125 and compare with 1. Check the cube edges in the color window and the unchanged depth preview. Restore 0.5. Keep Maximum Iterations at 64. At 1 this example has a known issue. Setting Output Maximum to 0 leaves a flat gray image. Use 0.5 to see the grid without fog, then restore Output Maximum to 0.64. |
+
 ## Continue into rendering and simulation
 
 These are follow-up examples. Start with the small graph before exploring the larger scenes. For simulations, compare new events after restoring a control. Earlier state can persist.
