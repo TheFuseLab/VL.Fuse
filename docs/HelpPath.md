@@ -119,6 +119,29 @@ Start with the circle to see how distance changes across a contour. In FBM Deriv
 | Steer particles with different noise fields | [Example NoiseFields](../help/Calculus/VectorFields/Example%20NoiseFields.vl) | `NoiseFields` | Change Index from 3 (WarpNoise) to 0 (Noise) and then 1 (WaveNoise). Wait five seconds after each change. Compare the paths in the scene window and restore 3. |
 | Switch between gradient and curl forces around magnetic poles | [Reference Magnetic Poles](../help/Particles/Vectorfields/Reference%20Magnetic%20Poles.vl) | `Magnetic Poles` | Compare Index 0 and 1 in the Angle row, then 4 and 5 in Length. Even indices use the gradient and odd indices use curl. Particle motion also depends on noise and velocity. Restore 0. |
 
+## Shaping, filtering and composition
+
+Start with a ramp. Watch a threshold move, then compare how values behave outside a range. Use the checkerboard to see why a pixel covering more than one cell needs filtering. The contour example uses the same idea to control line width.
+
+| Task | Patch | Learn search | What to look for |
+| --- | --- | --- | --- |
+| Choose a hard threshold, a smooth curve or a pulse | [Reference Overview Shaping Functions](../help/Math/Remap/Reference%20Overview%20Shaping%20Functions.vl) | `Overview Shaping Functions` | Move Threshold from 0.51 to 0.75. Compare Step and Smoothstep, then restore 0.51. |
+| Clamp or wrap a value outside an interval | [Reference Constrain](../help/Math/Reference%20Constrain.vl) | `Reference Constrain` | Lower Max from 0.62 to 0.3. Compare the flat peak of Clamp and the jump in Wrap with Off. Restore 0.62. In this version Mirror passes the input through unchanged. |
+| Generate random values on a grid or in polar coordinates | [HowTo Use Random](../help/Math/HowTo%20Use%20Random.vl) | `Use Random` | Set Grid scale from (10, 10) to (20, 10). Only the left pattern gains columns. Restore (10, 10). |
+| Filter a rotating checkerboard | [HowTo Draw Checkerboard](../help/Math/HowTo%20Draw%20Checkerboard.vl) | `Draw Checkerboard` | Change Scale from 24 to 4 and back. Compare the moving edges. Open CheckerBoard_Filtered to trace Ddx and Ddy. |
+| Keep contour lines readable at different zoom levels | [HowTo Use FWidth for contours](../help/Math/HowTo%20Use%20FWidth%20for%20contours%20.vl) | `FWidth for contours` | Compare fixed thresholds on the left with Fwidth on the right. Change the lower Frequency from (4, 4) to (2, 2), then restore it. Measure the continuous signal before Frac. |
+
+### From a distance to a layer mask
+
+A glow uses distance from a point. For distance from an outline, use [Reference Fall Off](../help/Signed%20Distance%20Fields/Reference%20Fall%20Off.vl) and compare Inside, Both and Outside. To reuse a shape as an opacity mask, start with the separate branches in [HowTo Draw a Rectangle with Fill and Stroke (2D SDF)](../help/Signed%20Distance%20Fields/HowTo%20Draw%20a%20Rectangle%20with%20Fill%20and%20Stroke%20%282D%20SDF%29.vl) and follow the white disk in Compose.
+
+| Task | Patch | Learn search | What to look for |
+| --- | --- | --- | --- |
+| Make a glow from distance to a point | [Reference Glow](../help/Math/Remap/Reference%20Glow.vl) | `Reference Glow` | Set Radius from 0.02 to 0.1. The bright core expands. Restore 0.02 and vary Intensity to see the outer glow change. |
+| Mask one layer in a composition | [Reference Compose](../help/Math/Blend/Reference%20Compose.vl) | `Reference Compose` | Reduce Mask radius from 0.89 to 0.45. Only the pattern uses the disk as its opacity mask. Restore 0.89. |
+| Modulate a color blend with noise and position | [Reference Modulated Blend](../help/Math/Blend/Reference%20Modulated%20Blend.vl) | `Modulated Blend` | Try Blend at 0 and 1, then restore 0.5. Trace the transition band from the mask to the final color. |
+
+
 ## Work with 2D distance fields
 
 Return to the rectangle to render a field as a color. For the underlying sign convention, revisit the circle in the first section.
