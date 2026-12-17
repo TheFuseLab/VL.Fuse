@@ -66,8 +66,8 @@
             <Pin Id="J2MjuczG7ozPGiXuo1fw5b" Name="Children" Kind="InputPin" />
             <Pin Id="D4wTtFgsNu2Oi6kqPCKUvz" Name="Initial Interest" Kind="InputPin" />
             <Pin Id="NizQ5NzdFBJLSz1MK09eIT" Name="Initial Yaw" Kind="InputPin" />
-            <Pin Id="JbPNU84qGMTLlY2Sn6BR4v" Name="Initial Pitch" Kind="InputPin" />
-            <Pin Id="U9DVy8NdgN9N1ZDYvH425p" Name="Initial Distance" Kind="InputPin" />
+            <Pin Id="JbPNU84qGMTLlY2Sn6BR4v" Name="Initial Pitch" Kind="InputPin" DefaultValue="0.05" />
+            <Pin Id="U9DVy8NdgN9N1ZDYvH425p" Name="Initial Distance" Kind="InputPin" DefaultValue="-10" />
             <Pin Id="BOi4zLMBsjMLpViq9p085I" Name="Initial Vertical Field Of View" Kind="InputPin" />
             <Pin Id="LC12NjjJswvN4fqMOj7h36" Name="Projection" Kind="InputPin" />
             <Pin Id="N6bDX2pHjcWQAmm2FJcTL5" Name="Near Clip Plane" Kind="InputPin" />
@@ -102,7 +102,7 @@
             <Pin Id="S3HL8u7Ulo1OSCTyV8hn0d" Name="Output" Kind="OutputPin" />
             <Pin Id="BabMVrCg1KIOqOOzu3Fyu7" Name="Res" Kind="InputPin" />
           </Node>
-          <Pad Id="B4rsKLoDQe4OKeoKXXBDwm" Comment="" Bounds="477,282,35,28" ShowValueBox="true" isIOBox="true" Value="12, 12">
+          <Pad Id="B4rsKLoDQe4OKeoKXXBDwm" Comment="Tiles" Bounds="477,282,35,28" ShowValueBox="true" isIOBox="true" Value="12, 12">
             <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
               <Choice Kind="TypeFlag" Name="Int2" />
             </p:TypeAnnotation>
@@ -217,6 +217,7 @@
               <Choice Kind="NodeFlag" Name="Node" Fixed="true" />
               <Choice Kind="ProcessAppFlag" Name="Raymarch (Volume)" />
             </p:NodeReference>
+            <p:HelpFocus p:Assembly="VL.Lang" p:Type="VL.Model.HelpPriority">High</p:HelpFocus>
             <Pin Id="EBJTzLzJtwuMetAWTXzlfx" Name="Node Context" Kind="InputPin" IsHidden="true" />
             <Pin Id="PjbMOoehjSLLLij8WHGAIp" Name="~Volume Color and Opacity" Kind="InputPin" />
             <Pin Id="RudqcqXsHWMNsdXtsAZCkQ" Name="Custom March Function" Kind="InputPin" IsHidden="true" />
@@ -378,7 +379,7 @@
               <ControlPoint Id="KkpziVesRVVQTHNA7WEakM" Bounds="275,931" />
               <ControlPoint Id="Um1SDVcXb0aOhJTagku4FM" Bounds="254,1015" />
               <Node Bounds="252,972,133,19" Id="N6OsIS7rdC9LbA3pfNFcFI">
-                <p:NodeReference LastCategoryFullName="Main" LastDependency="ImproveVolumeMarching2.vl">
+                <p:NodeReference LastCategoryFullName="Fuse.Raymarching.Volume" LastDependency="VL.Fuse.vl">
                   <Choice Kind="NodeFlag" Name="Node" Fixed="true" />
                   <Choice Kind="ProcessAppFlag" Name="SimpleDirectionalLighting (Volume)" />
                 </p:NodeReference>
@@ -406,6 +407,51 @@
             </Patch>
             <Pin Id="By7CQtLrDrSPs3nY4UDMke" Name="Node Context" Kind="InputPin" IsHidden="true" />
           </Node>
+          <Pad Id="Ffd3cb2812b81e57573503" Bounds="205,16,811,46" ShowValueBox="true" isIOBox="true" Value="How does directional light reveal a volume?">
+            <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
+              <Choice Kind="TypeFlag" Name="String" />
+            </p:TypeAnnotation>
+            <p:ValueBoxSettings>
+              <p:fontsize p:Type="Int32">14</p:fontsize>
+              <p:stringtype p:Assembly="VL.Core" p:Type="VL.Core.StringType">Comment</p:stringtype>
+            </p:ValueBoxSettings>
+          </Pad>
+          <Pad Id="F50bac9668a8839f8e8004" Bounds="205,68,811,92" ShowValueBox="true" isIOBox="true" Value="Set Density Scale from 0.32 to 0. The wisps disappear while the frame stays visible. Restore 0.32. Then change Longitude to move the light around the volume.">
+            <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
+              <Choice Kind="TypeFlag" Name="String" />
+            </p:TypeAnnotation>
+            <p:ValueBoxSettings>
+              <p:fontsize p:Type="Int32">10</p:fontsize>
+              <p:stringtype p:Assembly="VL.Core" p:Type="VL.Core.StringType">Comment</p:stringtype>
+            </p:ValueBoxSettings>
+          </Pad>
+          <Pad Id="Feb334fc2b65ed17674280" Bounds="650,295,390,204" ShowValueBox="true" isIOBox="true" Value="1    Read the volume&#10;&#10;FlipBookToVolume assembles a 3D texture from a grid of 12 by 12 tiles. Follow GridSpace and TextureIn to the density sample.">
+            <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
+              <Choice Kind="TypeFlag" Name="String" />
+            </p:TypeAnnotation>
+            <p:ValueBoxSettings>
+              <p:fontsize p:Type="Int32">10</p:fontsize>
+              <p:stringtype p:Assembly="VL.Core" p:Type="VL.Core.StringType">Comment</p:stringtype>
+            </p:ValueBoxSettings>
+          </Pad>
+          <Pad Id="Fa2ff94c9caf01f65868e1" Bounds="650,682,415,210" ShowValueBox="true" isIOBox="true" Value="2    Light a sample&#10;&#10;FromGeographic converts Latitude and Longitude to a light direction. SimpleDirectionalLighting combines the warm direct light with the cooler ambient color.">
+            <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
+              <Choice Kind="TypeFlag" Name="String" />
+            </p:TypeAnnotation>
+            <p:ValueBoxSettings>
+              <p:fontsize p:Type="Int32">10</p:fontsize>
+              <p:stringtype p:Assembly="VL.Core" p:Type="VL.Core.StringType">Comment</p:stringtype>
+            </p:ValueBoxSettings>
+          </Pad>
+          <Pad Id="F6dfa8257ffa51dc687f13" Bounds="650,1098,417,216" ShowValueBox="true" isIOBox="true" Value="3    Accumulate along the ray&#10;&#10;Raymarch (Volume) samples color and opacity along the ray. Compare this with the surface hit in HowTo Use Raymarch Nodes.">
+            <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
+              <Choice Kind="TypeFlag" Name="String" />
+            </p:TypeAnnotation>
+            <p:ValueBoxSettings>
+              <p:fontsize p:Type="Int32">10</p:fontsize>
+              <p:stringtype p:Assembly="VL.Core" p:Type="VL.Core.StringType">Comment</p:stringtype>
+            </p:ValueBoxSettings>
+          </Pad>
         </Canvas>
         <Patch Id="EbzuPVtqWqqOCWQqRg5rYN" Name="Create" />
         <Patch Id="Tl1jLJetZupNukeDKh6sMJ" Name="Update" />

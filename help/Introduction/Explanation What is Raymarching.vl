@@ -510,7 +510,7 @@
                 <Choice Kind="TypeFlag" Name="Vector2" />
               </p:TypeAnnotation>
             </Pad>
-            <Pad Id="RTIvuBhCJVmQW9yZ3kt9Dq" Comment="Ray Target" Bounds="689,179,35,28" ShowValueBox="true" isIOBox="true" Value="0.06, 0.3">
+            <Pad Id="RTIvuBhCJVmQW9yZ3kt9Dq" Comment="Ray Target" Bounds="689,179,35,28" ShowValueBox="true" isIOBox="true" Value="0.06, 0.13">
               <p:TypeAnnotation LastCategoryFullName="2D" LastDependency="VL.CoreLib.vl">
                 <Choice Kind="TypeFlag" Name="Vector2" />
               </p:TypeAnnotation>
@@ -627,11 +627,6 @@
       </p:NodeReference>
       <Patch Id="PWADu1P4vg9LVId0yDl24w">
         <Canvas Id="QDWvWXid42ANqudfvMgLah" CanvasType="Group">
-          <!--
-
-    ************************ RayStepWithHelper ************************
-
--->
           <Node Name="RayStepWithHelper" Bounds="571,1157" Id="CSP0jW2ZPm6P1xNjbXqkNO">
             <p:NodeReference LastCategoryFullName="Primitive" LastDependency="Builtin">
               <Choice Kind="ContainerDefinition" Name="Process" />
@@ -1366,7 +1361,6 @@
               <Choice Kind="NodeFlag" Name="Node" Fixed="true" />
               <Choice Kind="ProcessAppFlag" Name="RayMarch (Material)" />
             </p:NodeReference>
-            <p:HelpFocus p:Assembly="VL.Lang" p:Type="VL.Model.HelpPriority">High</p:HelpFocus>
             <Pin Id="MfXKhEBbnG6Poif8HVULSz" Name="Node Context" Kind="InputPin" IsHidden="true" />
             <Pin Id="VSZm02lFWzmLE3EgUFjScz" Name="~SDF" Kind="InputPin" />
             <Pin Id="EA2kSWwhtHvMxYo01eTlqU" Name="~Bump" Kind="InputPin" IsHidden="true" />
@@ -2023,7 +2017,7 @@
               <p:stringtype p:Assembly="VL.Core" p:Type="VL.Core.StringType">Comment</p:stringtype>
             </p:ValueBoxSettings>
           </Pad>
-          <Pad Id="ML5KYmKUSgFLkACt7zxNOI" Bounds="208,203,756,46" ShowValueBox="true" isIOBox="true" Value="Compare two consecutive steps in the ray diagram. The distance at the current point sets the next step length. Near a surface the steps shrink. Follow RayStepWithHelper to DrawStep, then compare the 3D view.">
+          <Pad Id="ML5KYmKUSgFLkACt7zxNOI" Bounds="208,203,756,46" ShowValueBox="true" isIOBox="true" Value="Compare two consecutive circles in the ray diagram. Follow the line from one center to the next. Then compare the 3D view.">
             <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
               <Choice Kind="TypeFlag" Name="String" />
             </p:TypeAnnotation>
@@ -2032,17 +2026,17 @@
               <p:stringtype p:Assembly="VL.Core" p:Type="VL.Core.StringType">Comment</p:stringtype>
             </p:ValueBoxSettings>
           </Pad>
-          <Pad Id="VlsiTalcMdgMT5EJNjGRMd" Bounds="227,294,744,201" ShowValueBox="true" isIOBox="true" Value="Raymarching Signed Distance Functions (SDFs) is a fascinating technique in computer graphics, especially useful for rendering complex scenes and objects with minimal geometric data.  It allows for rendering complex, even fractal-like structures that would be challenging with standard polygon-based methods.  &#xD;&#xA;&#xD;&#xA;An SDF is a function that, for any point in space, returns the shortest distance to the surface of an object. If the point is inside the object, the distance is negative.&#xD;&#xA;Used in Raymarching SDFs guide the raymarching process by indicating how far the ray can safely move without hitting an object, thus optimizing the number of steps needed.">
+          <Pad Id="VlsiTalcMdgMT5EJNjGRMd" Bounds="230,301,741,187" ShowValueBox="true" isIOBox="true" Value="A signed distance field (SDF) gives the distance to the nearest surface. The value is positive outside, zero on the surface and negative inside.&#10;&#10;Start outside. The radius of the circle is the distance at its center. For an exact SDF the open disk contains no surface, so the ray can advance by that radius in any direction. The nearest point may lie off the ray.">
             <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
               <Choice Kind="TypeFlag" Name="String" />
             </p:TypeAnnotation>
             <p:ValueBoxSettings>
-              <p:fontsize p:Type="Int32">9</p:fontsize>
+              <p:fontsize p:Type="Int32">10</p:fontsize>
               <p:stringtype p:Assembly="VL.Core" p:Type="VL.Core.StringType">Comment</p:stringtype>
             </p:ValueBoxSettings>
           </Pad>
           <Overlay Id="TCVTyXhPeAYQFHKfjPDGvB" Name="" Bounds="217,239,785,279" />
-          <Pad Id="IsOuOCDFpLn5zM9OBApeIX" Bounds="224,253,95,22" ShowValueBox="true" isIOBox="true" Value="Primer">
+          <Pad Id="IsOuOCDFpLn5zM9OBApeIX" Bounds="230,254,545,32" ShowValueBox="true" isIOBox="true" Value="How far can the ray travel?">
             <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
               <Choice Kind="TypeFlag" Name="String" />
             </p:TypeAnnotation>
@@ -2444,21 +2438,21 @@
             <Pin Id="Js87YVAnklSQM9xX8OxnQQ" Name="Camera Component" Kind="OutputPin" />
             <Pin Id="Eozq6Y29C2sN4alROGp0b8" Name="Interest" Kind="OutputPin" />
           </Node>
-          <Pad Id="B9tIjvf1UgMOTfwdO5nOqM" Bounds="640,536,332,376" ShowValueBox="true" isIOBox="true" Value="Let's try to get a grasp of what raymarching is all about. For every pixel in your final image, you shoot a ray from the camera. For convenience, we've represented this ray on a 2D plane here, but imagine this happening in 3D all around the scene!&#xD;&#xA;&#xD;&#xA;Now, let's take a look at what's happening along this ray. You can see there are a bunch of circles along it. Each of these circles' centers marks a step we're taking along the ray. Focus on the first circle: its diameter represents the distance from the ray's starting point to where it first hits the sphere. The center of the second circle is where that first circle and our ray intersect, and so on.&#xD;&#xA;&#xD;&#xA;Notice how the circles get closer together as we approach the Surface Distance Function (SDF). Keep in mind that what you're seeing is just one ray, but you should imagine there are plenty more of them, scattered throughout the 3D space.">
+          <Pad Id="B9tIjvf1UgMOTfwdO5nOqM" Bounds="640,536,354,388" ShowValueBox="true" isIOBox="true" Value="1    Read one step&#10;&#10;The next center lies where the ray leaves the current circle. Trace Distance into the Radius input of CircleSDF inside DrawStep.&#10;&#10;2    Compare a hit with a miss&#10;&#10;Keep Sphere selected. Change Ray Target Y from 0.13 to 0.30 in the window. The ray passes the sphere and the circles grow again. Restore 0.13.&#10;&#10;3    Continue with HowTo Use Raymarch Nodes to see how a camera ray becomes a surface hit.">
             <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
               <Choice Kind="TypeFlag" Name="String" />
             </p:TypeAnnotation>
             <p:ValueBoxSettings>
-              <p:fontsize p:Type="Int32">9</p:fontsize>
+              <p:fontsize p:Type="Int32">10</p:fontsize>
               <p:stringtype p:Assembly="VL.Core" p:Type="VL.Core.StringType">Comment</p:stringtype>
             </p:ValueBoxSettings>
           </Pad>
-          <Pad Id="EstNg0qTGqCN3KVnUsG8ne" Bounds="91,658,104,118" ShowValueBox="true" isIOBox="true" Value="&lt; Don't worry too much about this- it is just to setup an easy UI for this example ">
+          <Pad Id="EstNg0qTGqCN3KVnUsG8ne" Bounds="49,697,157,114" ShowValueBox="true" isIOBox="true" Value="The model supplies the shape and the ray controls to the diagram.">
             <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
               <Choice Kind="TypeFlag" Name="String" />
             </p:TypeAnnotation>
             <p:ValueBoxSettings>
-              <p:fontsize p:Type="Int32">9</p:fontsize>
+              <p:fontsize p:Type="Int32">10</p:fontsize>
               <p:stringtype p:Assembly="VL.Core" p:Type="VL.Core.StringType">Comment</p:stringtype>
             </p:ValueBoxSettings>
           </Pad>

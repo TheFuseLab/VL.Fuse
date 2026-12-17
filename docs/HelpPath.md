@@ -320,6 +320,23 @@ Use the same matrix on a point (w = 1) and a tangent direction (w = 0). For the 
 | --- | --- | --- | --- |
 | Compare a point, direction and normal under translation and non-uniform scaling | [Explanation Transform a point, direction and normal](../help/Math/Vector/Explanation%20Transform%20a%20point%2C%20direction%20and%20normal.vl) | `Transform a point` | Turn on Move X. Only the pink point moves. Turn on Stretch X. The cyan tangent doubles its X component and the amber normal halves its own. Their dot product stays at 0. Enable Use Direct Matrix to break perpendicularity and see 3. Turn all three switches off to reset. |
 
+## Raymarch surfaces and volumes
+
+Start with the step diagram. Use **Basic** for a shading function or **Material** for a Stride material. For the individual operations open **HowTo Use Raymarch Nodes**. Both branches call `March (SDF)` on the same field. The left branch uses the interval from `CullRayBox`. The right branch sets its own limits. Give the material time to load before comparing the windows.
+
+| Task | Patch | Learn search | What to look for |
+| --- | --- | --- | --- |
+| Trace a ray toward a surface | [Explanation What is Raymarching](../help/Introduction/Explanation%20What%20is%20Raymarching.vl) | `What is Raymarching` | Keep Sphere selected. Each step uses the circle radius. Change Ray Target Y from 0.13 to 0.30 to miss the sphere. Restore 0.13 and compare the last two circles. |
+| Read the five shading bands of the basic ray marcher | [HowTo Use Raymarch (Basic)](../help/Raymarch/HowTo%20Use%20Raymarch%20%28Basic%29.vl) | `Use Raymarch (Basic)` | Read origin, direction, hit position, surface normal and cell color from left to right. Narrow Bounding Box Size X from 3 to 1. Restore 3 and follow SplitSurface into Switch. |
+| Apply a PBR material to a raymarched field | [HowTo Use Raymarch (Material)](../help/Raymarch/HowTo%20Use%20Raymarch%20%28Material%29.vl) | `Use Raymarch (Material)` | Wait for the boxes to appear. Change Diffuse to cyan. The ground and the boxes share the material. Restore (0.83, 0.11, 0, 1). |
+| March a camera ray through a signed distance field and inspect the hit | [HowTo Use Raymarch Nodes](../help/Raymarch/HowTo%20Use%20Raymarch%20Nodes.vl) | `Use Raymarch Nodes` | On the left trace SetupRay through CullRayBox to March (SDF). Change Maximum Iterations from 335 to 2. Compare the hit position and normal with the independent material branch on the right. Restore 335. |
+| Cast rays around a cylinder for a 360 degree view | [HowTo Raymarch 360](../help/Raymarch/HowTo%20Raymarch%20360.vl) | `Raymarch 360` | Trace the ray from CylinderMesh to March (SDF). Set Sphere radius from 0.07 to 0.18. The dots grow. Restore 0.07. |
+| Vary a repeated shape by cell and compare two renderers | [HowTo Use Repeat](../help/Raymarch/HowTo%20Use%20Repeat.vl) | `HowTo Use Repeat` | Change Radius from 0.10 to 0.22. The first two previews grow. The third uses Noise at the cell index. Restore 0.10, then toggle Basic / Material off and back on. |
+| Use a MatCap image to shade a distance field | [HowTo Shade SDF With Matcap](../help/Raymarch/Shading/HowTo%20Shade%20SDF%20With%20Matcap.vl) | `Shade SDF With Matcap` | Set Amplitude to 0 to see a smooth sphere. Follow the surface normal through MatCapUV into Sample. Restore 1.01 to see the lookup on a rough surface. |
+| Shade many distance fields with different material IDs | [HowTo Do Raymarching](../help/Raymarch/HowTo%20Do%20Raymarching.vl) | `HowTo Do Raymarching` | Follow a shape into x+y and Combine. In Shading the second component selects a material. Reduce all three Trace box size values from 11.13 to 3.5 to clip the scene. Restore 11.13 on each axis. |
+| Change the layer limit for refraction | [HowTo Use Raymarch (Transparent)](../help/Raymarch/HowTo%20Use%20Raymarch%20%28Transparent%29.vl) | `Raymarch (Transparent)` | Set Max Layers from 2 to 1, watch the pattern inside the shape, then restore 2. Follow the two refractive indices into RefractRay. Keep Maximum Iterations at 180. |
+| Light a density volume from a flipbook | [Reference Simple Directional Lighting](../help/Raymarch/Volumetric/Reference%20Simple%20Directional%20Lighting.vl) | `Simple Directional Lighting` | Follow the 12 by 12 tiles into FlipBookToVolume. Set Density Scale from 0.32 to 0. The wisps disappear while the frame remains. Restore 0.32. |
+
 ## Continue into rendering and simulation
 
 These are follow-up examples. Start with the small graph before exploring the larger scenes. For simulations, compare new events after restoring a control. Earlier state can persist.
@@ -328,7 +345,6 @@ These are follow-up examples. Start with the small graph before exploring the la
 | --- | --- | --- | --- |
 | Deform and shade a mesh | [Explanation Basic workflow](../help/Introduction/Overview/Explanation%20Basic%20workflow.vl) | `Workflow` | Change Amplitude from 2 to 0. The sphere stops wobbling and its color becomes uniform. Trace Noise to both shader stages and restore 2. |
 | Use a Fuse expression in Stride | [HowTo Use Fuse To ShaderFx](../help/General/HowTo%20Use%20Fuse%20To%20ShaderFx.vl) | `ShaderFx` | Follow ToShaderFX to Pixel Root and then MeshRenderer. |
-| Trace a ray toward a surface | [Explanation What is Raymarching](../help/Introduction/Explanation%20What%20is%20Raymarching.vl) | `Raymarching` | Compare two successive step lengths. |
 | Inspect thread indices | [Explanation Compute Introduction](../help/Introduction/Explanation%20Compute%20Introduction.vl) | `Compute introduction` | Read global and local IDs at a group boundary. |
 | Render a shared buffer | [Explanation What is ComputeSystem](../help/Introduction/Explanation%20What%20is%20ComputeSystem.vl) | `What is ComputeSystem` | Follow ItemPosition and ItemColor into Sprite. Toggle Enabled on BufferToRenderEntity to hide and restore the sprites. |
 | Explore particle lifetime | [HowTo Use ParticleSystem](../help/Introduction/HowTo%20Use%20ParticleSystem.vl) | `ParticleSystem` | Emit two bursts and compare how long they last. |

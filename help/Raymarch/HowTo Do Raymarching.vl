@@ -160,32 +160,6 @@
             <Pin Id="A6nIuGUPsALOuSwxJUN0H5" Name="Game Window" Kind="OutputPin" />
             <Pin Id="HU4wgUbB2FVMRa22nbLkjk" Name="VR Settings" Kind="InputPin" IsHidden="true" />
           </Node>
-          <Node Bounds="607,1641,58,19" Id="RsPK81sJdc7LQ06IqznXUC">
-            <p:NodeReference LastCategoryFullName="Fuse.Raymarching" LastDependency="Fuse.Raymarching.vl">
-              <Choice Kind="NodeFlag" Name="Node" Fixed="true" />
-              <Choice Kind="ProcessAppFlag" Name="SetupRay (ByCamera)" />
-            </p:NodeReference>
-            <Pin Id="OOA8wPOecoQQIpqGz4RYS6" Name="Node Context" Kind="InputPin" IsHidden="true" />
-            <Pin Id="C68hbuizgoLQZdtMQ1tEVY" Name="Camera Position" Kind="InputPin" IsHidden="true" />
-            <Pin Id="V2hi8Gwt6KeMzZEiDQI0yN" Name="start 2d" Kind="InputPin" IsHidden="true" />
-            <Pin Id="MWtvqTbvLZvOzAKLhd8AD4" Name="Projection Inverse" Kind="InputPin" IsHidden="true" />
-            <Pin Id="ATzWwzV6ZHLM5WN1i7NzZf" Name="View Inverse" Kind="InputPin" IsHidden="true" />
-            <Pin Id="R4ctqXbctPCOXbFb4BMYHY" Name="Ray" Kind="OutputPin" />
-          </Node>
-          <Node Bounds="687,1716,67,19" Id="Ri4SvQppC6mNSYwmrHSSZ5">
-            <p:NodeReference LastCategoryFullName="Fuse.Raymarching" LastDependency="VL.Fuse.vl">
-              <Choice Kind="NodeFlag" Name="Node" Fixed="true" />
-              <Choice Kind="ProcessAppFlag" Name="CullRayBox" />
-            </p:NodeReference>
-            <Pin Id="C3slXnLLBOsL2kU1QTcCOl" Name="Node Context" Kind="InputPin" IsHidden="true" />
-            <Pin Id="UzEnVbm0X45LLy9g4jkNpS" Name="Ray" Kind="InputPin" />
-            <Pin Id="UbMYGoZQ9DDOvYb3IwYBO0" Name="Position" Kind="InputPin" />
-            <Pin Id="DtSR4UHMMEQNfnN3ELw2aM" Name="Size" Kind="InputPin" />
-            <Pin Id="LxxzhcpfbQiNNPuoQqytfv" Name="Apply Discard" Kind="InputPin" IsHidden="true" />
-            <Pin Id="UwLMBcs39SvNMt2XQuUNAj" Name="Min Distance" Kind="OutputPin" />
-            <Pin Id="NWMw7DKRBkZPjruukNCUug" Name="Max Distance" Kind="OutputPin" />
-            <Pin Id="LiHTNQXm0GFLB61dieAnRa" Name="Cull" Kind="OutputPin" />
-          </Node>
           <Node Bounds="691,1088,64,19" Id="CgVnPI7laM0P9vS2v7S5zR">
             <p:NodeReference LastCategoryFullName="Fuse.Common.SDF.3D" LastDependency="VL.Fuse.vl">
               <Choice Kind="NodeFlag" Name="Node" Fixed="true" />
@@ -1247,7 +1221,7 @@
             <Pin Id="T3t8diThVHcQYRIOsGfEBY" Name="Mode" Kind="InputPin" />
             <Pin Id="JUBaTeDl2SELe0Em4epL4w" Name="Output" Kind="OutputPin" />
           </Node>
-          <Pad Id="CnX4pFsuhw7PB5Sqe1yIV1" Comment="Size" Bounds="751,1669,35,43" ShowValueBox="true" isIOBox="true" Value="11.13, 11.13, 11.13">
+          <Pad Id="CnX4pFsuhw7PB5Sqe1yIV1" Comment="Trace box size" Bounds="751,1669,35,43" ShowValueBox="true" isIOBox="true" Value="11.13, 11.13, 11.13">
             <p:TypeAnnotation LastCategoryFullName="3D" LastDependency="VL.CoreLib.vl">
               <Choice Kind="TypeFlag" Name="Vector3" />
             </p:TypeAnnotation>
@@ -2179,16 +2153,11 @@
             <Pin Id="CvXaSL4jNa8MAVkPX3MQrk" Name="Scalar" Kind="InputPin" />
             <Pin Id="PGCwvT37CuiNuVJ0nHlgAW" Name="Output" Kind="OutputPin" />
           </Node>
-          <Pad Id="QMuHJXazEqlNPEsX9qmGWo" Comment="Scalar" Bounds="520,1612,35,15" ShowValueBox="true" isIOBox="true" Value="1">
+          <Pad Id="QMuHJXazEqlNPEsX9qmGWo" Comment="Distance scale" Bounds="520,1612,35,15" ShowValueBox="true" isIOBox="true" Value="1">
             <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
               <Choice Kind="TypeFlag" Name="Float32" />
             </p:TypeAnnotation>
           </Pad>
-          <!--
-
-    ************************ CheckerBoard_Filtered ************************
-
--->
           <Node Name="CheckerBoard_Filtered" Bounds="112,1919" Id="HPs63xddu52Mri3EuGmCPR">
             <p:NodeReference LastCategoryFullName="Primitive" LastDependency="Builtin">
               <Choice Kind="ContainerDefinition" Name="Process" />
@@ -3447,44 +3416,83 @@
               <Link Id="KYwyUGyhTXUMEyXapRfoi5" Ids="ATf7cQ9rWgyM7sNHYx4DLZ,EQZmjMauE86NwayK7Q0PGT" />
             </Patch>
           </Node>
-          <Pad Id="TNCI71xpFiUL191b4DzuRc" Comment="Shader Code" Bounds="232,2490,140,13603" ShowValueBox="true" isIOBox="true" />
-          <Pad Id="QiAqF9NtXcjMIXfXcKUAjo" Comment="Last Error" Bounds="587,2863,543,462" ShowValueBox="true" isIOBox="true" />
-          <Pad Id="Cp5bqp15DzXPYqiaz13nHk" Bounds="112,20,414,93" ShowValueBox="true" isIOBox="true" Value="Start at SetupRay. CullRayBox limits the part of the ray to test. Trace the distance query into the shape examples, then compare the hit with RayMarch (Basic). Reduce Iterations to see where rays stop too soon.">
+          <Pad Id="QiAqF9NtXcjMIXfXcKUAjo" Comment="Last Error" Bounds="441,2301,291,132" ShowValueBox="true" isIOBox="true" />
+          <Pad Id="Cp5bqp15DzXPYqiaz13nHk" Bounds="115,-133,448,205" ShowValueBox="true" isIOBox="true" Value="Reduce all three Trace box size values from 11.13 to 3.5. Watch the outer shapes in the 3D view. Restore 11.13 on each axis. The bounding box limits the search, while the shapes keep their own positions.">
             <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
               <Choice Kind="TypeFlag" Name="String" />
             </p:TypeAnnotation>
             <p:ValueBoxSettings>
-              <p:fontsize p:Type="Int32">9</p:fontsize>
+              <p:fontsize p:Type="Int32">10</p:fontsize>
               <p:stringtype p:Assembly="VL.Core" p:Type="VL.Core.StringType">Comment</p:stringtype>
             </p:ValueBoxSettings>
           </Pad>
-          <Pad Id="CBzHcEc84noUwN1ZuQ2wLh" Bounds="686,1601,168,36" ShowValueBox="true" isIOBox="true" Value="1. Build the camera ray.">
+          <Pad Id="CBzHcEc84noUwN1ZuQ2wLh" Bounds="115,209,395,192" ShowValueBox="true" isIOBox="true" Value="1    Pair distance with a material ID&#10;&#10;Pick a shape on the right. Follow its distance into x+y. The second value identifies a material. Follow Combine to the shared delegate below.">
             <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
               <Choice Kind="TypeFlag" Name="String" />
             </p:TypeAnnotation>
             <p:ValueBoxSettings>
-              <p:fontsize p:Type="Int32">9</p:fontsize>
+              <p:fontsize p:Type="Int32">10</p:fontsize>
               <p:stringtype p:Assembly="VL.Core" p:Type="VL.Core.StringType">Comment</p:stringtype>
             </p:ValueBoxSettings>
           </Pad>
-          <Pad Id="CbdSvopEj45KwNbivfFe5S" Bounds="806,1676,224,36" ShowValueBox="true" isIOBox="true" Value="2. Find the interval inside the box.">
+          <Pad Id="CbdSvopEj45KwNbivfFe5S" Bounds="115,573,416,164" ShowValueBox="true" isIOBox="true" Value="2    Shade a hit&#10;&#10;RayMarch (Basic) builds the ray internally. In Shading, SplitSurface exposes the hit. Trace the material value to the checkerboard or the object color.">
             <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
               <Choice Kind="TypeFlag" Name="String" />
             </p:TypeAnnotation>
             <p:ValueBoxSettings>
-              <p:fontsize p:Type="Int32">9</p:fontsize>
+              <p:fontsize p:Type="Int32">10</p:fontsize>
               <p:stringtype p:Assembly="VL.Core" p:Type="VL.Core.StringType">Comment</p:stringtype>
             </p:ValueBoxSettings>
           </Pad>
-          <Pad Id="CJ6pjtpYTKPvpXAhgbehUy" Bounds="209,2023,224,36" ShowValueBox="true" isIOBox="true" Value="3. Find and shade a surface hit.">
+          <Pad Id="CJ6pjtpYTKPvpXAhgbehUy" Bounds="115,889,391,166" ShowValueBox="true" isIOBox="true" Value="3    Compare light and shadow&#10;&#10;Find Sun, AmbientOcclusion and SoftShadow in the shading region. To trace the ray explicitly, open HowTo Use Raymarch Nodes.">
             <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
               <Choice Kind="TypeFlag" Name="String" />
             </p:TypeAnnotation>
             <p:ValueBoxSettings>
-              <p:fontsize p:Type="Int32">9</p:fontsize>
+              <p:fontsize p:Type="Int32">10</p:fontsize>
               <p:stringtype p:Assembly="VL.Core" p:Type="VL.Core.StringType">Comment</p:stringtype>
             </p:ValueBoxSettings>
           </Pad>
+          <Pad Id="F21c419d5276a9af68fe24" Bounds="115,-244,493,91" ShowValueBox="true" isIOBox="true" Value="How can one shader shade many shapes?">
+            <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
+              <Choice Kind="TypeFlag" Name="String" />
+            </p:TypeAnnotation>
+            <p:ValueBoxSettings>
+              <p:fontsize p:Type="Int32">14</p:fontsize>
+              <p:stringtype p:Assembly="VL.Core" p:Type="VL.Core.StringType">Comment</p:stringtype>
+            </p:ValueBoxSettings>
+          </Pad>
+          <Node Bounds="122,2107,248,19" Id="F93d25a1f2aeacee011f6d">
+            <p:NodeReference LastCategoryFullName="Stride.Cameras" LastDependency="VL.Stride.vl">
+              <Choice Kind="NodeFlag" Name="Node" Fixed="true" />
+              <Choice Kind="ProcessAppFlag" Name="OrbitCamera" />
+            </p:NodeReference>
+            <Pin Id="F9124ba53375ae14829a28" Name="Node Context" Kind="InputPin" IsHidden="true" />
+            <Pin Id="Fe9535fc3955f467b9fa63" Name="Components" Kind="InputPin" />
+            <Pin Id="F46408111cb00e04796771" Name="Children" Kind="InputPin" />
+            <Pin Id="F6869007e3ab00bf9c3b51" Name="Initial Interest" Kind="InputPin" DefaultValue="0, 0.35, 0" />
+            <Pin Id="F3488b27d30f9eccf1ac94" Name="Initial Yaw" Kind="InputPin" />
+            <Pin Id="F5c9d9d889ccd0cbc30d8b" Name="Initial Pitch" Kind="InputPin" DefaultValue="-0.075" />
+            <Pin Id="F52816508dec40551198e5" Name="Initial Distance" Kind="InputPin" DefaultValue="-7.5" />
+            <Pin Id="F2510107d6629163fe9e64" Name="Initial Vertical Field Of View" Kind="InputPin" />
+            <Pin Id="Fe87b53e4acf4242856397" Name="Projection" Kind="InputPin" />
+            <Pin Id="Fdbfbb53062d4d06416cdb" Name="Near Clip Plane" Kind="InputPin" />
+            <Pin Id="F7f60f756cb7a8cae6677f" Name="Far Clip Plane" Kind="InputPin" />
+            <Pin Id="F015bc88cf34895755375f" Name="Auto Fetch Input Source" Kind="InputPin" IsHidden="true" />
+            <Pin Id="Fbb1d8a433fef049633b72" Name="Input Source" Kind="InputPin" IsHidden="true" />
+            <Pin Id="Ffc3770360feba0b556244" Name="Aspect Ratio" Kind="InputPin" />
+            <Pin Id="F005a94459e5159f84552c" Name="Use Custom Aspect Ratio" Kind="InputPin" />
+            <Pin Id="F8d64d492f8569be8e1f2f" Name="Show Helper" Kind="InputPin" />
+            <Pin Id="Fb3297f84021ac8af0387e" Name="Projection Matrix" Kind="InputPin" IsHidden="true" />
+            <Pin Id="F86a4d32830970de08eb78" Name="Reset" Kind="InputPin" />
+            <Pin Id="F96643827c608f7355b071" Name="Enabled" Kind="InputPin" />
+            <Pin Id="F59c8ad39f1d6d35ca4668" Name="Output" Kind="OutputPin" />
+            <Pin Id="Fe445dec4ec26356a0f0c7" Name="Position" Kind="OutputPin" />
+            <Pin Id="Fbae21b05e0ca1dfa00818" Name="Frustum" Kind="OutputPin" />
+            <Pin Id="Fe5def6aed670151182ccd" Name="Inverse View" Kind="OutputPin" />
+            <Pin Id="F9b9cd8fa9ba7381d8a753" Name="Camera Component" Kind="OutputPin" />
+            <Pin Id="F91ccda70aef67c3246bc7" Name="Interest" Kind="OutputPin" />
+          </Node>
         </Canvas>
         <Patch Id="MHHUhHpA9aeL5KnoHWfNVd" Name="Create" />
         <Patch Id="K2vf7tXNmtoLPfaTW44wad" Name="Update" />
@@ -3492,7 +3500,7 @@
           <Fragment Id="F5WacMG5767P9fYvjVmyH8" Patch="MHHUhHpA9aeL5KnoHWfNVd" Enabled="true" />
           <Fragment Id="Ui8XgR6z4EKLvKIGafrBRs" Patch="K2vf7tXNmtoLPfaTW44wad" Enabled="true" />
         </ProcessDefinition>
-        <Link Id="IRgA5wKqMjJOkor5kBpIZJ" Ids="R4ctqXbctPCOXbFb4BMYHY,UzEnVbm0X45LLy9g4jkNpS" />
+        <Link Id="F36403c8170a7bdb9f3a21" Ids="F59c8ad39f1d6d35ca4668,Ov8ldc896eIL9RVsVJxo3Z" />
         <Link Id="UvfQrmz7u2nLGVT6wF0jhg" Ids="CGIeFa5KviOP9L2hlzsA4D,OwzVnvNrQ2YORkbtLXYgPf" />
         <Link Id="OICg8QuVoi0NHPPKwCxh85" Ids="VBv71yALIlHLnDqeSDfk2O,LPBK1DV8kvNP38erINKmzA" />
         <Link Id="AmIeVyKy4RyN4YNqf88lC9" Ids="BETZcEwaAMrOWTq8VGxCBM,LTZq7tGWhxSL4MIDb4imfC" />
@@ -3597,7 +3605,6 @@
         <Link Id="EPWix0eRhwJMCLlxL6zpwx" Ids="TZTG7A8ZyLeN7wrfdQytBE,IgIGkvmBS3vLwbs8hfjnso" />
         <Link Id="T20qX9tiCJ0Qcsz3E2eLN0" Ids="BLAopPOtdlDPnlXjMfOzOU,I4ouiucyDaGL38kbVp42xZ" />
         <Link Id="MJDbRBaMLykL9mQR75v6wR" Ids="OWFiWvYWSW0LaHcRgTPWNr,MhYnt4dZogcOrnnYDH4teN" />
-        <Link Id="C3pGFJriUuQLHiyuRjQr4L" Ids="CnX4pFsuhw7PB5Sqe1yIV1,DtSR4UHMMEQNfnN3ELw2aM" />
         <Link Id="QkIGrR4EaL1OZdEtwCzfVG" Ids="T11u1i8VRtNMj3fmFYJFeV,IL7FbBUx34CQU1ryHmpufL" />
         <Link Id="UfDkrLMginoPG5iv4kHJif" Ids="H6533UKAivCLAAveuMXWqM,QnvcYM6Z9g8LzqrCO2i0Qt" />
         <Link Id="RNDBqcEWmTHNQQJIfbFYo6" Ids="CwGtd8aC6COOUD529d49Fk,IcqPdIPMdfBMMhgsPpJ6me" />
@@ -3772,7 +3779,6 @@
         <Link Id="DJJ1lvYrdLdLEFtou6Ftfg" Ids="P5rqgt6r3shL3sSwS68q6n,FSeDxyWgogHL6roaTabQJl" />
         <Link Id="BiYgOd1GdHdMiYu3QSz62M" Ids="ODUsjXvjEB8O75juKKiQMM,P3Gp2uR23X3LgQHEPwqidf" />
         <Link Id="McQoAtRiKPkMnNRDMdHd9q" Ids="AnxE9xf4W8aMZyJkOKWgVB,DXSwoDwYJiBNyKBxq8gXGR" />
-        <Link Id="BVb7nUYCcbcLWnIfkfXLwW" Ids="K2zteRG5bqxMcpuMlBS4oi,TNCI71xpFiUL191b4DzuRc" />
         <Link Id="VRLcM8OhV4FQVybsovrPdi" Ids="RBMYv9sLYaROmimrLRQzvG,QiAqF9NtXcjMIXfXcKUAjo" />
       </Patch>
     </Node>
