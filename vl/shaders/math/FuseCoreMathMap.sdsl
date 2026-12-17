@@ -187,10 +187,10 @@ shader FuseCoreMathMap: FuseCoreMath
 	float mapWrap(float input, float InMin, float InMax, float OutMin, float OutMax)
 	{
 		float range = InMax - InMin;
-		float normalized = (input - InMin) / range;	
-		float output = OutMin + normalized * (OutMax - OutMin);
-		if (normalized < 0) normalized = 1 + normalized;
-		return  OutMin + (normalized % 1) * (OutMax - OutMin);
+		if (range == 0.0f || input == InMax) return OutMin;
+
+		// frac repeats in both directions, including values more than one period below InMin.
+		return lerp(OutMin, OutMax, frac((input - InMin) / range));
 	}
 
 
