@@ -8,30 +8,135 @@ namespace PatchTests;
 [TestFixture]
 public class DepthUpsamplingTests
 {
+    private XElement graph;
+    private XElement update;
+
+    [SetUp]
+    public void ReadPostProcess()
+    {
+        var path = Path.Combine(TestContext.CurrentContext.TestDirectory, "../../../../vl/Fuse.Draw.vl");
+        graph = XDocument.Load(path).Descendants("Node")
+            .Single(n => (string)n.Attribute("Name") == "DepthBasedPostProcess");
+        update = graph.Element("Patch").Elements("Patch").Single(p => (string)p.Attribute("Name") == "Update");
+    }
+
+    private static XElement Pin(XElement n, string name) =>
+        n.Elements("Pin").Single(p => (string)p.Attribute("Name") == name);
+
+    private static bool IsNode(XElement n, string type) =>
+        n.Elements().SelectMany(e => e.Elements("Choice")).Any(c => (string)c.Attribute("Name") == type);
+
+    private XElement Node(string type) => graph.Descendants("Node").Single(n => IsNode(n, type));
+
+    // An If output receives the active result and a feedback link from its default input.
+    private XElement Source(XElement target, bool fallback = false)
+    {
+        var link = graph.Descendants("Link").Single(l =>
+            ((string)l.Attribute("Ids")).Split(',')[^1] == (string)target.Attribute("Id")
+            && ((bool?)l.Attribute("IsFeedback") ?? false) == fallback);
+        var id = ((string)link.Attribute("Ids")).Split(',')[0];
+        var source = graph.Descendants().Single(e => (string)e.Attribute("Id") == id);
+        return source.Name == "ControlPoint" && (string)source.Attribute("Alignment") != "Bottom"
+            ? Source(source) : source;
+    }
+
+    private XElement Source(XElement node, string input, string type, string output = "Output")
+    {
+        var pin = Source(Pin(node, input));
+        Assert.That((string)pin.Attribute("Name"), Is.EqualTo(output));
+        Assert.That(IsNode(pin.Parent, type), Is.True, $"Expected {type} feeding {input}");
+        return pin.Parent;
+    }
+
+    private XElement Composite => Source(Pin(Node("RenderTexture (Fuse)"), "Input"));
+
+    private XElement VolumeTarget => graph.Descendants("Node").Single(n =>
+        IsNode(n, "RenderTexture") && Source(Pin(n, "Input")) == Pin(update, "Renderer"));
+
+    [Test]
+    public void DisabledPassUsesTheSceneWithoutUpdatingTheVolume()
+    {
+        var gate = Composite.Parent;
+        Assert.That(IsNode(gate, "If"), Is.True);
+        var enabled = Source(Pin(gate, "Condition"));
+        var writer = graph.Descendants("Pad").Single(p =>
+            (string)p.Attribute("SlotId") == (string)enabled.Attribute("SlotId") &&
+            graph.Descendants("Link").Any(l => ((string)l.Attribute("Ids")).EndsWith("," + p.Attribute("Id").Value)));
+        Assert.That(Source(writer), Is.SameAs(Pin(update, "Enabled")));
+        var background = Source(Composite, fallback: true);
+        var scene = Source(background.Parent, "Texture", "TextureIn (Fuse)");
+        Assert.That(Source(Pin(scene, "Texture")), Is.SameAs(Pin(update, "Forward Pass Color")));
+        Assert.That(background.Ancestors(), Does.Not.Contain(gate));
+        Assert.That(Node("DepthBasedUpsampling").Ancestors(), Does.Contain(gate));
+        Assert.That(VolumeTarget.Ancestors(), Does.Contain(gate));
+    }
+
+    [Test]
+    public void FullSizeSkipsOnlyUpsamplingAndAlwaysUsesTheSceneResolution()
+    {
+        var sum = Source(Composite).Parent;
+        var sample = Source(sum, "Input", "SampleLevel");
+        var foreground = Source(sample, "Texture", "TextureIn (Fuse)");
+        var selection = Source(Pin(foreground, "Texture"));
+        var test = Source(selection.Parent, "Condition", "!=", "Result");
+        Assert.That(Source(Pin(test, "Input")), Is.SameAs(Pin(update, "Down Sample Factor")));
+        Assert.That((float)Pin(test, "Input 2").Attribute("DefaultValue"), Is.EqualTo(1));
+        Assert.That(Source(selection, fallback: true), Is.SameAs(Pin(VolumeTarget, "Color")));
+        var upsample = Node("DepthBasedUpsampling");
+        Assert.That(Source(selection), Is.SameAs(Pin(upsample, "Texture")));
+        var low = Source(upsample, "Raymarching Low Res", "TextureIn (Fuse)");
+        Assert.That(Source(Pin(low, "Texture")), Is.SameAs(Pin(VolumeTarget, "Color")));
+        var sizes = Node("GetResolutions");
+        Assert.That(Source(Pin(sizes, "Scene Texture")), Is.SameAs(Pin(update, "Forward Pass Color")));
+        Assert.That(Source(Pin(sizes, "Volume Render Size Factor")), Is.SameAs(Pin(update, "Down Sample Factor")));
+        Assert.That(Source(Pin(VolumeTarget, "Size")), Is.SameAs(Pin(sizes, "Volume resolution")));
+        Assert.That(Source(Pin(Node("RenderTexture (Fuse)"), "Size")), Is.SameAs(Pin(sizes, "Scene resolution")));
+        Assert.That(sizes.Ancestors(), Does.Not.Contain(Composite.Parent));
+    }
+
+    [Test]
+    public void SceneEntityDisplaysTheSameTextureWithoutDrawingTheVolumeTwice()
+    {
+        var target = Node("RenderTexture (Fuse)");
+        var output = Source(Pin(update, "Output"));
+        var entity = Source(output).Parent;
+        Assert.That(IsNode(entity, "RenderEntity"), Is.True);
+        var quad = Source(entity, "Input", "FullscreenQuadRenderer");
+        Assert.That(Source(Pin(quad, "Texture")), Is.SameAs(Pin(target, "Texture")));
+        Assert.That(Source(Pin(update, "Texture")), Is.SameAs(Pin(target, "Texture")));
+        Assert.That(Source(Pin(update, "Layer")), Is.SameAs(Pin(target, "Layer")));
+        Assert.That(Source(Pin(target, "Auto Render")), Is.SameAs(Pin(update, "Auto Render")));
+        var combined = Source(output.Parent, "Condition", "NOT");
+        Assert.That(Source(Pin(combined, "Input")), Is.SameAs(Pin(update, "Use Only Raymarching Entity")));
+    }
+
+    [Test]
+    public void StandaloneEntitySelectsTheDirectRendererOnlyAtFullSizeWhenEnabled()
+    {
+        var gate = Source(Pin(update, "Raymarching Entity"));
+        Assert.That(gate.Parent, Is.SameAs(Composite.Parent));
+        var selection = Source(gate);
+        Assert.That(selection.Parent, Is.SameAs(Node("DepthBasedUpsampling").Ancestors("Node").First()));
+        var reduced = Source(selection).Parent;
+        var quad = Source(reduced, "Input", "FullscreenQuadRenderer");
+        Assert.That(Source(Pin(quad, "Texture")), Is.SameAs(Pin(Node("DepthBasedUpsampling"), "Texture")));
+        var direct = Source(gate, fallback: true);
+        Assert.That(Source(selection, fallback: true), Is.SameAs(direct));
+        Assert.That(Source(Pin(direct.Parent, "Input")), Is.SameAs(Pin(update, "Renderer")));
+        var condition = Source(direct.Parent, "Enabled", "AND");
+        var enabled = Source(Pin(gate.Parent, "Condition")).Attribute("SlotId").Value;
+        Assert.That((string)Source(Pin(condition, "Input")).Attribute("SlotId"), Is.EqualTo(enabled));
+        var fullSize = Source(condition, "Input 2", "=", "Result");
+        Assert.That(Source(Pin(fullSize, "Input")), Is.SameAs(Pin(update, "Down Sample Factor")));
+        Assert.That((float)Pin(fullSize, "Input 2").Attribute("DefaultValue"), Is.EqualTo(1));
+    }
+
     [Test]
     public void CompositesBothRgbaSamplesWithoutReplacingAlpha()
     {
-        var path = Path.Combine(TestContext.CurrentContext.TestDirectory, "../../../../vl/Fuse.Draw.vl");
-        var graph = XDocument.Load(path).Descendants("Node")
-            .Single(n => (string)n.Attribute("Name") == "DepthBasedPostProcess");
-        var pins = graph.Descendants("Pin").ToDictionary(p => (string)p.Attribute("Id"));
-        var links = graph.Descendants("Link").Select(l => ((string)l.Attribute("Ids")).Split(',')).ToArray();
-
-        bool IsNode(XElement n, string type) =>
-            n.Elements().SelectMany(e => e.Elements("Choice")).Any(c => (string)c.Attribute("Name") == type);
-
-        XElement Source(XElement node, string input, string type, string output = "Output")
-        {
-            var id = (string)node.Elements("Pin").Single(p => (string)p.Attribute("Name") == input).Attribute("Id");
-            var pin = pins[links.Single(l => l[^1] == id)[0]];
-            Assert.That((string)pin.Attribute("Name"), Is.EqualTo(output));
-            Assert.That(IsNode(pin.Parent, type), Is.True, $"Expected {type} feeding {input}");
-            return pin.Parent;
-        }
-
         // Premultiplied source-over must operate on all four channels.
-        var target = graph.Descendants("Node").Single(n => IsNode(n, "RenderTexture (Fuse)"));
-        var sum = Source(target, "Input", "+");
+        var sum = Source(Composite).Parent;
+        Assert.That(IsNode(sum, "+"), Is.True);
         var foreground = Source(sum, "Input", "SampleLevel");
         var scale = Source(sum, "Input 2", "* (Scalar)");
         var background = Source(scale, "Input", "SampleLevel");
@@ -39,6 +144,7 @@ public class DepthUpsamplingTests
         var split = Source(inverse, "Input", "xyz-w (split)", "w");
         Assert.That(Source(split, "value", "SampleLevel"), Is.SameAs(foreground));
         Assert.That(background, Is.Not.SameAs(foreground));
+        Assert.That(Pin(background, "Output"), Is.SameAs(Source(Composite, fallback: true)));
     }
 
     [Test]
