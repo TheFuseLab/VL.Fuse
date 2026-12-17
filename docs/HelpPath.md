@@ -324,6 +324,8 @@ Use the same matrix on a point (w = 1) and a tangent direction (w = 0). For the 
 
 Start with the step diagram. Use **Basic** for a shading function or **Material** for a Stride material. For the individual operations open **HowTo Use Raymarch Nodes**. Both branches call `March (SDF)` on the same field. The left branch uses the interval from `CullRayBox`. The right branch sets its own limits. Give the material time to load before comparing the windows.
 
+`ProjectPointOnSDF` tests each sampled position, including the endpoints of the ray interval. Check `Miss` before using the result. Running out of iterations also counts as a miss. With `Discard On max Distance` disabled, read the background flag on the surface. For an exact SDF leave `Step Scale` at 1. For sampled noise try a smaller value and increase `Maximum Iterations` as needed. The scale changes the step length while the hit tolerance stays independent of it.
+
 | Task | Patch | Learn search | What to look for |
 | --- | --- | --- | --- |
 | Trace a ray toward a surface | [Explanation What is Raymarching](../help/Introduction/Explanation%20What%20is%20Raymarching.vl) | `What is Raymarching` | Keep Sphere selected. Each step uses the circle radius. Change Ray Target Y from 0.13 to 0.30 to miss the sphere. Restore 0.13 and compare the last two circles. |

@@ -309,7 +309,7 @@
             <Pin Id="L23KglnxMomNK9SDNyKssu" Name="Shader Code" Kind="OutputPin" />
             <Pin Id="GHeCGCFE4MRLNen7a1LtVb" Name="Enabled" Kind="InputPin" />
           </Node>
-          <Node Bounds="893,851,125,19" Id="Ufh2Lg1LwDULhKCdLtrkDm">
+          <Node Bounds="893,851,145,19" Id="Ufh2Lg1LwDULhKCdLtrkDm">
             <p:NodeReference LastCategoryFullName="Fuse.Raymarching" LastDependency="VL.Fuse.vl">
               <Choice Kind="NodeFlag" Name="Node" Fixed="true" />
               <Choice Kind="ProcessAppFlag" Name="RayMarch (Basic)" />
@@ -321,7 +321,7 @@
             <Pin Id="TiYpjuCsNgUMUjT4k84E6D" Name="Bump Strength" Kind="InputPin" IsHidden="true" />
             <Pin Id="RFg0gZePUG6NGd9GmO4Tne" Name="Bounding Box Position" Kind="InputPin" />
             <Pin Id="M9aL8Zbe127QXAf9EYr0ML" Name="Bounding Box Size" Kind="InputPin" />
-            <Pin Id="TzcygqrD1hWMfltXZKUuoF" Name="Maximum Iterations" Kind="InputPin" DefaultValue="180" />
+            <Pin Id="TzcygqrD1hWMfltXZKUuoF" Name="Maximum Iterations" Kind="InputPin" DefaultValue="360" />
             <Pin Id="HXxA40jVGdaOYTyZ181PN2" Name="Is Shadow Caster" Kind="InputPin" />
             <Pin Id="L8obUO2pvfsPs9uCjclcLe" Name="Camera" Kind="InputPin" IsHidden="true" />
             <Pin Id="FY361wS98xFOxX0zK3lgwG" Name="Renderer BoundingBox" Kind="InputPin" IsHidden="true" />
@@ -337,6 +337,7 @@
             <Pin Id="VHTI1x1M6iPOHEDfPsyBlh" Name="Renderer" Kind="OutputPin" />
             <Pin Id="HCqnEjQAWsiNYNwwQCLUGo" Name="ShaderNode" Kind="OutputPin" />
             <Pin Id="EBE65XWDiAaOHZuuqQDWdp" Name="Helper" Kind="OutputPin" IsHidden="true" />
+            <Pin Id="Rb75e10c50446f401b5ec7" Name="Step Scale" Kind="InputPin" />
           </Node>
           <Node Bounds="871,1131,85,19" Id="GKO9Nv4K9BHMR72oymi8or">
             <p:NodeReference LastCategoryFullName="Stride" LastDependency="VL.Stride.Runtime.vl">
@@ -386,21 +387,6 @@
                 <Pin Id="DTRTTD6Q4BqQILy71EngRc" Name="Output" Kind="OutputPin" />
                 <Pin Id="RXv87CXuGTaPGj16kzjpLI" Name="Helper" Kind="OutputPin" IsHidden="true" />
               </Node>
-              <Node Bounds="905,589,25,19" Id="OqeuIZy9vScNxS7zWotJ6a">
-                <p:NodeReference LastCategoryFullName="Fuse.Math" LastDependency="Fuse.Core.vl">
-                  <Choice Kind="NodeFlag" Name="Node" Fixed="true" />
-                  <Choice Kind="ProcessAppFlag" Name="* (Scalar)" />
-                </p:NodeReference>
-                <Pin Id="EGe75xtTSAgPxzze81XKBB" Name="Node Context" Kind="InputPin" IsHidden="true" />
-                <Pin Id="Ga2yzwchObQMaR1RafhnDG" Name="Input" Kind="InputPin" />
-                <Pin Id="C8jUN6SIo00LnHflfSzPiP" Name="Scalar" Kind="InputPin" />
-                <Pin Id="OqWreUWFnpBNi8fEF4xHYI" Name="Output" Kind="OutputPin" />
-              </Node>
-              <Pad Id="LQrZPNFxIwkMG3kvUHCG2n" Comment="Step scale" Bounds="1035,586,35,15" ShowValueBox="true" isIOBox="true" Value="0.47">
-                <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
-                  <Choice Kind="TypeFlag" Name="Float32" />
-                </p:TypeAnnotation>
-              </Pad>
             </Patch>
           </Node>
           <Pad Id="HwMTnWS15SRMNzx8qDupie" Comment="Repeat" Bounds="946,438,35,35" ShowValueBox="true" isIOBox="true" Value="False">
@@ -511,7 +497,7 @@
               <p:stringtype p:Assembly="VL.Core" p:Type="VL.Core.StringType">Comment</p:stringtype>
             </p:ValueBoxSettings>
           </Pad>
-          <Pad Id="F395981e7241640c33d91c" Bounds="157,665,268,163" ShowValueBox="true" isIOBox="true" Value="VolumeSDF samples the field at the ray position. Step scale changes the step size while keeping the zero surface in place.">
+          <Pad Id="F395981e7241640c33d91c" Bounds="157,665,268,163" ShowValueBox="true" isIOBox="true" Value="VolumeSDF samples the field at the ray position. Step scale shortens the march without changing the field or the hit tolerance.">
             <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
               <Choice Kind="TypeFlag" Name="String" />
             </p:TypeAnnotation>
@@ -529,7 +515,7 @@
               <p:stringtype p:Assembly="VL.Core" p:Type="VL.Core.StringType">Comment</p:stringtype>
             </p:ValueBoxSettings>
           </Pad>
-          <Pad Id="Fbcffad91e477fc26f4a8d" Comment="Show surface" Bounds="1008,775,35,35" ShowValueBox="true" isIOBox="true" Value="True">
+          <Pad Id="Fbcffad91e477fc26f4a8d" Comment="Show surface" Bounds="1015,735,35,35" ShowValueBox="true" isIOBox="true" Value="True">
             <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
               <Choice Kind="ImmutableTypeFlag" Name="Boolean" />
               <CategoryReference Kind="Category" Name="Primitive" />
@@ -546,6 +532,11 @@
             <p:ValueBoxSettings>
               <p:buttonmode p:Assembly="VL.UI.Forms" p:Type="VL.HDE.PatchEditor.Editors.ButtonModeEnum">Toggle</p:buttonmode>
             </p:ValueBoxSettings>
+          </Pad>
+          <Pad Id="LQrZPNFxIwkMG3kvUHCG2n" Comment="Step scale" Bounds="1035,803,45,15" ShowValueBox="true" isIOBox="true" Value="0.45">
+            <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
+              <Choice Kind="TypeFlag" Name="Float32" />
+            </p:TypeAnnotation>
           </Pad>
         </Canvas>
         <Patch Id="MHHUhHpA9aeL5KnoHWfNVd" Name="Create" />
@@ -597,9 +588,7 @@
         <Link Id="DdaztjcwB4PPFh9rhMWt02" Ids="FreLmHTclmXMo2rIXpP606,BrO44jGXwNdPEbITh1Xxn0" />
         <Link Id="A76e7QQ22ikMk34SfRYhkc" Ids="F9AIBnjDMr5Pgdo2QhZXIt,UFDNlpC1Y0yLhKnFffa8UI" />
         <Link Id="Q0WhbBpXC7DMbGtZ2dYNgN" Ids="OVZa1F04uerPypcvZ6OWph,GbmoVHd9ApYQHsnBJ5rImZ" />
-        <Link Id="TLZjrbL5Z6QOh3DVwckgmO" Ids="DTRTTD6Q4BqQILy71EngRc,Ga2yzwchObQMaR1RafhnDG" />
-        <Link Id="VzsJGJpG0VjM4BPc9Qea0C" Ids="OqWreUWFnpBNi8fEF4xHYI,ApyOHrV5t8hL1LAVXkzZez" />
-        <Link Id="DI0k45PC9SyOVfqlVrMo3D" Ids="LQrZPNFxIwkMG3kvUHCG2n,C8jUN6SIo00LnHflfSzPiP" />
+        <Link Id="VzsJGJpG0VjM4BPc9Qea0C" Ids="DTRTTD6Q4BqQILy71EngRc,ApyOHrV5t8hL1LAVXkzZez" />
         <Link Id="JcsjDxkpNc2NCe11ax43nX" Ids="KVeHHizpRx3PKKE70xitRS,BtI3WzQqwl6PsqkfO9Mv4v" />
         <Link Id="N2Hp7vjZfINM2FSwPxx4qr" Ids="ChQIykD6ce5Puaq7wfbUU7,PPUwXjxarg9LdIcE9Em6Oc" />
         <Link Id="LbiKtvNP0wmMsh262cxxxv" Ids="UNFGY0f8s97OAwi4MTiJGA,FSJruWAWrAKOvD4YoXjHAY" />
@@ -607,6 +596,7 @@
         <Link Id="SOPOPN85mnqPSURWL6o69Q" Ids="DGnlugos4FQQAik00FsgJ0,KfOdBibWwtjPkybqrjoiDI" />
         <Link Id="Rneg0EwDuM5OEe5gD2CsgJ" Ids="BAk5S4iP1HfNst2CCaEMzD,VR8COicAWxUM2U13Rojhcn" />
         <Link Id="Gmfz64IhztkOhqExwM9e7c" Ids="QCSztapNmQrM5kLg3g4s0o,IkVGEybu1rGQBWqBmBn148" />
+        <Link Id="R7bf5d04f7eb1a73f04303" Ids="LQrZPNFxIwkMG3kvUHCG2n,Rb75e10c50446f401b5ec7" />
       </Patch>
     </Node>
   </Patch>
