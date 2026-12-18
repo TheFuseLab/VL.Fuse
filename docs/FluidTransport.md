@@ -1,0 +1,121 @@
+# Fluid3D transport and velocity sources
+
+Comparison of Fuse preview `6ba7c402` and Creative Computing DX12 `ce154adb9`.
+The [CPU probe](../R&D/Fuse.Compute/FluidTransport.py) isolates the equations from the renderers.
+Run from the repository root with Python 3 and NumPy. The optional file contains the four full scalar fields.
+
+```sh
+python "R&D/Fuse.Compute/FluidTransport.py" --save fields.npz
+```
+
+## Source to transport
+
+In [Fuse.Simulation.vl](../vl/Fuse.Simulation.vl), follow `Fluid3D` from
+`ApplyOperators` through `Simulation`, post stages, vorticity, confinement,
+divergence, pressure and projection. The standard fluid entities advect velocity,
+density and color in the simulation stage **before** projection.
+In Creative Computing, see `packages/CreativeComputing.Fluids/Smoke/`.
+`AdvanceSmokeGrid.StandardPasses` runs diffusion, velocity transport, pressure
+with projection, then dye transport. The last step therefore sees projected
+velocity. Reordering the stages would change the result independently of interpolation.
+
+| Step | Fuse preview | Creative Computing standard smoke |
+| --- | --- | --- |
+| Velocity storage | Cell-centered XYZ of a vector texture | Normal components on staggered grid faces |
+| Velocity source | `SDFOperator (Static Value)` → `FalloffSDF` → `ComposeFluidValue` → `Compositor` | `InjectSmokeGrid.cs` and `SmokeSourceHlsl.cs` evaluate a world velocity at each face and project onto its axis |
+| Source target | The animated VL graph supplies the vector. Both sphere examples also apply a separate additive noise operator. | Source Velocity or a wired Velocity Field, plus Stir and optional Follow Motion |
+| Tracing | `FluidEntity (Spectral)` → `Advect3D` takes one Euler backtrace in cell indices and samples linearly at cell centers | `SmokeTransport.cs` traces through a midpoint in world space. Standard velocity uses semi-Lagrangian transport. |
+| Dye | Separate color and density fields with independent Forward and Dissipation | Density-weighted dye. `AdvanceSmokeGrid.cs` selects bounded MacCormack for dye. Standalone `AdvectSmokeGrid` defaults to semi-Lagrangian. |
+| Boundaries | Index clamp, optional grid offset and per-cell reset | Optional obstacle trace, domain boundary rules and validity checks for correction |
+
+### How much speed reaches the fluid?
+
+Let `w` be the final mask weight at one sample and `dt` the simulation interval in seconds.
+The unconnected Blend Mode pins here select Normal, whose [VL implementation](../vl/Fuse.Core.vl)
+interpolates from background to foreground. The separate Add operator is excluded from this test.
+
+- Fuse Normal uses `v' = lerp(v, target, w)` on each simulation step.
+- CC uses `v' = lerp(v, target, 1 - exp(-w * max(rate, 0) * dt))`. The default rate is 8/s.
+- Follow Motion estimates motion across mask edges from the previous mask. It adds a pass and history when enabled. A flat mask interior supplies no motion estimate. The orbit and jet direction are independent controls in Fuse.
+
+One point starts at rest with a constant unit target and no transport, damping or pressure.
+
+| Exposure | Fuse 30 steps/s | Fuse 60 | Fuse 120 | CC 8/s at all three rates |
+| --- | ---: | ---: | ---: | ---: |
+| Full weight for 0.1 s | 100% | 100% | 100% | 55.1% |
+| Weight 0.1 for 0.5 s | 79.4% | 95.8% | 99.8% | 33.0% |
+
+These are solver rates. `Time Step = 0` already accumulates time for 60 steps/s
+in `FluidSubsteps`, capped at four steps per rendered frame. In this mode a full
+weight sample reaches 100% in the first step in Fuse and 12.5% in CC. Replacing
+Normal with 8/s would weaken a brief jet. A zero target brakes the flow. A zero
+mask releases it.
+
+### Why the same input looks different across grids
+
+`ResolveFluidTimeStep` multiplies seconds by six. For a stationary grid the
+standard backtrace in cells is `index - velocity * 6 * dt * Forward`.
+With axis-aligned cells of width `h`, the target speed before Forward is
+`6 * h * abs(velocity)` world units/s. The same 10.33 input means 5.81 at
+128 cells across 12 units and 2.91 at 256. For a world-space source, map its
+vector through the inverse linear cell basis including any reflected axes,
+then divide by six. Exclude translation. Keep per-entity Forward separate.
+
+For zero dissipation target, Fuse multiplies the sampled value by
+`1 - Dissipation * Forward * 6 * dt`. CC velocity damping uses
+`exp(-max(Damping, 0) * dt)`. The numerical parameter values cannot be copied directly.
+
+The table models 30 steps after release at 60 steps/s with uniform decaying velocity.
+The density marker starts at target speed times Density Forward (0.9). Its travel
+is the sum of those step lengths along the initial direction. There is no new
+injection, noise, interpolation loss, confinement, projection or coupling to particles.
+
+| Configuration | X cells | Speed input magnitude | Velocity Forward | Dissipation V / density / color | Velocity left | Density left | Color left | Travel in world units |
+| --- | ---: | ---: | ---: | --- | ---: | ---: | ---: | ---: |
+| Dissolve preview, inward | 128 | 10.33 | 1 | .25 / .44 / .46 | 46.8% | 29.8% | 24.4% | 1.86 |
+| Glowing baseline, tangent | 256 | 10.33 | .97 | .99 / .93 / .9404 | 4.8% | 7.3% | 5.2% | 0.43 |
+| Glowing local trial, inward | 256 | 14.5 | .97 | .14 / .16 / .16 | 66.4% | 64.7% | 61.6% | 1.52 |
+
+The trial is a separate parameter set outside the shipped help files. The baseline
+Glowing source has radius 0.49. The predicted travel over half a second is smaller
+than that radius. This is a plausible contributor to short trails even with a working jet.
+
+### How much structure survives transport?
+
+Rotate two smooth spots through one turn. The exact final field equals the initial field.
+The velocity is fixed and linear. A Z-invariant scalar reduces trilinear interpolation
+to bilinear interpolation. This isolates a single component without the full MAC
+storage, hardware precision, wall handling or the multi-channel dye acceptance test.
+There is no physical decay. All methods use the same field and step count.
+
+| 96 × 96, 180 steps | Peak retained | Relative L2 error | Final sum / initial sum |
+| --- | ---: | ---: | ---: |
+| Euler + linear | 25.6% | 69.0% | 80.3% |
+| Midpoint + linear | 27.9% | 65.2% | 100.0% |
+| Midpoint + bounded MacCormack | 68.0% | 42.6% | 106.3% |
+
+The correction keeps more contrast at 64 and 128 cells too. At 64 cells the
+sum rises by 13.5%. A bounded correction does not guarantee conservation.
+Doubling the steps at 96 cells reduces the Euler peak to 19.0% through repeated
+interpolation. More substeps alone do not solve the loss of detail.
+
+## Proposed order of experiments in Gamma 8
+
+1. Keep the existing default and pins. In a visible VL subpatch, separate world
+   target velocity, mask and optional rate. Feed the rate unscaled seconds. Compare
+   128 and 256 cells at matched world speed, identical source path and damping.
+   Read back velocity at the source, velocity after projection and density outside
+   the source orbit. Disable the additive noise for the first comparison.
+2. With the source fixed, compare dye transport before and after projection first.
+   Then compare Euler, midpoint and bounded MacCormack with **the same** frozen velocity.
+   Preserve the old dye while writing an undamped forward field. Reverse sample that
+   field and try `forward + 0.5 * (old - reverse)`. As in `SmokeMacCormack.cs`, fall
+   back to forward for invalid traces or non-finite/out-of-range candidates against
+   the original eight donors. Use a joint decision for coupled channels, account for
+   obstacles, and apply decay once. Track dye sum as well as sharpness.
+3. Measure GPU time and memory before enabling another pass by default. A separate
+   full-resolution forward copy of R32 density plus RGBA32F color at 256 × 256 × 128
+   costs 160 MiB before any reuse. Keep velocity transport unchanged for this trial.
+
+These results describe CPU reference calculations. They do not measure GPU cost or establish
+how much of a particular rendered image is due to the pressure solve, particles or shading.
