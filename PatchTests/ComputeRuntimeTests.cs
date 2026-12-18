@@ -76,6 +76,21 @@ public class ComputeRuntimeTests
     }
 
     [Test]
+    public void ReopeningThePatchRebuildsOnceEvenWithAnUnchangedTicket()
+    {
+        var stage = new MutableGroup(_log, new Resource("shared", _log));
+        var inputs = new IComputeStageInput[] { stage }.ToSpread();
+        foreach (var (force, expected) in new[] { (false, true), (false, false), (true, true), (false, false) })
+        {
+            _runtime.Update(inputs, out _, out var changed, out var count, ticket: 17, force: force);
+            Assert.That(changed, Is.EqualTo(expected));
+            Assert.That(count, Is.EqualTo(1));
+            DrawFrame();
+        }
+        Assert.That(_log.FindAll(item => item == "build"), Has.Count.EqualTo(2));
+    }
+
+    [Test]
     public void ChangesOnAnyStageLinkInvalidateOnceWithoutAnExplicitTicket()
     {
         var buffer = new Resource("shared", _log);

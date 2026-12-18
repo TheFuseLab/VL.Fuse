@@ -46,6 +46,9 @@ namespace Fuse.Tests
             {
                 var relative = Path.GetRelativePath(PackageRoot, file).Replace('\\', '/');
                 var testCase = new TestCaseData(file).SetCategory("VL.Fuse").SetArgDisplayNames(relative);
+                if (relative.StartsWith("help/", StringComparison.OrdinalIgnoreCase)
+                    && File.ReadLines(file).Any(line => line.Contains("Name=\"ComputeSystem\"")))
+                    testCase.SetCategory("ComputeSystem");
                 if (relative.Contains("Nodevember23"))
                     testCase.Ignore("Needs Fuse.SketchBook");
                 yield return testCase;

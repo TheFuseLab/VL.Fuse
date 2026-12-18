@@ -127,7 +127,7 @@ public sealed class ResourceRegistry
 }
 
 /// <summary>Rebuilds resource bindings on topology changes and schedules the group each active frame.</summary>
-[ProcessNode(Name = "ComputeSystem", FragmentSelection = FragmentSelection.Explicit)]
+[ProcessNode(Name = "ComputeRuntime", FragmentSelection = FragmentSelection.Explicit)]
 public sealed class ComputeRuntime : IGraphicsRendererBase, IDisposable
 {
     private readonly ResourceRegistry _resources = new();
@@ -181,13 +181,14 @@ public sealed class ComputeRuntime : IGraphicsRendererBase, IDisposable
         [Pin(Name = "Output")] out IGraphicsRendererBase renderer, out bool hasChanged,
         [Pin(Visibility = PinVisibility.Optional)] out int resourceCount,
         [Pin(Visibility = PinVisibility.Optional)] bool externalScheduler = false, bool enabled = true,
-        [Pin(Visibility = PinVisibility.Optional)] int ticket = 0)
+        [Pin(Visibility = PinVisibility.Optional)] int ticket = 0,
+        [Pin(Visibility = PinVisibility.Optional)] bool force = false)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
         try
         {
             var bindings = _sequence.Resolve(computeStage.AsSpan());
-            Update(bindings, ticket, out renderer, out hasChanged, out resourceCount, enabled, externalScheduler);
+            Update(bindings, ticket, out renderer, out hasChanged, out resourceCount, enabled, externalScheduler, force);
         }
         catch
         {
@@ -200,7 +201,7 @@ public sealed class ComputeRuntime : IGraphicsRendererBase, IDisposable
     public void Update([Pin(Name = "Compute Stage")] IStageBindings bindings,
         [Pin(Visibility = PinVisibility.Optional)] int ticket,
         [Pin(Name = "Output")] out IGraphicsRendererBase renderer,
-        out bool hasChanged, out int resourceCount, bool enabled = true, bool externalScheduler = false)
+        out bool hasChanged, out int resourceCount, bool enabled = true, bool externalScheduler = false, bool force = false)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
         renderer = this;
@@ -210,7 +211,7 @@ public sealed class ComputeRuntime : IGraphicsRendererBase, IDisposable
         _ready = false;
         var revision = StageSequence.ReadRevision(bindings);
         hasChanged = !ReferenceEquals(bindings, _bindings) ||
-            (bindings != null && (!wasReady || _ticket != ticket || _groupRevision != revision || _resources.AllocationChanged()));
+            (bindings != null && (force || !wasReady || _ticket != ticket || _groupRevision != revision || _resources.AllocationChanged()));
         Enabled = enabled;
 
         if (hasChanged)
