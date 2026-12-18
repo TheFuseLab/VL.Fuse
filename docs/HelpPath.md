@@ -444,6 +444,22 @@ For `CopyResource`, `CopyAttribute` and `MapResource`, connect an explicit targe
 | Blend a sphere into a box | [Example Dynamically Blend Shapes](../help/Compute%20System/General/Example%20Dynamically%20Blend%20Shapes.vl) | `Dynamically Blend Shapes` | Open the Visual class. In Animation, change the LFO Period from 10 to 4 seconds and back. Compare the shapes over a cycle. The resource still holds one million particles. |
 | Interpolate scattered samples with inverse distance weighting | [Reference IDW](../help/Compute%20System/Util/Reference%20IDW.vl) | `Reference IDW` | Turn off Enable above Raymarch on the right. The wireframe box disappears while the sample sprites remain. Turn it back on. Compare IDW (Buffer) and IDW (Texture) using the same reference points. |
 
+## Select points and draw indirectly
+
+Start with the argument buffer in **Use Indirect Renderer**. Compare one instance per sample in **charts** with one per segment in **LineStrips**.
+
+For selection, start with **Draw Selection Indirect**. Follow the red sphere or the moving center. Use **Select Elements with AppendBuffer** for positions on the CPU, **Indirect Selection** to update matching IDs on the GPU and **Select Indices** to keep a history.
+
+| Task | Help patch | Search in Learn | Try this |
+| --- | --- | --- | --- |
+| Draw one point per instance with indirect arguments | [HowTo Use Indirect Renderer](../help/Rendering/HowTo%20Use%20Indirect%20Renderer.vl) | `HowTo Use Indirect Renderer` | Set Count to 256, then restore 4096. Follow Count to RandomSpread and DrawArgsBuffer. InstanceID reads one position per quad. Fewer points fill the same space. |
+| Draw bars and markers from a shared chart buffer | [HowTo Use Indirect Renderer for charts](../help/Rendering/HowTo%20Use%20Indirect%20Renderer%20for%20charts.vl) | `Renderer for charts` | Set Columns to 50 instead of 100. Five rows become shorter. Restore 100. Each IndirectRenderer (Count) draws 500 instances. IdToCell places the samples. |
+| Connect adjacent samples without joining the rows | [HowTo Use Indirect Renderer LineStrips](../help/Rendering/HowTo%20Use%20Indirect%20Renderer%20LineStrips.vl) | `Renderer LineStrips` | Turn solid off and back on. Each of five rows stays separate. The index buffer holds 495 pairs for 500 samples. Open GetPos to see how each endpoint reads its height. |
+| Draw only the selected points in a second pass | [HowTo Draw Selection Indirect](../help/Compute%20System/Selection/HowTo%20Draw%20Selection%20Indirect.vl) | `Draw Selection Indirect` | Set Range inside Select to 0 and restore 1.86. Only the red dots disappear. Follow IndicesSelectStage to the right BufferToRenderEntity. The red sphere marks the center. |
+| Read selected positions back to the CPU | [HowTo Select Elements with AppendBuffer](../help/Compute%20System/Selection/HowTo%20Select%20Elements%20with%20AppendBuffer.vl) | `Select Elements with AppendBuffer` | Change Range from 1.86 to 0. Wait for Number Of Elements to reach 0 and the green spheres to disappear. Restore 1.86. AppendItem stores positions. ReadBack fetches the occupied part. |
+| Move and recolor selected points on the GPU | [HowTo Indirect Selection](../help/Compute%20System/Selection/HowTo%20Indirect%20Selection.vl) | `HowTo Indirect Selection` | Turn Show large hits off and back on. The extra red sprites disappear while small red points remain. IndexBuffer (FrameReset) supplies both IndicesDispatcher and the second draw. |
+| Accumulate time inside a moving selection | [HowTo Select Indices](../help/Compute%20System/Selection/HowTo%20Select%20Indices.vl) | `Select Indices` | Turn Reset age on, then off. The colors clear and gradually return. Reset (Indices) clears the current list every frame. Age persists between visits to the selection. |
+
 ## Continue into rendering and simulation
 
 These are follow-up examples. Start with the small graph before exploring the larger scenes. For simulations, compare new events after restoring a control. Earlier state can persist.
