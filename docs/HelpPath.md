@@ -464,6 +464,8 @@ For selection, start with **Draw Selection Indirect**. Follow the red sphere or 
 
 Start with **VoronoiTracking** to see how the moving points are connected. In **Follow Networks** each group has a goal. In **Search Paths** the walkers share a goal. Compare the values stored on edges in **Network Trails** with the signals written to nodes in **Network Signals**.
 
+Use `GetMaxNeighbors` after `VoronoiTracking` to size the edge buffer and decode edge IDs. The node limits Max Neighbors to 1 through 64 and to the number of four-byte entries that fit per point. A change in the effective width or point count discards the previous lists. Keep RandomSamples positive to discover new neighbors after a resize.
+
 | Task | Help patch | Search in Learn | Try this |
 | --- | --- | --- | --- |
 | Find nearby points and draw the edges within a radius | [Reference VoronoiTracking](../help/Compute%20System/Neighborhood/Reference%20VoronoiTracking.vl) | `VoronoiTracking` | Set Max Distance to 0.03 and restore 1. The white points remain as most colored edges disappear. VoronoiTracking samples candidates and retains up to eight neighbors here. Use a positive distance for this color mapping. |
