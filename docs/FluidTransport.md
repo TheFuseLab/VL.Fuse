@@ -283,3 +283,63 @@ and zero RGBA. The number of nonzero density cells grew from 36,962 at
 step 3 to 172,360 at step 30. Check the texture readback as well as export
 success. Stride compiles the compute shader at runtime. Keep texture loads
 in typed local variables to avoid ambiguous vector arithmetic in SDSL.
+
+## Velocity advection and vorticity confinement
+
+Preview `1.1.0-fluid3d.15` adds **Midpoint Velocity** to `FluidEntity`.
+It defaults to false. The velocity entity in Dissolve enables it.
+[MidpointVelocity](../src/Fuse.Compute/MidpointVelocity.cs) only replaces
+the standard linear sample of the Velocity texture. Both reads use the same
+pre-advection field. In cell coordinates with step h, compute
+`m = x - 0.5 h v(x)` and sample at `x - h v(m)`. Shifted grids, invalid
+locations and blocked midpoint or departure footprints keep the original
+Euler coordinates. The two footprint tests cannot detect every crossing
+of a thin wall. The normal dissipation and reset still follow the sample.
+
+In [Confinement3D](../vl/Fuse.Simulation.vl), let g be the centered gradient
+of the magnitude of curl and let w be curl. The impulse is now
+`strength * solverStep * cross(g / max(length(g), 0.001), w)`.
+Previously each component of g received 0.001 before normalization. That
+added a diagonal force direction even when curl magnitude was constant.
+The floor now only affects the denominator. The stencil still operates
+in grid cells. Unlike the Creative Computing solver it assumes equal cell
+spacing and does not impose an acceleration cap.
+
+Both Confinement3D and Project3D run the existing `CheckObstacle` on the
+center before writing velocity. Checking just the neighbors can leave
+velocity inside a solid. In an instrumented Fluid Introduction export
+with midpoint on, all 198,146 solid cells held zero velocity and density at
+step 30. The same test before the center check had 95,018 nonzero velocity
+components in those cells. The exported example keeps midpoint off by default.
+
+### Gamma 8 velocity comparison
+
+Run Dissolve from reset at 128 × 128 × 64 with a fixed 60 Hz clock, the
+default 0.085 noise blend, projected dye and both MacCormack switches on.
+After 360 steps, measure the velocity texture **after projection**. For
+rotation and residual divergence compute centered differences anew from
+that texture. The stored Vorticity and Divergence textures are intermediate
+results from earlier stages. Use an XY cylinder of radius 1.96 centered
+on the grid and the middle 60 depth slices. Report root mean square values.
+Multiply stored speed by 0.5625 for world units/s and the cell derivatives
+by 6 for inverse seconds on this grid.
+
+| Velocity trace | Strength | Speed (units/s) | Curl magnitude (1/s) | Residual divergence (1/s) |
+| --- | ---: | ---: | ---: | ---: |
+| Euler | 0.81 | 1.117 | 6.607 | 0.526 |
+| Midpoint | 0 | 1.014 | 4.489 | 0.093 |
+| Midpoint | 0.81 | 1.135 | 6.633 | 0.518 |
+| Midpoint | 1.35 | 1.210 | 8.210 | 0.972 |
+
+Confinement accounts for most of the rotation change. The stronger setting
+also increases the residual divergence considerably. Dissolve keeps 0.81.
+The comparison does not establish a general optimum or a frame-time budget.
+
+As a transport check, disable additive noise and use the velocity readback
+at step 29 to predict the step 30 curl before confinement. Trace with
+h = 0.1, multiply by 0.975 for velocity dissipation and difference the
+result. On 28,496 cells at XY radius below 1.24 in the middle 52 slices,
+the midpoint prediction had a 0.232% relative L2 residual against the
+midpoint run, compared with 0.906% for Euler. In the Euler run the
+residuals were 0.924% and 0.230% respectively. This verifies which trace
+the shader used. It is not a measurement of absolute fluid accuracy.

@@ -1,9 +1,5 @@
-using System.Linq;
 using Fuse.compute;
 using NUnit.Framework;
-using SharpDX;
-using SharpDX.Direct3D11;
-using SharpDX.DXGI;
 using Int3 = Stride.Core.Mathematics.Int3;
 
 namespace PatchTests;
@@ -42,30 +38,11 @@ public class DyeCorrectionTests
             }
             """;
 
-        var actual = ShaderTestRunner.RunWithTextures(shader, 1, (device, resources) =>
-        {
-            void Bind(int index, int channels, System.Func<int, float[]> values)
-            {
-                var data = Enumerable.Range(0, 64).SelectMany(i => values(i % 4)).ToArray();
-                var pitch = 4 * channels * sizeof(float);
-                using var stream = DataStream.Create(data, true, false);
-                var texture = resources.Collect(new Texture3D(device, new Texture3DDescription
-                {
-                    Width = 4, Height = 4, Depth = 4, MipLevels = 1,
-                    Format = channels == 1 ? Format.R32_Float : Format.R32G32B32A32_Float,
-                    BindFlags = BindFlags.ShaderResource, Usage = ResourceUsage.Immutable
-                }, new[] { new DataBox(stream.DataPointer, pitch, 4 * pitch) }));
-                device.ImmediateContext.ComputeShader.SetShaderResource(index,
-                    resources.Collect(new ShaderResourceView(device, texture)));
-            }
-            Bind(0, 1, x => [x == 1 ? 1 : 0]);
-            Bind(1, 4, x => x == 1 ? [1, 1, 1, 1] : [0, plateau && x == 0 ? 1 : 0, 0, 0]);
-            Bind(2, 4, _ => [0.5f, 0, 0, 0]);
-            Bind(3, 1, x => [obstacle && x == 0 ? 1 : 0]);
-            var sampler = SamplerStateDescription.Default();
-            sampler.Filter = Filter.MinMagMipLinear;
-            device.ImmediateContext.ComputeShader.SetSampler(0, resources.Collect(new SamplerState(device, sampler)));
-        });
+        var actual = ShaderTestRunner.RunWithVolumes(shader,
+            (1, x => [x == 1 ? 1 : 0]),
+            (4, x => x == 1 ? [1, 1, 1, 1] : [0, plateau && x == 0 ? 1 : 0, 0, 0]),
+            (4, _ => [0.5f, 0, 0, 0]),
+            (1, x => [obstacle && x == 0 ? 1 : 0]));
 
         var color = obstacle || plateau ? 0.5f : 0.75f;
         Assert.That(actual, Is.EqualTo(new[] { obstacle ? 0.5f : 0.75f, color, plateau ? 1f : color, 0.5f }));

@@ -16,6 +16,19 @@ namespace PatchTests;
 [Apartment(ApartmentState.STA)]
 public class FluidAdvectionTests
 {
+    private static string Process(XElement node) => (string)node.Element(XName.Get("NodeReference", "property"))
+        ?.Elements("Choice").LastOrDefault()?.Attribute("Name");
+    private static XElement Node(XElement graph, string name) =>
+        graph.Element("Canvas").Elements("Node").Single(n => Process(n) == name);
+    private static XElement Source(XElement graph, XElement node, string pin)
+    {
+        var input = node.Elements("Pin").Single(p => (string)p.Attribute("Name") == pin);
+        var id = graph.Elements("Link").Select(l => ((string)l.Attribute("Ids")).Split(','))
+            .Single(ids => ids[^1] == (string)input.Attribute("Id"))[0];
+        return graph.Element("Canvas").Elements("Node")
+            .Single(n => n.Elements("Pin").Any(p => (string)p.Attribute("Id") == id));
+    }
+
     [Test]
     public void ProjectedTransportIsInsideEachSubstepAndOptIn()
     {
@@ -27,8 +40,6 @@ public class FluidAdvectionTests
         Assert.That((string)control.Attribute("DefaultValue"), Is.EqualTo("False"));
         var links = solver.Elements("Link").Select(l => ((string)l.Attribute("Ids")).Split(',')).ToArray();
         var nodes = solver.Element("Canvas").Elements("Node").ToArray();
-        string Process(XElement node) => (string)node.Element(XName.Get("NodeReference", "property"))
-            ?.Elements("Choice").LastOrDefault()?.Attribute("Name");
         XElement Source(XElement node, string pin)
         {
             var input = node.Elements("Pin").Single(p => (string)p.Attribute("Name") == pin);
@@ -96,8 +107,6 @@ public class FluidAdvectionTests
             .Single(p => (string)p.Attribute("Name") == operation);
         static XElement Pin(XElement n, string name) =>
             n.Elements("Pin").Single(p => (string)p.Attribute("Name") == name);
-        static string Process(XElement n) => (string)n.Element(XName.Get("NodeReference", "property"))
-            ?.Elements("Choice").LastOrDefault()?.Attribute("Name");
         static XElement Source(XElement graph, XElement pin)
         {
             var id = graph.Descendants("Link").Select(l => ((string)l.Attribute("Ids")).Split(','))
@@ -123,6 +132,126 @@ public class FluidAdvectionTests
             .Where(n => (string)Source(example, Pin(n, "MacCormack")).Attribute("Value") == "True")
             .Select(n => Process(Source(example, Pin(n, "Attribute")).Parent));
         Assert.That(active, Is.EquivalentTo(new[] { "Density (Fluid3D)", "Color (Fluid3D)" }));
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public void MidpointSamplesTheFrozenVelocityAndRespectsFallbackCoordinates(bool blocked)
+    {
+        // v(x) = x, starting at x = 1. Euler reaches x = 0. Midpoint reaches
+        // x = 0.5. A moving grid supplies its own shifted Euler position x = 2.
+        string Trace(string result, string dt, string uv, string offset) =>
+            MidpointTrace.Source(result, "flow", "mask", "s", "cell", dt, uv, offset, "0", new Int3(4));
+        var shader = $$"""
+            Texture3D<float4> flow : register(t0);
+            Texture3D<float> mask : register(t1);
+            SamplerState s : register(s0);
+            RWStructuredBuffer<float4> results : register(u0);
+            [numthreads(1,1,1)]
+            void main()
+            {
+                int3 cell = int3(1,1,1);
+                float3 start = float3(0.5,1.5,1.5) / 4.0;
+                float3 shiftUV = float3(2.5,1.5,1.5) / 4.0;
+                {{Trace("traced", "1.0", "start", "int3(0,0,0)")}}
+                {{Trace("shifted", "1.0", "shiftUV", "int3(2,0,0)")}}
+                {{Trace("outside", "4.0", "start", "int3(0,0,0)")}}
+                {{Trace("still", "0.0", "start", "int3(0,0,0)")}}
+                results[0] = float4(traced.x, shifted.x, outside.x, still.x);
+            }
+            """;
+        var actual = ShaderTestRunner.RunWithVolumes(shader,
+            (4, x => [x, 0, 0, 0]), (1, x => [blocked && x == 0 ? 1 : 0]));
+        Assert.That(actual, Is.EqualTo(new[] { blocked ? 0f : 0.5f, 2f, 0f, 1f }));
+    }
+
+    [Test]
+    public void MidpointIsOptInAndOnlyReplacesVelocity()
+    {
+        using var host = new ConsoleAppHost(context => null, state => state);
+        using var frame = host.MakeCurrent();
+        var c = new NodeSubContextFactory(NodeContext.CurrentRoot);
+        var node = new MidpointVelocity<Vector4>(c.NextSubContext());
+        var step = new ConstantValue<float>(0.1f);
+        foreach (var name in new[] { "Velocity", "DYE" })
+        {
+            var target = new TextureAttribute<Vector4>(c.NextSubContext(), name, true);
+            var input = new TextureFunction<Vector4>(c.NextSubContext(), "SampleLevel", target,
+                [new SamplerInput(c.NextSubContext()), new ConstantValue<Vector3>(Vector3.Zero),
+                    new ConstantValue<float>(0)], null);
+            node.Update(input, step, null, false, out var off);
+            Assert.That(off, Is.SameAs(input));
+            node.Update(input, step, null, true, out var on);
+            if (name == "DYE")
+            {
+                Assert.That(on, Is.SameAs(input));
+                continue;
+            }
+
+            Assert.That(on, Is.Not.SameAs(input));
+            node.Update(input, step, null, true, out var cached);
+            Assert.That(cached, Is.SameAs(on));
+            var graph = new AssignValue<Vector4>(c.NextSubContext(), target, on);
+            var fields = new StageAnalysis<ITextureAttribute>(graph, "Simulation").Fields;
+            Assert.That(fields.Single(f => f.Writes).Attribute.Name, Is.EqualTo("Velocity"));
+            Assert.That(fields.Single(f => !f.Writes).Attribute.Name, Is.EqualTo("Obstacle"));
+        }
+    }
+
+    [Test]
+    public void MidpointIsWiredBeforeDecayAndVelocityWritesCheckTheCenterCell()
+    {
+        var root = Path.GetFullPath(Path.Combine(TestContext.CurrentContext.TestDirectory, "../../../.."));
+        var doc = XElement.Load(Path.Combine(root, "vl", "Fuse.Simulation.vl"));
+        XElement Graph(string name) =>
+            doc.Descendants("Node").Single(n => (string)n.Attribute("Name") == name).Element("Patch");
+        foreach (var name in new[] { "Advect3D", "FluidEntity", "FluidEntity (Spectral)" })
+        {
+            var pin = Graph(name).Elements("Patch").Elements("Pin")
+                .Single(p => (string)p.Attribute("Name") == "Midpoint Velocity");
+            Assert.That((string)pin.Attribute("DefaultValue"), Is.EqualTo("False"));
+        }
+        var advection = Graph("Advect3D");
+        var midpoint = Node(advection, "MidpointVelocity");
+        Assert.That(Source(advection, midpoint, "Linear"), Is.SameAs(Node(advection, "MacCormackDye")));
+        var result = midpoint.Elements("Pin").Single(p => (string)p.Attribute("Name") == "Output");
+        var consumers = advection.Elements("Link").Select(l => ((string)l.Attribute("Ids")).Split(','))
+            .Where(ids => ids[0] == (string)result.Attribute("Id")).Select(ids => ids[^1]).ToHashSet();
+        var decay = advection.Element("Canvas").Elements("Node").Single(n => Process(n) == "+" &&
+            n.Elements("Pin").Any(p => (string)p.Attribute("Name") == "Input" && consumers.Contains((string)p.Attribute("Id"))));
+        var scaled = Source(advection, decay, "Input 2");
+        Assert.That(Process(scaled), Is.EqualTo("* (Scalar)"));
+        var difference = Source(advection, scaled, "Input");
+        Assert.That(Process(difference), Is.EqualTo("-"));
+        Assert.That(Source(advection, difference, "Input 2"), Is.SameAs(midpoint));
+
+        foreach (var name in new[] { "Confinement3D", "Project3D" })
+        {
+            var stage = Graph(name);
+            var store = Node(stage, "Set");
+            var check = Source(stage, store, "The Source");
+            Assert.That(Process(check), Is.EqualTo("CheckObstacle"));
+            Assert.That(Process(Source(stage, check, "Obstacle")), Is.EqualTo("Obstacle (Fluid3D)"));
+            Assert.That(Process(Source(stage, store, "The Target")), Is.EqualTo("Velocity (Fluid3D)"));
+        }
+    }
+
+    [Test]
+    public void ConfinementDividesByTheClampedLengthOfTheUnbiasedGradient()
+    {
+        var root = Path.GetFullPath(Path.Combine(TestContext.CurrentContext.TestDirectory, "../../../.."));
+        var doc = XElement.Load(Path.Combine(root, "vl", "Fuse.Simulation.vl"));
+        var graph = doc.Descendants("Node").Single(n => (string)n.Attribute("Name") == "Confinement3D").Element("Patch");
+        var normal = Source(graph, Node(graph, "Cross"), "Input1");
+        Assert.That(Process(normal), Is.EqualTo("/ (Scalar)"));
+        var gradient = Source(graph, normal, "Input");
+        Assert.That(Process(gradient), Is.EqualTo("* (Scalar)"));
+        var maximum = Source(graph, normal, "Scalar");
+        Assert.That(Process(maximum), Is.EqualTo("Max"));
+        var length = Source(graph, maximum, "Input");
+        Assert.That(Process(length), Is.EqualTo("Length"));
+        Assert.That(Source(graph, length, "Input"), Is.SameAs(gradient));
+        Assert.That(Process(Source(graph, maximum, "Input 2")), Is.EqualTo("Constant"));
     }
 
     [Test]

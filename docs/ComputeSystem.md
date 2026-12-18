@@ -77,6 +77,27 @@ grid. A nonzero cell offset selects linear sampling for that step. The
 correction adds texture reads inside the current dispatch. It allocates no
 extra volume. See [measurements and boundary handling](FluidTransport.md#bounded-maccormack-in-fluid3d).
 
+### Trace velocity and tune swirl
+
+On the `FluidEntity` for `Velocity (Fluid3D)`, **Midpoint Velocity** traces
+half a step first, then uses the velocity there to trace the full step.
+It is off by default. Dissolve enables it. It affects velocity only, so the
+two MacCormack switches still control the passive tracers independently.
+The midpoint method adds one velocity sample and two obstacle samples in
+the current pass. A shifted grid or an invalid trace uses the original
+Euler coordinates.
+
+In Dissolve keep **Dye Last** and both **MacCormack** switches on. Set
+**Vorticity Strength** to 0 and reset. Restore 0.81 and reset again to see
+the additional rotation. To compare the two velocity traces, keep strength
+fixed and switch **Midpoint Velocity** off and back on.
+
+Two fixes apply to existing Fluid3D graphs as well. `Confinement3D` now
+divides the curl-magnitude gradient by its length with a floor of 0.001.
+Uniform rotation receives zero confinement force. Both `Confinement3D`
+and `Project3D` zero velocity in the solid cell itself. Near walls or in
+nearly uniform flow, results may therefore differ even with midpoint off.
+
 ### Transfer fluid velocity to particles
 
 Connect the velocity texture from `GetTexture`, the solver's **Grid Space** and
