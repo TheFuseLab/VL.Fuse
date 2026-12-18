@@ -475,13 +475,111 @@ within one run. Other GPU workloads and clock changes can move them.
 For this comparison we targeted at least a 95% reduction in RMS
 divergence against the original solver at both observation times and in
 all measured regions. This is a working target for these examples. The
-lowest tested counts meeting it are six in Dissolve and nine in Introduction.
+lowest tested counts meeting it in these runs were six in Dissolve and
+nine in Introduction. Introduction used independent Wanderer paths for
+the pressure runs. The difference between eight and nine is too small
+to infer a threshold without replaying identical source positions.
 A separate fixed-count check in Introduction gave worst ratios of 6.41%
 at seven and 3.95% at nine. Neither was part of the interleaved timing
 run. At nine the wall residual after six seconds was 0.00327 compared
 with 0.00290 at ten. Two snapshots cannot guarantee the same ordering
 at other times or on other grids.
 
-The next performance target is `ApplyOperators` before advection. At
-ten iterations it took 1.120 ms in Dissolve and 0.685 ms in Introduction
-compared with 0.096 and 0.148 ms for pressure.
+The original stage timings of 1.120 ms and 0.685 ms for `ApplyOperators`
+include resource preparation and waits. See the separate measurements below.
+
+## ApplyOperators GPU profile
+
+The timing previously attributed to `ApplyOperators` includes the work
+before the dispatch. In the two preview 16 examples, the largest change
+comes from avoiding unnecessary preservation of double-buffered textures
+across the operator and transport stages. Keep the general preservation
+default for custom graphs.
+
+### Inside the stage
+
+The operator shader reads the current fields and writes their partners.
+With **Writes Every Texel** off, `TextureFields.Prepare` also copies the
+current textures into those partners ahead of the shader. This preserves
+untouched cells for partial writes. The inspected operator shaders store
+every field for every in-bounds cell.
+
+| Example | Stage µs | Preparation µs | Shader dispatch µs | Dispatch without prior copies µs |
+| --- | ---: | ---: | ---: | ---: |
+| Dissolve | 989.7 | 963.9 | 22.8 | 33.1 |
+| Introduction | 652.4 | 549.0 | 100.2 | 101.3 |
+
+These are separate medians from an instrumented Gamma 8 run on an RTX
+5090. Timestamp boundaries surround resource preparation, effect setup
+and the actual dispatch. GPU timestamps include idle time and dependencies.
+Skipping preservation on just this stage moved the next stage's median
+preparation from 48 to 941 µs in Dissolve and from 524 to 1,107 µs in
+Introduction. With both early copies removed the pressure interval grew.
+A local reduction therefore overstates the saving for the full step.
+
+### Shader variants
+
+Replay the generated operator HLSL using the same inputs, constant buffers,
+thread groups and output textures. Retain the final stores even when
+removing operators. Rotate the first variant each frame and advance by
+five modulo twelve. Restore and dispatch the original shader before
+publishing the textures. The numbers are medians over frames 110–337 in
+microseconds per dispatch. Repeated dispatches can benefit from warm caches.
+
+| Variant | Dissolve | Introduction |
+| --- | ---: | ---: |
+| Read and write unchanged fields | 14.69 | 97.74 |
+| Scalar and color sources only | 14.82 | 98.67 |
+| Velocity sources only | 14.98 | 99.52 |
+| All sources except noise | 14.91 | 97.18 |
+| Noise only | 22.58 | 101.17 |
+| Complete shader recompiled | 23.07 | 100.80 |
+| Complete with shared SDF evaluations | 22.67 | 100.19 |
+| Original Gamma 8 shader | 22.91 | 101.17 |
+
+Dissolve combines two `VelocitySource` nodes with 3D vector noise. Removing
+noise saves about 8 µs in this test. Introduction includes temperature, a
+velocity SDF operator and 4D noise. Its read/write baseline alone costs
+almost as much as the complete shader. Explicit mask reuse leaves the
+compiled instruction slot counts unchanged at 413 and 741. The particle
+emission stage is outside this dispatch.
+
+### Whole fluid step
+
+Repeat with timestamps only at the start and end of the texture stages.
+Use ten pressure iterations and the existing 128 × 128 × 64 and 128³
+grids. Cycle settings 0,1,3,2,2,3,1,0,1,2,0,3,3,0,2,1. Each four-frame
+block contains each setting once. Use frames 112–543, 108 blocks, with
+no readback in the measured interval. The table shows median times in
+milliseconds and the median within-block change from the original in
+microseconds. It excludes drawing and particle stages.
+
+| Copies omitted in test | Dissolve ms | Change µs | Introduction ms | Change µs |
+| --- | ---: | ---: | ---: | ---: |
+| None | 1.846 | 0 | 1.510 | 0 |
+| ApplyOperators | 1.701 | −184 | 1.430 | −135 |
+| Also early advection | 1.462 | −371 | 1.024 | −540 |
+| Also late dye advection | 1.270 | −525 | 0.782 | −787 |
+
+For all three stages the 95% block bootstrap intervals for the savings
+were 461–599 and 747–835 µs respectively (2,000 resamples). The CPU time
+to submit the texture stages changed from 162 to 158 µs and 196 to 190 µs.
+In the more heavily instrumented run, omitting only the first copy had
+no clear whole-step benefit. The combined saving held in both runs.
+These measurements describe this machine and workload.
+
+### Correctness and scope
+
+Compare with preservation enabled after 90 and 360 steps. In Dissolve the
+velocity and density readbacks matched bit for bit. In Introduction record
+the Wanderer position once and replay it, driving the noise time from the
+step index at 60 Hz. Velocity, density, color and temperature matched bit
+for bit. Introduction used separate operator-only and three-stage runs.
+Dissolve alternated the operator-only switch in pairs of frames and had a
+separate three-stage run. These checks only cover the sampled frames.
+
+The benchmark overrides preservation only in isolated exports. A production
+change should require guaranteed full writes for every affected field,
+including user operators, conditional branches and reset paths. Preserve
+single-buffer snapshots for neighbor reads. The existing per-stage
+**Writes Every Texel** contract is the starting point for that work.
