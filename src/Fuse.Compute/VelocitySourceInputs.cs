@@ -13,8 +13,6 @@ namespace Fuse.compute;
 [ProcessNode]
 public sealed class VelocitySourceInputs
 {
-    // ResolveFluidTimeStep in Fuse.Simulation.vl scales seconds before Advect3D.
-    internal const float SolverScale = 6f;
     private readonly NodeContext _context;
     private readonly ValueInput<Vector4> _target;
     private readonly ValueInput<float> _gain;
@@ -73,7 +71,7 @@ public sealed class VelocitySourceInputs
         var local = Vector3.TransformNormal(velocity, grid.Inverse);
         if (grid.FlipY) local.Y = -local.Y;
         var size = grid.Resolution;
-        local *= new Vector3(size.X, size.Y, size.Z) / SolverScale;
+        local *= new Vector3(size.X, size.Y, size.Z) / FluidVelocityBasis.SolverScale;
         if (!float.IsFinite(local.X) || !float.IsFinite(local.Y) || !float.IsFinite(local.Z)) return false;
         value = local;
         return true;

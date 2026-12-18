@@ -45,6 +45,36 @@ public class VelocitySourceTests
     }
 
     [Test]
+    public void ParticleSamplingConvertsStoredVelocityOnceAndUpdatesWithTheGrid()
+    {
+        var convert = new FluidVelocityBasis();
+        foreach (var width in new[] { 128, 256, 128 })
+        {
+            var grid = new GridSpace3D(new Int3(width, width, width / 2), Matrix.Scaling(12, 12, 6));
+            convert.Update(grid, out var matrix);
+            var sample = new Vector3(width / 24f, -width / 48f, width / 96f);
+            var velocity = Vector3.TransformNormal(sample, matrix);
+            Assert.That(velocity, Is.EqualTo(new Vector3(3, -1.5f, .75f)));
+        }
+        convert.Update(null, out var empty);
+        Assert.That(Vector3.TransformNormal(Vector3.One, empty), Is.EqualTo(Vector3.Zero));
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public void SourceAndParticleSampleRoundTripOnAnAffineGrid(bool flip)
+    {
+        var transform = Matrix.Scaling(-3, 5, 8) * Matrix.RotationY(.4f) * Matrix.Translation(50, -9, 6);
+        transform.M32 = .45f;
+        var grid = new GridSpace3D(new Int3(67, 83, 21), transform, flip);
+        var world = new Vector3(-2, .5f, 4);
+        Assert.That(VelocitySourceInputs.TryConvert(grid, world, out var stored), Is.True);
+        new FluidVelocityBasis().Update(grid, out var matrix);
+        Assert.That(matrix.TranslationVector, Is.EqualTo(Vector3.Zero));
+        Assert.That(Vector3.Distance(Vector3.TransformNormal(stored, matrix), world), Is.LessThan(1e-5f));
+    }
+
+    [Test]
     public void JetUsesLiveUniformsAndUnscaledSeconds()
     {
         using var host = new ConsoleAppHost(context => null, state => state);

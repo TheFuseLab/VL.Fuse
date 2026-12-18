@@ -145,5 +145,43 @@ as a fraction of all density. It includes both sources.
 
 This checks the two jet targets and the resulting field. Changing the grid
 still changes the pressure solve, interpolation and density distribution.
-The particle force samples the stored grid velocity separately. Its strength
-and other operators keep their existing interpretation.
+
+## Fluid velocity at a particle
+
+`SampleFluidVelocity` uses `SampleTexture3DBox` at the world position, then
+transforms XYZ as a direction with normalization disabled. For Stride row
+vectors the basis is `Scale(6 / Nx, ±6 / Ny, 6 / Nz) * GridTransform` with
+translation removed. The sign is negative for Flip Y. This reverses the
+conversion in `VelocitySource`. The basis is a uniform, so this needs no
+additional volume texture or dispatch. The raw texture and the generic
+`Texture3DForceField` keep their existing conventions.
+
+In the two help patches, `ApplyVelocity` replaces velocity at Strength 1.
+The old multipliers (0.56 for Dissolve and 0.24 for Using Fluid3D with
+Particles) were close to the world conversion factors at their default grids
+(0.5625 and 0.234375). The new defaults deliberately follow the sampled
+velocity exactly. Strength is now a dimensionless multiplier. The second
+example still generates its source field with its existing SDF operator.
+
+### Gamma 8 GPU check, preview 1.1.0-fluid3d.10
+
+Read the structured particle buffer at steps 29 and 30 and the final velocity
+texture at step 30 in a 60 Hz export. Compare only particles active at both
+steps with increasing age. Sample the texture independently with trilinear
+interpolation at the step 29 positions, using cell centers and a zero border.
+Convert those samples to world vectors and compare against step 30 particle
+velocities. Relative L2 error is computed across all selected XYZ components.
+
+| Patch | Grid | Particles checked | Median speed (units/s) | Relative L2 error |
+| --- | --- | ---: | ---: | ---: |
+| Dissolve | 128 × 128 × 64 | 280,058 | 2.571 | 0.055% |
+| Dissolve | 256 × 256 × 128 | 279,640 | 2.660 | 0.026% |
+| Using Fluid3D with Particles | 128 × 128 × 128 | 400,001 | 0.079 | 0.092% |
+
+Across these runs the maximum deviation of the displacement from
+`velocity / 60` was below 0.0000002 world units. In a separate Dissolve
+control at Strength 0, all 280,121 selected particles had zero displacement
+and velocity while the fluid texture still contained motion. The medians
+describe different samples of a simulated flow. The transfer check uses each
+run's own texture, so it remains independent of differences in the solver
+and emission between resolutions.

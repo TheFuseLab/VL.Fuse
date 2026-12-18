@@ -41,6 +41,18 @@ the same value in seconds to both sources and the solver. **Enabled** off
 releases the flow. A zero velocity actively brakes it inside the mask.
 See the [transport comparison](FluidTransport.md) for measurements and limits.
 
+### Transfer fluid velocity to particles
+
+Connect the velocity texture from `GetTexture`, the solver's **Grid Space** and
+`Position (Particle)` to `Fuse.Simulation.Fluid.3D.SampleFluidVelocity`.
+The result is a world vector in units per second. Feed it to `ApplyVelocity`
+with **Additive** off, then connect that output to `SimulationStage`. Run the
+fluid first. `SimulationStage` integrates the position using elapsed seconds.
+
+At **Strength** 1 the particle follows the sampled vector. At 0 it stops even
+when the fluid is moving. Both particle examples now use 1. The general
+`Texture3DForceField` still supports other vector textures in their original units.
+
 The four examples in [help/Fluid/3d](../help/Fluid/3d) use only the package
 for Fuse nodes. For prototypes that imported `Fuse.Fluid3D.Native.vl` or the
 compatibility version of `ComputeSystem` directly, replace those references
