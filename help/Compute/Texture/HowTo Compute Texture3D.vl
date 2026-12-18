@@ -51,9 +51,9 @@
             <Pin Id="H7WJWkiXYEEPGZsc0LLeMR" Name="~Domain" Kind="InputPin" />
             <Pin Id="URezfhAJXATMXti1VaMBud" Name="Time" Kind="InputPin" />
             <Pin Id="JvSD9obCPCvLVMTyDSCI35" Name="Frequency" Kind="InputPin" />
-            <Pin Id="UNp34w0PMDVPVPorZrfmob" Name="Amplitude" Kind="InputPin" />
+            <Pin DefaultValue="0.5, 0.5, 0.5" Id="UNp34w0PMDVPVPorZrfmob" Name="Amplitude" Kind="InputPin" />
             <Pin Id="OpfGX1xqf9fMGjrWMJ3Ccs" Name="Offset" Kind="InputPin" />
-            <Pin Id="F3UZU4CpD9iL6oNq66vl7K" Name="Center" Kind="InputPin" />
+            <Pin DefaultValue="0.5, 0.5, 0.5" Id="F3UZU4CpD9iL6oNq66vl7K" Name="Center" Kind="InputPin" />
             <Pin Id="VBw5t2MOkahLkXnTCFGQ8l" Name="Bias" Kind="InputPin" />
             <Pin Id="PCDFMXej4xfQJCi1cOvEu7" Name="Inflection" Kind="InputPin" />
             <Pin Id="DXZEuUzkRUdNSHdcPSnF3z" Name="Noise Type" Kind="InputPin" />
@@ -195,19 +195,19 @@
             <Pin Id="OSRs4whukMrPnu5GceZP8Q" Name="Renderer" Kind="InputPin" />
             <Pin Id="Id6Tki1JnvDNnyswLgDQ6A" Name="Output" Kind="OutputPin" />
           </Node>
-          <Overlay Id="Ec5octnWRQANyY9Dtm60TY" Name="Texture3D Debug" Bounds="880,415,450,522">
+          <Overlay Id="Ec5octnWRQANyY9Dtm60TY" Name="" Bounds="880,415,450,522">
             <p:ColorIndex p:Type="Int32">11</p:ColorIndex>
           </Overlay>
-          <Pad Id="NTEBwbklIH3Pqi2GR3iqW0" Bounds="122,106,445,45" ShowValueBox="true" isIOBox="true" Value="How to compute a Texture3D">
+          <Pad Id="NTEBwbklIH3Pqi2GR3iqW0" Bounds="122,106,492,38" ShowValueBox="true" isIOBox="true" Value="How do I write a 3D texture?">
             <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
               <Choice Kind="TypeFlag" Name="String" />
             </p:TypeAnnotation>
             <p:ValueBoxSettings>
-              <p:fontsize p:Type="Int32">20</p:fontsize>
+              <p:fontsize p:Type="Int32">12</p:fontsize>
               <p:stringtype p:Assembly="VL.Core" p:Type="VL.Core.StringType">Comment</p:stringtype>
             </p:ValueBoxSettings>
           </Pad>
-          <Pad Id="TMlZIQUf7bGPZJB7cdGg7o" Bounds="122,167,366,26" ShowValueBox="true" isIOBox="true" Value="Using Compute shader we can write into a texture">
+          <Pad Id="TMlZIQUf7bGPZJB7cdGg7o" Bounds="122,154,520,87" ShowValueBox="true" isIOBox="true" Value="Resolution sets both the texture dimensions and the dispatch count. Each thread writes one voxel at its XYZ index. The default 128 × 128 × 128 grid contains 2,097,152 voxels.">
             <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
               <Choice Kind="TypeFlag" Name="String" />
             </p:TypeAnnotation>
@@ -222,6 +222,7 @@
               <Choice Kind="NodeFlag" Name="Node" Fixed="true" />
               <Choice Kind="ProcessAppFlag" Name="ComputeGraph3D" />
             </p:NodeReference>
+            <p:HelpFocus p:Assembly="VL.Lang" p:Type="VL.Model.HelpPriority">High</p:HelpFocus>
             <Pin Id="RPeP1lFu2zcNYM2EEwwXVl" Name="Node Context" Kind="InputPin" IsHidden="true" />
             <Pin Id="Pcvv6zr5A0tPaZw2qDJ6Xk" Name="Count" Kind="InputPin" />
             <Pin Id="BwjM65V0GEtOXZnCU5hkli" Name="Thread Group Size" Kind="InputPin" />
@@ -236,12 +237,61 @@
               <Choice Kind="NodeFlag" Name="Node" Fixed="true" />
               <Choice Kind="ProcessAppFlag" Name="Texture3DViewer" />
             </p:NodeReference>
+            <p:HelpFocus p:Assembly="VL.Lang" p:Type="VL.Model.HelpPriority">High</p:HelpFocus>
             <Pin Id="QlCT0UTdqaRMnO90Kz9k7e" Name="Node Context" Kind="InputPin" IsHidden="true" />
             <Pin Id="CDIpznabe4dOCxb3tBolzZ" Name="Texture" Kind="InputPin" />
             <Pin Id="Gu1eFFOcOzZNTelElmTgcd" Name="Output" Kind="OutputPin" />
             <Pin Id="ObG8AVBOZYWPFIlBUbNbMZ" Name="Texture" Kind="OutputPin" IsHidden="true" />
           </Node>
           <Pad Id="IJtl0dMhyYYO0PAw2ty1hc" Comment="" Bounds="920,543,383,379" ShowValueBox="true" isIOBox="true" />
+          <Pad Id="G91dfee9daf61289f86749" Bounds="887,282,407,88" ShowValueBox="true" isIOBox="true" Value="Noise can be negative. Amplitude and Center are both (0.5, 0.5, 0.5) here so the viewer can display the noise as color.">
+            <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
+              <Choice Kind="TypeFlag" Name="String" />
+            </p:TypeAnnotation>
+            <p:ValueBoxSettings>
+              <p:fontsize p:Type="Int32">9</p:fontsize>
+              <p:stringtype p:Assembly="VL.Core" p:Type="VL.Core.StringType">Comment</p:stringtype>
+            </p:ValueBoxSettings>
+          </Pad>
+          <Pad Id="Gb439ab4d67a5ab7057335" Bounds="892,141,340,32" ShowValueBox="true" isIOBox="true" Value="Inspect the volume">
+            <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
+              <Choice Kind="TypeFlag" Name="String" />
+            </p:TypeAnnotation>
+            <p:ValueBoxSettings>
+              <p:fontsize p:Type="Int32">12</p:fontsize>
+              <p:stringtype p:Assembly="VL.Core" p:Type="VL.Core.StringType">Comment</p:stringtype>
+            </p:ValueBoxSettings>
+          </Pad>
+          <Pad Id="G8b7d94d68cf4fa4af9b0b" Bounds="892,189,397,89" ShowValueBox="true" isIOBox="true" Value="Set all three Frequency components to 0.07. Look for smaller patches of color on the cube. Return to (0.02, 0.02, 0.02). The texture dimensions stay fixed.">
+            <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
+              <Choice Kind="TypeFlag" Name="String" />
+            </p:TypeAnnotation>
+            <p:ValueBoxSettings>
+              <p:fontsize p:Type="Int32">9</p:fontsize>
+              <p:stringtype p:Assembly="VL.Core" p:Type="VL.Core.StringType">Comment</p:stringtype>
+            </p:ValueBoxSettings>
+          </Pad>
+          <Pad Id="Geb7aa1c46fa04be267e80" Bounds="1081,435,227,32" ShowValueBox="true" isIOBox="true" Value="Texture3DViewer">
+            <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
+              <Choice Kind="TypeFlag" Name="String" />
+            </p:TypeAnnotation>
+            <p:ValueBoxSettings>
+              <p:fontsize p:Type="Int32">12</p:fontsize>
+              <p:stringtype p:Assembly="VL.Core" p:Type="VL.Core.StringType">Comment</p:stringtype>
+            </p:ValueBoxSettings>
+          </Pad>
+          <Pad Id="Gf8c6b90055118cd3b6df4" Bounds="185,651,253,158" ShowValueBox="true" isIOBox="true" Value="Readback Enabled copies the volume to the CPU. Try it at a resolution of (16, 16, 16). Turn it off before restoring the original size.">
+            <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
+              <Choice Kind="TypeFlag" Name="String" />
+            </p:TypeAnnotation>
+            <p:ValueBoxSettings>
+              <p:fontsize p:Type="Int32">9</p:fontsize>
+              <p:stringtype p:Assembly="VL.Core" p:Type="VL.Core.StringType">Comment</p:stringtype>
+            </p:ValueBoxSettings>
+          </Pad>
+          <ControlPoint Id="G9c8645e068d97252b0563" Bounds="863,377" />
+          <ControlPoint Id="Gcf87f8e5485aad8a6ec12" Bounds="863,449" />
+          <ControlPoint Id="G34b126b4ecc311738b0a3" Bounds="139,374" />
         </Canvas>
         <Patch Id="MHHUhHpA9aeL5KnoHWfNVd" Name="Create" />
         <Patch Id="K2vf7tXNmtoLPfaTW44wad" Name="Update" />
@@ -265,10 +315,10 @@
         <Link Id="GDQqQgtq9P4PeSzo9K2gX0" Ids="QLifbMmaZW6Oxwq56nTy8c,NNdwnTlIiV4N0DiRqRS72l" />
         <Link Id="Rsr0Pso4eT7OPlgzePpdnD" Ids="Qme0PiGpQF3LuoDrrRAhma,ROv1FhpyuMBLDKKqnNjmXS" />
         <Link Id="S8TBOpZ4qlBMcxHPU3jtLZ" Ids="ROv1FhpyuMBLDKKqnNjmXS,URezfhAJXATMXti1VaMBud" />
-        <Link Id="Tz3DUGy4U5QMrriIwUmjFU" Ids="OOcU1FKM1fLPPT42CP5dDS,Pcvv6zr5A0tPaZw2qDJ6Xk" />
+        <Link Id="Tz3DUGy4U5QMrriIwUmjFU" Ids="OOcU1FKM1fLPPT42CP5dDS,G34b126b4ecc311738b0a3,Pcvv6zr5A0tPaZw2qDJ6Xk" />
         <Link Id="NCAsygaaOoXMlgmJU15TDV" Ids="LqyCSMGlmnFLiBILKKbQBs,VdwxYulMOJ1K96Pddqw9XS" />
         <Link Id="GANT2M6tcZXOTnMI0cVsrV" Ids="JahMeNVAer1OlPZyTIOl1R,OSRs4whukMrPnu5GceZP8Q" />
-        <Link Id="MMYmQCeG7tNMhenfUD43kz" Ids="KVeHHizpRx3PKKE70xitRS,CDIpznabe4dOCxb3tBolzZ" />
+        <Link Id="MMYmQCeG7tNMhenfUD43kz" Ids="KVeHHizpRx3PKKE70xitRS,G9c8645e068d97252b0563,Gcf87f8e5485aad8a6ec12,CDIpznabe4dOCxb3tBolzZ" />
         <Link Id="RYHXYD4Pqm8LZ8i8PbJljN" Ids="Gu1eFFOcOzZNTelElmTgcd,IJtl0dMhyYYO0PAw2ty1hc" />
       </Patch>
     </Node>

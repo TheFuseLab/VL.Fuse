@@ -15,7 +15,7 @@ For a first shader, open **ShaderNode** and then **Feeding values**. Continue wi
 | Draw a shape with a filled interior and a separate outline | [HowTo Draw a Rectangle with Fill and Stroke (2D SDF)](../help/Signed%20Distance%20Fields/HowTo%20Draw%20a%20Rectangle%20with%20Fill%20and%20Stroke%20%282D%20SDF%29.vl) | `Stroke` | Follow the two color branches. Which one produces the texture? |
 | Compare a VL value with a GPU expression | [Explanation What is ShaderNode](../help/Introduction/Concepts/Explanation%20What%20is%20ShaderNode.vl) | `ShaderNode` | Change the first component of A from 1 to 0.5 on both sides. Look for (0.5, 0, 1) and less red. Restore 1. |
 | Share a shader input across channels | [Explanation Feeding values](../help/Introduction/Concepts/Explanation%20Feeding%20values.vl) | `Feeding values` | Change Shared from 0.25 to 0.75. In XY, X and Y increase together while Z stays at zero. Restore 0.25. |
-| Read an image at a UV position | [HowTo Sample a Texture](../help/Introduction/Concepts/HowTo%20Sample%20a%20Texture.vl) | `Sample a Texture` | Compare Sample and SampleLevel at the marker. |
+| Read an image at a UV position | [HowTo Sample a Texture](../help/Introduction/Concepts/HowTo%20Sample%20a%20Texture.vl) | `Sample a Texture` | Move Position from (0.25, 0.5) to (0.75, 0.25) to follow the marker. Restore the position. Compare Sample with SampleLevel at Level 5 and 0, then restore 5. |
 | Choose coordinates and output types for noise | [Explanation What are noise domain and co-domain](../help/Introduction/Explanation%20What%20are%20noise%20domain%20and%20co-domain.vl) | `Noise domain` | Change the top left Frequency from (3, 3) to (6, 3). Compare the horizontal spacing with the unchanged vector field. Restore (3, 3). |
 | Read the sign of a distance | [Explanation What is a Signed Distance Field](../help/Introduction/Explanation%20What%20is%20a%20Signed%20Distance%20Field.vl) | `Signed distance field` | Find the center, boundary and exterior. Try a smaller radius. |
 
@@ -391,6 +391,21 @@ Start with [material coordinates](#choose-coordinates-for-a-material). Follow th
 | Light a metal torus with a procedural skybox | [HowTo Patch a SkyboxLight](../help/Rendering/HowTo%20Patch%20a%20SkyboxLight.vl) | `Patch a SkyboxLight` | Set Intensity to 0 to darken the torus. Restore 0.51. Set Background Intensity to 0 to hide the sky while keeping the reflection. Restore 0.47. |
 | Reflect a scene in a flat mirror quad | [HowTo Create a Mirror Quad](../help/Rendering/HowTo%20Create%20a%20Mirror%20Quad.vl) | `Mirror Quad` | Orbit slightly to compare each box with its reflection. Change Scaling from (10, 10, 10) to (3, 3, 3) and back. Size sets the texture resolution. |
 | Light a point cloud and control fog density | [HowTo Render Points With Pointlight](../help/Material/HowTo%20Render%20Points%20With%20Pointlight.vl) | `Points With Pointlight` | Set Fog Density to 0 and look at the distant points. Restore 0.18. Trace PointLight (PointCloud) and the exponential fog into the sprite color. |
+
+## Read, write and analyze textures
+
+Start with **Sample a Texture** in [First image and first shader](#first-image-and-first-shader). Change Level from 5 to 0 and restore 5. SampleLevel reads a texture at normalized coordinates. TextureGet and TextureSet use integer indices. The 2D and 3D examples show their results on the patch canvas.
+
+For image analysis, choose Histogram for brightness and ColorHistogram for combinations of red, green and blue. JumpFlood answers a spatial question by propagating the nearest seed across a grid.
+
+| Task | Patch | Learn search | What to look for |
+| --- | --- | --- | --- |
+| Write pixels into a 2D texture with a compute shader | [HowTo Compute Texture2D](../help/Compute/Texture/HowTo%20Compute%20Texture2D.vl) | `Compute Texture2D` | Compare the pulsing color on the left with the noise in the middle. Set Noise scale to (0, 0), then restore (0.01, 0.01). Compare pixel indices with normalized TexCoord on the right. |
+| Write voxels into a 3D texture and inspect the volume | [HowTo Compute Texture3D](../help/Compute/Texture/HowTo%20Compute%20Texture3D.vl) | `Compute Texture3D` | Set Frequency to (0.07, 0.07, 0.07) and watch the pattern get finer. Restore (0.02, 0.02, 0.02). The XYZ index selects one voxel. Resolution sets the size and the dispatch count. |
+| Average the colors in each row of a video | [Example Average Pixels](../help/Compute/Texture/Example%20Average%20Pixels.vl) | `Average Pixels` | Set Split to 0 for the source and 1 for the stripes. Restore 0.25. Each thread sums one row with TextureGet. The result is a one-row texture indexed by the original row number. |
+| Compare brightness histograms, cumulative distribution and contrast adjustments | [Reference Histogram](../help/Compute/Texture/Reference%20Histogram.vl) | `Reference Histogram` | Read the four columns from left to right. Compare the input with Equalize, Stretch and Shift. Set Strength to 0 to remove the shift and restore 1. Equalize scales RGB by the cumulative fraction at each brightness bin. |
+| Plot the color distribution of an image in RGB space | [Reference ColorHistogram](../help/Compute/Texture/Reference%20ColorHistogram.vl) | `ColorHistogram` | Change BinPerChannel from 24 to 12 and back. The grid goes from 24 cubed to 12 cubed cells. Toggle Use Video to compare the clip with noise. Restore false. |
+| Find the nearest seed in a mask with jump flooding | [Reference Jumpflood](../help/Compute/Texture/Reference%20Jumpflood.vl) | `Reference Jumpflood` | Follow the mask into JumpFlood and the result into JumpfloodTarget. Change the value above Step from 0 to 0.35 and back. Compare the mask and the directions of the white lines. |
 
 ## Continue into rendering and simulation
 
