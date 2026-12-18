@@ -494,6 +494,10 @@ Start with **Write To Texture**. Compare **Use Sample** and **Use Average** with
 
 Start with **Fluid Introduction** to see how the fields fit together. **Glowing Fluid** animates the sources. **Using Fluid3D with Particles** reads the velocity field into a separate particle simulation. **Dissolve Particles Spheres** combines both ideas. In the last two examples, ComputeSystem updates the fluid before the particle stages. Both use a fixed fluid step of 1/60 s per update.
 
+Both particle examples use `IntegrationStage` in `DirectVelocity` mode. Particle motion and age use the frame delta. In **Using Fluid3D with Particles**, `Texture3DForceField` writes velocity in `Pre Integration`. Leave `Force` open to use that value. In **Dissolve Particles Spheres**, follow `Vector` through `Limit` to `Force`. This caps speed at 3.5 before moving each particle. In this mode, `Force` supplies velocity directly, independent of mass.
+
+Follow `IsAlive.Not` to the renderer’s `Skip` pin. Expired particles disappear even if the buffer still contains a position and velocity. On the next update, `EmissionStage` can reuse the slot immediately. A new particle starts at age zero and takes its first step in that same update.
+
 | Task | Help patch | Search in Learn | Try this |
 | --- | --- | --- | --- |
 | See how two sources feed density and color into a 3D fluid grid | [Explanation Fluid Introduction](../help/Fluid/3d/Explanation%20Fluid%20Introduction.vl) | `Fluid Introduction` | Change the cyan Density from 2 to 0 and restore 2. Compare the red and cyan plumes. Follow the fields through FluidEntity and Fluid3D. Iteration Count controls the pressure solve. |

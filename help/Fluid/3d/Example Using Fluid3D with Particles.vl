@@ -775,23 +775,30 @@
             <Pin Id="VWP075Uclj2MMEHWGDfg7A" Name="Number Of Available Elements" Kind="OutputPin" />
             <Pin Id="Tw7RaLz4lbeNAngcuLv6Va" Name="Number Of Evailable Elements GPU" Kind="OutputPin" />
           </Node>
-          <Node Bounds="1148,1302,105,19" Id="DOBZVfj64NJMUSsbcbhmka">
-            <p:NodeReference LastCategoryFullName="Fuse.Particles" LastDependency="VL.Fuse.vl">
+          <Pad Id="Ur8gyRe1y5XQbgt5pwOHY6" Bounds="1250,1286,99,15" ShowValueBox="true" isIOBox="true" Value="DirectVelocity">
+            <p:TypeAnnotation LastCategoryFullName="Fuse.Particles.Integration" LastDependency="VL.Fuse.vl">
+              <Choice Kind="TypeFlag" Name="ComputeIntegrationMode" />
+            </p:TypeAnnotation>
+          </Pad>
+          <Node Bounds="1168,1307,145,19" Id="DOBZVfj64NJMUSsbcbhmka">
+            <p:NodeReference LastCategoryFullName="Fuse.Particles.Integration" LastDependency="VL.Fuse.vl">
               <Choice Kind="NodeFlag" Name="Node" Fixed="true" />
-              <Choice Kind="ProcessAppFlag" Name="SimulationStage" />
+              <Choice Kind="ProcessAppFlag" Name="IntegrationStage" />
             </p:NodeReference>
             <Pin Id="FO6lHiiMNmnOWLNTlmtEOV" Name="Node Context" Kind="InputPin" IsHidden="true" />
-            <Pin Id="PGzvjtRufz5N4jQ78IM3Kw" Name="Resource" Kind="InputPin" />
-            <Pin Id="T6B0I3L5gHQPXVnvHy8UTf" Name="Input" Kind="InputPin" />
-            <Pin Id="AzrxkyGBCbbNqBog2cTkhO" Name="ScalePositionDelta" Kind="InputPin" IsHidden="true" />
-            <Pin Id="UG6SZdvGxM8MkptnysoHvz" Name="ScaleAgeDelta" Kind="InputPin" IsHidden="true" />
-            <Pin Id="A5gEwXwQvQNL2sBKka1uTd" Name="Post Integration Input" Kind="InputPin" />
-            <Pin Id="IzZN3aU0yozPo0gSW2zH3b" Name="Max Speed" Kind="InputPin" />
-            <Pin Id="FctB8zltmK2NJgR71IC55M" Name="Integration Enabled" Kind="InputPin" />
+            <Pin Id="PGzvjtRufz5N4jQ78IM3Kw" Name="Resource" Kind="InputPin" IsHidden="true" />
+            <Pin Id="T6B0I3L5gHQPXVnvHy8UTf" Name="Pre Integration" Kind="InputPin" />
+            <Pin Id="UPXPV14lIfwPgAB6eZUDht" Name="Force" Kind="InputPin" />
+            <Pin Id="Ke5sxxc7nwFNxDmLujdU1g" Name="Step Size" Kind="InputPin" />
+            <Pin Id="TC6hL13WzIpOXdbLsYBEWm" Name="Step Size Age" Kind="InputPin" />
+            <Pin Id="JqBvmgroCsoPSYck5TyBUt" Name="Integration Mode" Kind="InputPin" />
+            <Pin Id="GxSA6np3vAMLfdgeDySpbU" Name="Post Integration" Kind="InputPin" />
             <Pin Id="S6XoJtK9V4HOCLb9An6Nzv" Name="Enabled" Kind="InputPin" />
             <Pin Id="AAmlEQdzjYxMyPnMQPhe0Y" Name="Output" Kind="OutputPin" />
-            <Pin Id="HxjQKbhZW8BM8HsemT55VR" Name="Last Error" Kind="OutputPin" IsHidden="true" />
-            <Pin Id="Ffbb3pfEbtGMLUCs4kTQuu" Name="Shader Code" Kind="OutputPin" IsHidden="true" />
+            <Pin Id="D665l0Vy9R9O84EZ3iOzap" Name="void" Kind="OutputPin" />
+            <Pin Id="HxjQKbhZW8BM8HsemT55VR" Name="Last Error" Kind="OutputPin" />
+            <Pin Id="Ffbb3pfEbtGMLUCs4kTQuu" Name="Shader Code" Kind="OutputPin" />
+            <Pin Id="A8LM6nEhUIxOCPnBD48Zeq" Name="Iteration Count" Kind="InputPin" />
           </Node>
           <Node Bounds="799,1746,41,19" Id="TLhlw5vOhUENDCttZI8OWh">
             <p:NodeReference LastCategoryFullName="Fuse.Particles.Attribute" LastDependency="Fuse.Particles.vl">
@@ -1428,7 +1435,7 @@
               <p:stringtype p:Assembly="VL.Core" p:Type="VL.Core.StringType">Comment</p:stringtype>
             </p:ValueBoxSettings>
           </Pad>
-          <Pad Id="kCL2I8CYYdvbQ6pPwqr4sQ" Bounds="684,895,699,44" ShowValueBox="true" isIOBox="true" Value="EmissionStage creates particles in the box. SimulationStage uses the fluid velocity at each particle position. Strength controls that coupling.">
+          <Pad Id="kCL2I8CYYdvbQ6pPwqr4sQ" Bounds="684,895,699,44" ShowValueBox="true" isIOBox="true" Value="Texture3DForceField writes velocity in Pre Integration. Leave Force open so DirectVelocity uses that velocity to move each particle.">
             <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
               <Choice Kind="TypeFlag" Name="String" />
             </p:TypeAnnotation>
@@ -1437,7 +1444,7 @@
               <p:stringtype p:Assembly="VL.Core" p:Type="VL.Core.StringType">Comment</p:stringtype>
             </p:ValueBoxSettings>
           </Pad>
-          <Pad Id="Qh1sCJsP0gho0dsNdpPEvS" Bounds="747,1443,600,54" ShowValueBox="true" isIOBox="true" Value="ComputeSystem runs the fluid steps first. Particles sample the latest velocity once per frame.">
+          <Pad Id="Qh1sCJsP0gho0dsNdpPEvS" Bounds="747,1443,600,54" ShowValueBox="true" isIOBox="true" Value="ComputeSystem runs Fluid3D first. IntegrationStage moves and ages live particles once per frame. EmissionStage reuses expired slots for new particles in the box.">
             <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
               <Choice Kind="TypeFlag" Name="String" />
             </p:TypeAnnotation>
@@ -1550,7 +1557,7 @@
           <ControlPoint Id="PkmPzj2sQjuC7dMqq6NXXY" Bounds="989,1974" />
           <ControlPoint Id="lxVHSk29lBFUtI6p6hX9Gz" Bounds="773,1329" />
           <ControlPoint Id="JXBCop7HhSTqiut1sFexrv" Bounds="725,1352" />
-          <ControlPoint Id="WjFmrkkIjcKlonlfbfM4WM" Bounds="1150,1329" />
+          <ControlPoint Id="WjFmrkkIjcKlonlfbfM4WM" Bounds="1170,1334" />
           <ControlPoint Id="zjmxY9ncJbgGqvPJpAdf2q" Bounds="750,1352" />
           <ControlPoint Id="zv1NHiwbR7x1I3cInxe440" Bounds="700,1418" />
           <ControlPoint Id="bEL5B8MOuqlNfRqKQZ88tT" Bounds="115,1446" />
@@ -1725,6 +1732,7 @@
         <Link Id="Pxica9thVVwNwE1Zreb5gk" Ids="VCLlgyjHfv3PMKr8WAVreQ,EwSHx79CYsdMSKlhwm40LB" />
         <Link Id="NUQcTO6wlbOPtveeZNTY6u" Ids="RdGgVzlthEIL8Oxtl7jChE,QYope1wQqmWuGelZyibciA,czi2wfWpKX674fX3DxTGqg,O9QOWxlonRjOOrWPhJQEN3" />
         <Link Id="D1JfXm2TpBXN7tv6YJ06tZ" Ids="EVim3LfG72vMVN0xbcMa9v,TUzlNjIiPyYN0QSGuNLT1i" />
+        <Link Id="K5Nu70vQeMNv0sfNdSIaUf" Ids="Ur8gyRe1y5XQbgt5pwOHY6,JqBvmgroCsoPSYck5TyBUt" />
         <Link Id="UmYHxEJ7n8oPnEWyOsDfrK" Ids="UDYzq910obVMQQZpKsUbRH,T6B0I3L5gHQPXVnvHy8UTf" />
         <Link Id="Eb0zDD9AptTP6PO2zJ4uYR" Ids="TnzXdE72leqQIOBmGnoIyP,J91sVkbYLF5LFPQbE3R4py" />
         <Link Id="Cmvotd5zYRzNNgbdu1Cvuk" Ids="S4Zghmc2XN8Me0M5N7Hn3D,TueTgo6GWUrOj2AuFYkDWZ" />

@@ -136,12 +136,55 @@ public class ParticleIntegrationTests
     private static string Call(XElement node) => (string)node.Element(XName.Get("NodeReference", "property"))?
         .Elements("Choice").LastOrDefault()?.Attribute("Name");
 
-    private static XElement Source(XElement process, XElement target, string pin)
+    private static XElement Input(XElement process, XElement target, string pin)
     {
         var id = target.Elements("Pin").Single(p => (string)p.Attribute("Name") == pin).Attribute("Id").Value;
         var source = process.Elements("Link").Select(l => l.Attribute("Ids").Value.Split(','))
-            .Single(ids => ids.Last() == id).First();
-        return process.Descendants("Pin").Single(p => (string)p.Attribute("Id") == source).Parent;
+            .SingleOrDefault(ids => ids.Last() == id)?.First();
+        return source == null ? null : process.Descendants().Single(e => (string)e.Attribute("Id") == source);
+    }
+
+    private static XElement Source(XElement process, XElement target, string pin) =>
+        Input(process, target, pin).Parent;
+
+    [TestCase("Using Fluid3D with Particles", "0.24")]
+    [TestCase("Dissolve Particles Spheres", "0.27")]
+    public void FluidExamplesEmitThenIntegrateVelocityAndSkipDeadParticles(string example, string strength)
+    {
+        var path = Path.Combine(TestContext.CurrentContext.TestDirectory, "../../../../help/Fluid/3d", $"Example {example}.vl");
+        var patch = XDocument.Load(path).Descendants("Node").Single(n => (string)n.Attribute("Name") == "Application").Element("Patch");
+        var nodes = patch.Element("Canvas").Elements("Node").ToArray();
+        var stage = nodes.Single(n => Call(n) == "IntegrationStage");
+        var field = nodes.Single(n => Call(n) == "Texture3DForceField");
+        var group = nodes.Single(n => Call(n) == "Group (ComputeStage)");
+        Assert.That(Call(Source(patch, group, "Compute Stage")), Is.EqualTo("EmissionStage"));
+        Assert.That(Source(patch, group, "Compute Stage 2"), Is.SameAs(stage));
+
+        Assert.That((string)Input(patch, stage, "Integration Mode").Attribute("Value"), Is.EqualTo("DirectVelocity"));
+        Assert.That((string)Input(patch, field, "Strength").Attribute("Value"), Is.EqualTo(strength));
+        var renderer = nodes.Single(n => Call(n) is "Sprite (Effect)" or "SphereImposter (MaterialExtension)");
+        var skip = Input(patch, renderer, "Skip");
+        Assert.That(Call(skip.Parent), Is.EqualTo("IsAlive"));
+        Assert.That((string)skip.Attribute("Name"), Is.EqualTo("Not"));
+
+        if (example == "Using Fluid3D with Particles")
+        {
+            var pre = Input(patch, stage, "Pre Integration");
+            Assert.That(pre.Parent, Is.SameAs(field));
+            Assert.That((string)pre.Attribute("Name"), Is.EqualTo("Output"));
+            Assert.That(Input(patch, stage, "Force"), Is.Null);
+            return;
+        }
+
+        var limit = Source(patch, stage, "Force");
+        Assert.That(Call(limit), Is.EqualTo("Limit"));
+        var vector = Input(patch, limit, "Input");
+        Assert.That(vector.Parent, Is.SameAs(field));
+        Assert.That((string)vector.Attribute("Name"), Is.EqualTo("Vector"));
+        Assert.That((string)Input(patch, limit, "MaxLength").Attribute("Value"), Is.EqualTo("3.5"));
+        var enabled = Input(patch, stage, "Enabled").Attribute("SlotId").Value;
+        Assert.That((string)patch.Elements("Slot").Single(s => (string)s.Attribute("Id") == enabled)
+            .Attribute("Name"), Is.EqualTo("Update Simulation"));
     }
 
     [Test]
