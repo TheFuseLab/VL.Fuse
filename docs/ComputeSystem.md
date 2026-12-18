@@ -41,6 +41,27 @@ the same value in seconds to both sources and the solver. **Enabled** off
 releases the flow. A zero velocity actively brakes it inside the mask.
 See the [transport comparison](FluidTransport.md) for measurements and limits.
 
+### Transport density and color after projection
+
+Enable **Advect Dye After Projection** on `Fluid3D` to let `Density` and
+`DYE` follow the velocity from `Project3D` in the same substep. The default
+is off for existing patches. Dissolve, Glowing Fluid and Fluid Introduction
+enable it. In Dissolve toggle **Dye Last** while running to compare trails.
+Reset between runs for a comparison from an empty grid.
+
+Open `Fluid3D` to follow the two outputs of `SplitFluidAdvection`. Velocity
+and temperature stay in `Simulation`. The entity post stages, buoyancy and
+pressure solve keep their places. `AdvectDye` follows `Project3D` inside
+`FluidSubsteps`. It reuses the double buffers and adds one texture dispatch
+per substep when the graph splits. Each field keeps its own Forward and
+Dissipation settings.
+
+For custom graphs, keep each passive tracer in a separate entity reading
+`Velocity` and writing only `Density` or `DYE`. A mixed tracer write, a
+tracer without a velocity input, a renderer dependency in the simulation
+group or a missing velocity writer keeps the group together. Leave the switch
+off if a pre-projection stage must read freshly advected dye.
+
 ### Transfer fluid velocity to particles
 
 Connect the velocity texture from `GetTexture`, the solver's **Grid Space** and

@@ -8,7 +8,7 @@ Run from the repository root with Python 3 and NumPy. The optional file contains
 python "R&D/Fuse.Compute/FluidTransport.py" --save fields.npz
 ```
 
-## Source to transport
+## Source to transport at the comparison revision
 
 In [Fuse.Simulation.vl](../vl/Fuse.Simulation.vl), follow `Fluid3D` from
 `ApplyOperators` through `Simulation`, post stages, vorticity, confinement,
@@ -99,7 +99,7 @@ sum rises by 13.5%. A bounded correction does not guarantee conservation.
 Doubling the steps at 96 cells reduces the Euler peak to 19.0% through repeated
 interpolation. More substeps alone do not solve the loss of detail.
 
-## Proposed order of experiments in Gamma 8
+## Original experiment plan for Gamma 8
 
 1. Keep the existing default and pins. In a visible VL subpatch, separate world
    target velocity, mask and optional rate. Feed the rate unscaled seconds. Compare
@@ -185,3 +185,40 @@ and velocity while the fluid texture still contained motion. The medians
 describe different samples of a simulated flow. The transfer check uses each
 run's own texture, so it remains independent of differences in the solver
 and emission between resolutions.
+
+## Dye after pressure projection, preview 1.1.0-fluid3d.11
+
+Run Dissolve twice from reset in Gamma 8 at 128 × 128 × 64 with a fixed
+60 Hz clock, changing only **Dye Last**. Read back the solver textures at
+steps 29, 30 and 90. The two velocity textures match exactly at steps 30
+and 90. Both runs use the same Euler backtrace and linear sampler.
+
+| Quantity at step 90 | Before projection | After projection |
+| --- | ---: | ---: |
+| Density sum | 8107.92 | 8553.01 |
+| Sum of DYE RGB | 6210.12 | 6572.63 |
+| Cells with density above 0.1 | 14,842 | 15,493 |
+| Density share at XY radius below 1.96 | 64.79% | 63.96% |
+
+To check which velocity drives the tracers, independently predict step 30
+from the step 29 textures and the **projected** velocity at step 30. Sample
+trilinearly at `cell - Forward * velocity.xyz`, then multiply by
+`1 - Forward * Dissipation`. Use (0.09, 0.44) for density and (0.10, 0.46)
+for RGB. Compare the same 6,620 interior cells in both runs, with XY radius
+below 1.62 and density above 0.0001 in both step 30 textures. This excludes
+the moving sources. Divide the L2 norm of the residual by the L2 norm of
+the measured values.
+
+| Relative residual | Before projection | After projection |
+| --- | ---: | ---: |
+| Density | 0.569% | 0.053% |
+| DYE RGB | 0.619% | 0.054% |
+
+The late stage follows the projected field more closely. The higher sums
+alone establish neither conservation nor stronger inward flow. This test
+does not measure GPU time or compare interpolation schemes.
+
+Switching on after step 30 retained the accumulated trails. The count of
+nonzero density cells went from 141,332 to 148,318 and then 155,014.
+Glowing Fluid, Fluid Introduction and the velocity-only Using Fluid3D with
+Particles also ran through step 30 with finite sampled solver fields.
