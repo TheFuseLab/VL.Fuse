@@ -128,6 +128,30 @@ public class TextureKernelTests
             new DynamicIndex(c.NextSubContext(), null), new ConstantValue<Int3>(Int3.Zero))), Is.False);
     }
 
+    [Test]
+    public void ExitInsideNeighborhoodLoopRequiresPreservationForBothOutputs()
+    {
+        using var app = new ConsoleAppHost(_ => new object(), state => state);
+        using var frame = app.MakeCurrent();
+        var c = new NodeSubContextFactory(NodeContext.CurrentRoot);
+        var noise = new TextureAttribute<float>(c.NextSubContext(), "NoiseData", true);
+        var sample = new TextureAttribute<float>(c.NextSubContext(), "SampleData", true);
+        var first = new AssignValue<float>(c.NextSubContext(), noise, new ConstantValue<float>(1));
+        var second = new AssignValue<float>(c.NextSubContext(), sample, noise);
+        var source = new ComputeStageSource(new Group(c.NextSubContext(), [first, second]), "Average", true);
+        Assert.That(new TextureFields(source).ReachesStores, Is.True);
+
+        // Both locals are stored in the epilogue, even the one assigned before the loop.
+        var start = new ConstantValue<int>(0);
+        var end = new ConstantValue<int>(4);
+        var loop = new Fuse.regions.ForRegion(c.NextSubContext(), start, end, false, false, 0, [], [], [], []);
+        var body = new Fuse.regions.ForGroup(c.NextSubContext(), loop, start, end, false, false, 0,
+            [new ReturnVoid(c.NextSubContext())]);
+        var interrupted = source with { Graph = new Group(c.NextSubContext(), [first, body, second]) };
+        var fields = new TextureFields(interrupted);
+        Assert.That(interrupted.MustPreserveTextureContents(fields.ReachesStores), Is.True);
+    }
+
     private sealed class UnknownExpression(NodeContext context) : ShaderNode<float>(context, "Unknown");
 
     [Test]

@@ -34,7 +34,8 @@ conservative default. Enabling **Writes Every Texel** explicitly still
 promises that every in-bounds thread reaches all its stores. Only make
 that promise for graphs you control. Boundaries and Compute Graph regions
 always retain preservation. Single-buffer neighbor reads still use a snapshot.
-See the [Fluid3D measurements](FluidTransport.md#automatic-texture-preservation).
+See the [Fluid3D measurements](FluidTransport.md#automatic-texture-preservation)
+and [texture help and Fluid2D checks](TextureKernelChecks.md).
 
 ## Fluid3D
 

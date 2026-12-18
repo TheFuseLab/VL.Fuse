@@ -1,0 +1,123 @@
+# Texture help and Fluid2D checks
+
+Tested with Gamma 8, preview `1.1.0-fluid3d.17` (`4b9c7a6e`) and an RTX 5090.
+The nine originals under `help/Compute System/Texture` use the VL stage
+path. Merely using the C# scheduler does not select `TextureKernel`.
+The original Game of Life graph ran through the runtime without a single
+native texture dispatch. The separate `help/Compute/Texture` folder has
+no matching texture resource stages.
+
+For the native checks, use disposable exports. Resolve the resource,
+group and system nodes against the preview and link its private adapter
+documents. The starting graphs for Fluid Simulation, Write To Texture,
+Use Average, Use Sample and both diffusion examples come from
+`R&D/Fuse.Compute/Textures` at `73fd7379` on `codex/fuse-visible-stages`.
+Use the Native, Experimental and four Compatibility copies respectively.
+Connect both groups of Write To Texture directly to the system.
+For Game of Life and Reaction Diffusion, replace the original stages
+with `ComputeStage (Texture)` inside their groups. In the Fake Fluid
+Compatibility copy, put that stage and its texture resource inside a
+group in `Liquid`. These conversions are test fixtures only.
+
+## Fluid2D
+
+On the 1024 × 1024 native graph the velocity and dye impulses, diffusion,
+advection, divergence, pressure reset, pressure solve and divergence removal
+already declare **Writes Every Texel**. Both diffusion passes and the pressure
+pass run 30 iterations each. Automatic inference removes zero additional
+copies. The perimeter dispatch still preserves the previous contents of
+velocity, pressure and dye.
+
+All 516 recorded full-grid comparisons matched byte for byte. All 28 recorded
+boundary checks preserved every interior row excluding its two edge pixels.
+The boundary check measures preservation only. It does not validate the
+physical boundary condition.
+
+A separate control forced a copy even for explicitly marked full writes.
+Restoring the existing flags saved a median 0.81 ms per draw in that run
+(52 of 64 pairs faster). This measures the benefit of the existing flags.
+No inference change is needed for Fluid2D.
+
+## Texture examples
+
+The default inference kept the copies. The generated graphs include
+`Semantic` for the dispatch ID. The averaging graphs also use a neighborhood
+loop, array access and `ComputeTextureGet`. Use Sample includes the temporary
+`ResourceScale` attribute. None of these observations justifies trusting
+arbitrary loops or user code.
+
+The following numbers measure an **experimental omission** of copies on
+these specific double-buffered graphs. Preview 17 still preserves them
+by default. All times are GPU milliseconds per compute draw. Each range
+covers three runs. Other rows are single runs.
+
+| Graph | Size | Median paired saving | Matching replays per run |
+| --- | --- | ---: | ---: |
+| Use Average | 64 × 64 | 0.0032 | 8 |
+| Use Sample | 64 × 64 | 0.0032 | 8 |
+| Write To Texture | 64 × 64 and 64³ | 0.0037 | 4 |
+| Game of Life with integer storage | 256 × 256 | 0.0052 | 10 |
+| Fake Fluid with both fixes below | 512 × 512 | 0.0101 | 8 |
+| Reaction Diffusion | 1024 × 1024, 20 iterations | 0.117 | 81 |
+| Use Average To Diffuse | 1024 × 1024, 20 iterations | 0.078–0.081 | 82 |
+| Use Average To Diffuse 3D | 128³, one iteration | 1.585–1.743 | 8 |
+
+Write To Texture only changes the 2D pass in this experiment. Its 3D
+field is single-buffered. The snapshot stayed in place and the four
+readbacks contained data. No replay was attempted on that field.
+
+The 3D diffusion draw had median times of 1.62–1.77 ms with preservation
+and 0.031–0.037 ms without. All 192 pairs favored omission. Review those
+two passes first. Check every exit and assignment target before enabling
+**Writes Every Texel** on a fixed graph. Keep inference conservative for
+editable subpatches.
+
+## Migration issues independent of copying
+
+**Game of Life.** `ComputeTexture.TextureFormat` in the VL provider selects
+a format by component count. It allocates `R32_Float` for integer
+`CellData`, so the native bind rejects the resource. The isolated test
+changed the scalar allocation to `R32_SInt` only for this export. The
+field then evolved with both copy policies. A shared fix should resolve
+the actual element type, including signedness, and preserve the native
+format check. A global scalar format override would break float fields.
+
+**Fake Fluid.** A byte match can include identical invalid floats. Both
+size inputs used for UV calculation read 1 × 1 on a 512 × 512 field.
+`TextureAttribute.Resolution` falls back to one outside the temporary
+texture binding. Also, normalizing the zero gradient produced 786,432
+non-finite components in the first normal map. The original test copy
+kept an empty height field, including after injecting a nonzero rectangle.
+The following isolated controls separated the problems.
+
+| Change in the test harness | Height field | Non-finite normal components at draw 170 |
+| --- | --- | ---: |
+| Neither | Empty | 786,432 |
+| Divide the gradient by `max(length(gradient), 1e-6)` | Empty | 0 |
+| Feed both UV inputs the bound size each draw | Nonzero | 279,396 |
+| Both | Nonzero, range 0 to 1 | 0 |
+
+For migration, use the bound size for `IdToUV` and the sampling path,
+including after a resize. Guard normalization locally in the graph.
+The measurements above leave the public provider and original help
+patches unchanged.
+
+## Measurement procedure
+
+- Keep exports without a visible renderer running with a hidden host form.
+  Enable the disabled seed passes for the first two draws in the test
+  harness. Verify that the simulation develops nonzero output.
+- Compare on draws 1, 2, 20 and 170. Before publishing, read the inactive
+  partner, copy the active texture into it, dispatch again on the same
+  inputs and compare all output bytes. Limit this to repeatable passes
+  with double-buffered outputs and no renderer callbacks. For boundaries
+  compare the interior with the active texture before swapping instead.
+  Identical log entries in a draw are counted once.
+- For timing, bracket the runtime's stage draw with D3D11 timestamps.
+  Alternate A/B/B/A over draws 32 through 159, with 64 adjacent pairs.
+  A restores the original preservation policy. B uses preview 17 or,
+  in the separate experiment, omits the copy for eligible full-grid
+  passes with the generated entry-point guard intact. Exclude readbacks
+  and replay draws from this interval. Use the median of paired differences.
+  These numbers include GPU waits inside the draw. They are neither raw
+  copy bandwidth nor end-to-end frame times.
