@@ -37,18 +37,15 @@ public class VertexIdIndexProvider : IIndexProvider
 
 public class DynamicIndex : PassThroughNode<Int3>
 {
-    private readonly bool _useReadIndex;
+    public bool UseReadIndex { get; }
     private IIndexProvider _indexProvider;
 
     public DynamicIndex(NodeContext nodeContext, IIndexProvider theIndexProvider, bool useReadIndex = false) : base(
         nodeContext, "Index")
     {
-        IndexProvider = theIndexProvider ?? new DefaultIndexProvider();
-        _useReadIndex = useReadIndex;
+        UseReadIndex = useReadIndex;
         AddProperty("DynamicIndex", this);
-        IndexProvider.Index(NodeContext, out var readIndex, out var writeIndex);
-        Input = useReadIndex ? readIndex : writeIndex;
-        SetInputs(new List<AbstractShaderNode> { Input });
+        IndexProvider = theIndexProvider;
     }
 
     public IIndexProvider IndexProvider
@@ -57,10 +54,10 @@ public class DynamicIndex : PassThroughNode<Int3>
 
         set
         {
-            _indexProvider = value;
+            _indexProvider = value ?? new DefaultIndexProvider();
             _indexProvider.Index(NodeContext, out var readIndex, out var writeIndex);
 
-            Input = _useReadIndex ? readIndex : writeIndex;
+            Input = UseReadIndex ? readIndex : writeIndex;
             SetInputs(new List<AbstractShaderNode> { Input });
         }
     }

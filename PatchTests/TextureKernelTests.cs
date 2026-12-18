@@ -1,0 +1,175 @@
+using System;
+using System.Collections.Generic;
+using System.Threading;
+using Fuse;
+using Fuse.compute;
+using Fuse.ComputeSystem;
+using NUnit.Framework;
+using Stride.Core.Mathematics;
+using Stride.Graphics;
+using VL.App.ConsoleHost;
+using VL.Core;
+
+namespace PatchTests;
+
+[TestFixture]
+[Apartment(ApartmentState.STA)]
+public class TextureKernelTests
+{
+    private sealed class Host : ITextureStageHost
+    {
+        private int _ticket;
+        public List<IAttribute> Fields { get; } = new();
+        public void NextTicket(out int ticket) => ticket = ++_ticket;
+        public void DeclareField(IAttribute field) => Fields.Add(field);
+        public void GetTexture(string key, out Texture texture) => texture = null;
+        public void GetTexturePartner(string key, out Texture texture) => texture = null;
+        public List<string> Swaps { get; } = new();
+        public void SwapTextures(string key) => Swaps.Add(key);
+    }
+
+    [TestCase(65, 47, 1, 5, 3, 1)]
+    [TestCase(33, 25, 17, 5, 4, 5)]
+    [TestCase(1, 1, 1, 1, 1, 1)]
+    [TestCase(1, 1, 7, 1, 1, 2)]
+    public void FullTextureRoundsEachAxis(int w, int h, int d, int gx, int gy, int gz)
+    {
+        var size = new Int3(w, h, d);
+        var plan = TextureFields.Plan(default, size);
+        Assert.That(plan.Groups, Is.EqualTo(new Int3(gx, gy, gz)));
+        Assert.That(plan.Extent, Is.EqualTo(size));
+        Assert.That(TextureFields.Plan(new DispatchDomain(Grid: size), size), Is.EqualTo(plan));
+    }
+
+    [TestCase(19, 11, 1, 56)]
+    [TestCase(13, 9, 7, 434)]
+    public void BoundaryUsesSurfaceAndRejectsMismatchedDimensions(int w, int h, int d, int count)
+    {
+        var size = new Int3(w, h, d);
+        var domain = new DispatchDomain(Boundary: new GridBoundary(size));
+        Assert.That(TextureFields.Plan(domain, size).Extent.X, Is.EqualTo(count));
+        var wrong = new Int3(h, w, d);
+        Assert.Throws<InvalidOperationException>(() => TextureFields.Plan(domain, wrong));
+        Assert.Throws<InvalidOperationException>(() => TextureFields.Plan(new DispatchDomain(Grid: size), wrong));
+    }
+
+    [Test]
+    public void FluidBoundaryFollowsTheBoundTextureAndPreservesTheInterior()
+    {
+        new DispatchFluidBoundary2D().Update(new ComputeStageSource { WritesEveryTexel = true }, out var source);
+        Assert.That(source.PreserveTextureContents, Is.True);
+        var domain = source.Domain;
+        Assert.That(TextureFields.Plan(domain, new Int3(1024, 1024, 1)), Is.EqualTo(DispatchPlan.Linear(4092)));
+        Assert.That(TextureFields.Plan(domain, new Int3(777, 635, 1)), Is.EqualTo(DispatchPlan.Linear(2820)));
+        Assert.That(TextureFields.Plan(domain, new Int3(3, 3, 1)), Is.EqualTo(DispatchPlan.Linear(8)));
+        foreach (var size in new[] { new Int3(1), new Int3(1, 7, 1), new Int3(13, 2, 1) })
+            Assert.That(TextureFields.Plan(domain, size), Is.EqualTo(TextureFields.Plan(default, size)));
+        Assert.Throws<NotSupportedException>(() => TextureFields.Plan(domain, new Int3(4, 7, 3)));
+        Assert.Throws<NotSupportedException>(() => domain.Resolve(1024));
+        Assert.Throws<InvalidOperationException>(() => source.OnGrid(new Int3(8, 8, 1)));
+    }
+
+    [Test]
+    public void FullGridPreservesSkippedTexelsUnlessAllStoresAreGuaranteed()
+    {
+        using var app = new ConsoleAppHost(_ => new object(), state => state);
+        using var frame = app.MakeCurrent();
+        var c = new NodeSubContextFactory(NodeContext.CurrentRoot);
+        var field = new TextureAttribute<float>(c.NextSubContext(), "Field", true);
+        var graph = new AssignValue<float>(c.NextSubContext(), field, new ConstantValue<float>(1));
+        var create = new CreateStageSource();
+        create.Update(graph, out var safe);
+        create.Update(graph, out var full, writesEveryTexel: true);
+        Assert.That(safe.PreserveTextureContents, Is.True);
+        Assert.That(full.PreserveTextureContents, Is.False);
+        foreach (var size in new[] { new Int3(65, 47, 1), new Int3(33, 25, 17) })
+        {
+            Assert.That(safe.OnGrid(size).PreserveTextureContents, Is.True);
+            Assert.That(full.OnGrid(size).PreserveTextureContents, Is.False);
+            Assert.That(full.OnBoundary(size).PreserveTextureContents, Is.True);
+        }
+
+        var host = new Host();
+        using var kernel = new TextureKernel(c.NextSubContext());
+        kernel.Update(safe, host, out var ticket, out _, out _, out _, out _);
+        kernel.Update(full, host, out var next, out _, out _, out _, out _);
+        Assert.That(next, Is.EqualTo(ticket));
+    }
+
+    [Test]
+    public void PublicationDependsOnReachableWritersAndBufferingOnly()
+    {
+        using var app = new ConsoleAppHost(_ => new object(), state => state);
+        using var frame = app.MakeCurrent();
+        var c = new NodeSubContextFactory(NodeContext.CurrentRoot);
+        var input = new TextureAttribute<float>(c.NextSubContext(), "Input", true);
+        var output = new TextureAttribute<float>(c.NextSubContext(), "Output", true);
+        var single = new TextureAttribute<float>(c.NextSubContext(), "Single", false);
+        var copy = new AssignValue<float>(c.NextSubContext(), output, input);
+        var store = new SetAbstract(c.NextSubContext(), single, output);
+        var otherPass = new SetAbstract(c.NextSubContext(), input, output);
+        var graph = new Group(c.NextSubContext(), [copy, store, copy]);
+        var host = new Host();
+        var fields = new TextureFields(new ComputeStageSource(graph, "Copy", true));
+        new TextureFields(new ComputeStageSource(otherPass, "Other", true)).Publish(host);
+        fields.Publish(host);
+        new TextureFields(new ComputeStageSource(new Group(c.NextSubContext(), [input, output]), "Read", true)).Publish(host);
+        Assert.That(host.Swaps, Is.EqualTo(new[] { "Input", "Output" }));
+    }
+
+    [Test]
+    public void DeclarationGroupsNamesAndFailedBindLeavesNoDispatch()
+    {
+        using var app = new ConsoleAppHost(_ => new object(), state => state);
+        using var frame = app.MakeCurrent();
+        var c = new NodeSubContextFactory(NodeContext.CurrentRoot);
+        var a = new TextureAttribute<float>(c.NextSubContext(), "Field", true);
+        var b = new TextureAttribute<float>(c.NextSubContext(), "Field", true);
+        var set = new AssignValue<float>(c.NextSubContext(), a, b);
+        var source = new ComputeStageSource(set, "Feedback", true);
+        var host = new Host();
+        using var kernel = new TextureKernel(c.NextSubContext());
+        kernel.Update(source, host, out var ticket, out var enabled, out var name, out _, out _);
+        Assert.That(enabled, Is.True);
+        Assert.That(name, Is.EqualTo("Feedback"));
+        kernel.Declare();
+        Assert.That(host.Fields.Count, Is.EqualTo(1));
+        Assert.That(host.Fields[0].Name, Is.EqualTo("Field"));
+        var original = a.InputAbstract;
+        Assert.Throws<InvalidOperationException>(() => kernel.Bind());
+        Assert.That(a.InputAbstract, Is.SameAs(original));
+        Assert.That(a.TextureInput, Is.Null);
+        Assert.DoesNotThrow(() => kernel.Dispatch(null));
+        Assert.That(host.Swaps, Is.Empty);
+        kernel.Update(source with { Enabled = false }, host, out var same, out enabled, out _, out _, out _);
+        Assert.That(enabled, Is.False);
+        Assert.That(same, Is.EqualTo(ticket));
+        kernel.Update(source.OnBoundary(new Int3(4, 7, 1)), host, out var next, out _, out _, out _, out _);
+        Assert.That(next, Is.GreaterThan(ticket));
+        kernel.Update(default, host, out _, out enabled, out _, out _, out _);
+        Assert.That(enabled, Is.False);
+        kernel.Bind();
+        kernel.Dispatch(null);
+    }
+
+    [Test]
+    public void RejectsMixedTypesBufferingAndBufferOnlyDispatch()
+    {
+        using var app = new ConsoleAppHost(_ => new object(), state => state);
+        using var frame = app.MakeCurrent();
+        var c = new NodeSubContextFactory(NodeContext.CurrentRoot);
+        var a = new TextureAttribute<float>(c.NextSubContext(), "Field", true);
+        ComputeStageSource With(AbstractShaderNode other) =>
+            new(new Group(c.NextSubContext(), [a, other]), "Field", true);
+        Assert.Throws<InvalidOperationException>(() =>
+            new TextureFields(With(new TextureAttribute<Vector4>(c.NextSubContext(), "Field", true))));
+        Assert.Throws<InvalidOperationException>(() =>
+            new TextureFields(With(new TextureAttribute<float>(c.NextSubContext(), "Field", false))));
+        Assert.Throws<NotSupportedException>(() =>
+            new TextureFields(With(new StructuredBufferAttribute<float>(c.NextSubContext(), "Other"))));
+        Assert.Throws<NotSupportedException>(() => new TextureFields(With(a).OnRange(0, 3)));
+        using var producer = new SelectIndices(c.NextSubContext());
+        producer.Update(new ConstantValue<bool>(true), out _, out var selection);
+        Assert.Throws<NotSupportedException>(() => new TextureFields(With(a).OnSelection(selection)));
+    }
+}

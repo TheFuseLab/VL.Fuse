@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -8,7 +8,7 @@ namespace Fuse.compute;
 
 public class DynamicStruct<T> : ShaderNode<T>
 {
-    private readonly string _sourceTemplate = "";
+    private readonly string[] _memberNames;
     private readonly string _structName;
 
     private static string SanitizeStructName(string name)
@@ -96,18 +96,7 @@ ${structMembers}
             { "structMembers", call.ToString() }
         });
 
-        var template = new StringBuilder();
-        template.Append("${resultType} ${resultName};" + Environment.NewLine);
-        foreach (var kv in theInputs)
-        {
-            template.Append("        ${resultName}." + kv.Key + " = " + kv.Value.ID + ";" + Environment.NewLine);
-        }
-
-        _sourceTemplate = ShaderNodesUtil.Evaluate(template.ToString(),
-            new Dictionary<string, string>
-            {
-                { "resultType", _structName }
-            });
+        _memberNames = theInputs.Keys.ToArray();
 
         if(addStructDefinition)SetProperty(Structs, structString);
         Stride = myStride;
@@ -131,6 +120,12 @@ ${structMembers}
 
     protected override string SourceTemplate()
     {
-        return _sourceTemplate;
+        if (_memberNames == null) return "";
+        // A tuple may be constructed before a stage binds its attributes to buffer reads.
+        // Resolve IDs here so that each compilation sees its own field and global bindings.
+        var source = new StringBuilder().Append(_structName).AppendLine(" ${resultName};");
+        for (var i = 0; i < _memberNames.Length; i++)
+            source.Append("        ${resultName}.").Append(_memberNames[i]).Append(" = ").Append(Ins[i].ID).AppendLine(";");
+        return source.ToString();
     }
 }

@@ -5,10 +5,17 @@ using VL.Stride.Shaders.ShaderFX;
 
 namespace Fuse;
 
-public class AssignValue<T> : ShaderNode<GpuVoid>, IComputeVoid
+/// <summary>Identifies the value modified by a reachable shader operation.</summary>
+public interface IShaderWrite
+{
+    AbstractShaderNode Target { get; }
+}
+
+public class AssignValue<T> : ShaderNode<GpuVoid>, IComputeVoid, IShaderWrite
 {
     private readonly ShaderNode<T> _source;
     private readonly ShaderNode<T> _target;
+    AbstractShaderNode IShaderWrite.Target => _target;
 
     public AssignValue(NodeContext nodeContext, ShaderNode<T> theTarget, ShaderNode<T> theSource) : base(nodeContext,
         "Assign")
@@ -42,10 +49,11 @@ public class AssignValue<T> : ShaderNode<GpuVoid>, IComputeVoid
     }
 }
 
-public class SetAbstract : ShaderNode<GpuVoid>, IComputeVoid
+public class SetAbstract : ShaderNode<GpuVoid>, IComputeVoid, IShaderWrite
 {
     private readonly AbstractShaderNode _source;
     private readonly AbstractShaderNode _target;
+    AbstractShaderNode IShaderWrite.Target => _target;
 
     public SetAbstract(NodeContext nodeContext, AbstractShaderNode theTarget, AbstractShaderNode theSource) : base(
         nodeContext, "Assign")
@@ -74,11 +82,12 @@ public class SetAbstract : ShaderNode<GpuVoid>, IComputeVoid
     }
 }
 
-public class SetMember<T> : ShaderNode<GpuVoid>, IComputeVoid
+public class SetMember<T> : ShaderNode<GpuVoid>, IComputeVoid, IShaderWrite
 {
     private readonly string _member;
 
     private readonly ShaderNode<T> _object;
+    AbstractShaderNode IShaderWrite.Target => _object;
     private readonly AbstractShaderNode _value;
 
     public SetMember(NodeContext nodeContext, ShaderNode<T> theObject, string theMember, AbstractShaderNode theValue) :
@@ -106,10 +115,11 @@ public class SetMember<T> : ShaderNode<GpuVoid>, IComputeVoid
     }
 }
 
-public class SetItem<T, TValue> : ShaderNode<GpuVoid>, IComputeVoid where TValue : struct
+public class SetItem<T, TValue> : ShaderNode<GpuVoid>, IComputeVoid, IShaderWrite where TValue : struct
 {
     private readonly ShaderNode<int> _index;
     private readonly ShaderNode<T> _target;
+    AbstractShaderNode IShaderWrite.Target => _target;
     private readonly ShaderNode<TValue> _value;
 
     public SetItem(NodeContext nodeContext, ShaderNode<T> theTarget, ShaderNode<int> theIndex,
