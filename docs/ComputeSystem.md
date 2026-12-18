@@ -43,6 +43,12 @@ nodes it loads each local from the current texture and stores the result
 after the graph. A conditional assignment may leave that local unchanged.
 An early exit can skip the store, so the kernel keeps the copy in that case.
 
+This also covers the native **Average** graphs with constant neighborhood
+offsets and **Sample** graphs using the bound resource scale. The analysis
+visits the loop bounds, body and assignment targets. Mutable offset arrays
+or a loop body without its enclosing region keep preservation enabled.
+Leave **Writes Every Texel** off to use this automatic check.
+
 Unknown nodes, renderer hooks and unrecognized shader bodies keep the
 conservative default. Enabling **Writes Every Texel** explicitly still
 promises that every in-bounds thread reaches all its stores. Only make

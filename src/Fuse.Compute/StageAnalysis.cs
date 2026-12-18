@@ -112,6 +112,7 @@ internal sealed class StageAnalysis<TField> where TField : class, IAttribute
 
     private sealed class AccessVisitor(string stage) : IShaderNodeVisitor
     {
+        private TextureWriteCoverage _coverage;
         public bool ReachesTextureStores = typeof(TField) == typeof(ITextureAttribute);
         public readonly List<IAttribute> Attributes = new();
         private readonly HashSet<IAttribute> _seen = new(ReferenceEqualityComparer.Instance);
@@ -127,7 +128,7 @@ internal sealed class StageAnalysis<TField> where TField : class, IAttribute
 
         public void Visit(AbstractShaderNode node, int recursionLevel)
         {
-            if (ReachesTextureStores && !TextureWriteCoverage.FallsThrough(node))
+            if (ReachesTextureStores && !_coverage.FallsThrough(node))
                 ReachesTextureStores = false;
             if (node is CollectIndices && recursionLevel != 0)
                 throw new NotSupportedException($"{stage} embeds a selection producer. Bind SelectIndices as a separate structured stage.");

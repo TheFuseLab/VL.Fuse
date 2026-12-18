@@ -1,5 +1,44 @@
 # Texture help and Fluid2D checks
 
+## Preview 19
+
+### Fake Fluid
+
+In the original help patch, open `Liquid` and inspect `Expansion`. The
+normal's Z component is now `max(height², 1e-6)`. A flat, empty cell yields
+the unit normal (0, 0, 1) and zero XY displacement. The visible EPSILON
+and Max nodes keep the change local to this example.
+
+The Gamma 8 export of the original VL stage returned 262,144 finite unit
+normals at each of draws 2, 20 and 170. The height field started empty
+and reached the range 0 to 1 by draw 20. The native migration copy also
+passed at draws 1, 2, 20 and 170, including a resize to 317 × 193 and
+back to 512 × 512. The largest absolute error in squared length was
+below 0.00000036. The native copy still preserves both fields because
+its custom noise function is outside the inference.
+
+### Automatic copy removal
+
+The four native stage graphs below used the instrumented preview 19
+kernel in existing Gamma 8 exports. The public Average and Sample help
+patches still use the VL stage path. The table measures the native
+migration copies described under preview 17. No full-write flags were
+enabled for the tests.
+
+| Graph | Copies per timed draw before → after | Median paired GPU saving across three runs | Byte matches |
+| --- | ---: | ---: | ---: |
+| Use Average, 64 × 64 | 2 → 0 | 0.0031–0.0032 ms | 24 |
+| Use Sample, 64 × 64 | 2 → 0 | 0.0032–0.0035 ms | 24 |
+| Use Average To Diffuse, 1024 × 1024, 20 iterations | 20 → 0 | 0.0787–0.0796 ms | 246 |
+| Use Average To Diffuse 3D, 128³ | 2 → 0 | 1.078–1.571 ms | 24 |
+
+Use the [paired timing procedure](#measurement-procedure) below. A disables
+inference and B uses the actual kernel decision. Count double-buffer
+preservation copies only. All 318 recorded replays matched. The 3D draw
+took 0.034–0.036 ms with inference, including both stages. The Fluid2D
+control retained all seven perimeter copies per draw, with 516 matching
+full-field comparisons and 28 matching interior checks.
+
 ## Preview 18 follow-up
 
 The shared provider now uses `TypeHelpers.GetPixelFormat` for the actual
@@ -127,7 +166,7 @@ The following isolated controls separated the problems.
 | Both | Nonzero, range 0 to 1 | 0 |
 
 Preview 18 supplies the bound size for `IdToUV` and the sampling path.
-Guard normalization locally in the graph when migrating this example.
+Preview 19 guards the input of Normalize in the example itself.
 
 ## Measurement procedure
 

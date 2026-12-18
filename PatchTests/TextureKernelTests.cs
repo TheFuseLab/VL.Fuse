@@ -4,6 +4,7 @@ using System.Threading;
 using Fuse;
 using Fuse.compute;
 using Fuse.ComputeSystem;
+using Fuse.regions;
 using NUnit.Framework;
 using Stride.Core.Mathematics;
 using Stride.Graphics;
@@ -206,6 +207,54 @@ public class TextureKernelTests
     }
 
     [Test]
+    public void ConstantNeighborhoodOffsetsAllowTheFinalTextureStore()
+    {
+        using var app = new ConsoleAppHost(_ => new object(), state => state);
+        using var frame = app.MakeCurrent();
+        var c = new NodeSubContextFactory(NodeContext.CurrentRoot);
+        var field = new TextureAttribute<float>(c.NextSubContext(), "Field", true);
+        bool Covered<T>(Fuse.Array<T> offsets) where T : struct
+        {
+            var context = c.NextSubContext();
+            using var index = IndexNode.MakeCurrent(context);
+            var offset = new GetItem<GpuArray<T>, T>(c.NextSubContext(), offsets, new IndexNode(c.NextSubContext()));
+            var read = new ComputeTextureGet<T, float>(c.NextSubContext(), field, offset);
+            var sum = new DeclareValue<float>(c.NextSubContext(), new ConstantValue<float>(0));
+            var loop = new ForRegion(context, new ConstantValue<int>(0), new ValueInput<int>(c.NextSubContext()),
+                false, false, 0, [sum], [read], [offsets], []);
+            var write = new AssignValue<float>(c.NextSubContext(), field, (ShaderNode<float>)loop.OptionalOutputs[0]);
+            var source = new ComputeStageSource(write, "Any name", true);
+            return !source.MustPreserveTextureContents(new TextureFields(source).ReachesStores);
+        }
+
+        Assert.That(Covered(new Fuse.Array<Vector2>(c.NextSubContext(), new[] { Vector2.Zero })), Is.True);
+        Assert.That(Covered(new Fuse.Array<Int2>(c.NextSubContext(), new[] { Int2.Zero })), Is.True);
+        Assert.That(Covered(new Fuse.Array<Int3>(c.NextSubContext(), new[] { Int3.Zero })), Is.True);
+        Assert.That(Covered(new Fuse.Array<Int2>(c.NextSubContext(), 9)), Is.False);
+        Assert.That(Covered(new Fuse.Array<Int3>(c.NextSubContext(), 27, true)), Is.False);
+    }
+
+    [Test]
+    public void SampleAcceptsTheDispatchIdAndBoundScaleOnly()
+    {
+        using var app = new ConsoleAppHost(_ => new object(), state => state);
+        using var frame = app.MakeCurrent();
+        var c = new NodeSubContextFactory(NodeContext.CurrentRoot);
+        var field = new TextureAttribute<float>(c.NextSubContext(), "Field", true);
+        var write = new AssignValue<float>(c.NextSubContext(), field, new ConstantValue<float>(1));
+        var scale = new TemporaryAttribute<Vector3>(c.NextSubContext(), "ResourceScale");
+        bool Covered(string semantic, AbstractShaderNode input)
+        {
+            var id = new Semantic<Int3>(c.NextSubContext(), semantic);
+            var graph = new Group(c.NextSubContext(), [id, input, write]);
+            return new TextureFields(new ComputeStageSource(graph, "Any name", true)).ReachesStores;
+        }
+        Assert.That(Covered("DispatchThreadId", scale), Is.True);
+        Assert.That(Covered("Other", scale), Is.False);
+        Assert.That(Covered("DispatchThreadId", new UnknownExpression(c.NextSubContext())), Is.False);
+    }
+
+    [Test]
     public void ExitInsideNeighborhoodLoopRequiresPreservationForBothOutputs()
     {
         using var app = new ConsoleAppHost(_ => new object(), state => state);
@@ -221,12 +270,18 @@ public class TextureKernelTests
         // Both locals are stored in the epilogue, even the one assigned before the loop.
         var start = new ConstantValue<int>(0);
         var end = new ConstantValue<int>(4);
-        var loop = new Fuse.regions.ForRegion(c.NextSubContext(), start, end, false, false, 0, [], [], [], []);
-        var body = new Fuse.regions.ForGroup(c.NextSubContext(), loop, start, end, false, false, 0,
-            [new ReturnVoid(c.NextSubContext())]);
-        var interrupted = source with { Graph = new Group(c.NextSubContext(), [first, body, second]) };
-        var fields = new TextureFields(interrupted);
-        Assert.That(interrupted.MustPreserveTextureContents(fields.ReachesStores), Is.True);
+        bool Preserve(AbstractShaderNode body)
+        {
+            var graph = new Group(c.NextSubContext(), [first, body, second]);
+            return source.MustPreserveTextureContents(new TextureFields(source with { Graph = graph }).ReachesStores);
+        }
+        ForRegion Loop(ShaderNode<GpuVoid> operation) => new(c.NextSubContext(), start, end,
+            false, false, 0, [new EmptyVoid(c.NextSubContext())], [operation], [], []);
+        var safe = Loop(new EmptyVoid(c.NextSubContext()));
+        Assert.That(Preserve(safe), Is.False);
+        Assert.That(Preserve(safe.Ins[^1]), Is.True);
+        Assert.That(Preserve(Loop(new ReturnVoid(c.NextSubContext()))), Is.True);
+        Assert.That(Preserve(Loop(new DiscardVoid(c.NextSubContext()))), Is.True);
     }
 
     private sealed class UnknownExpression(NodeContext context) : ShaderNode<float>(context, "Unknown");
