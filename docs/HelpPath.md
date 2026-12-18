@@ -368,6 +368,8 @@ Start with the teapot to compare two ways to move vertices. The second patch ope
 
 Start with one curve, compare three curves, then sample points along a curve in a compute stage. The last three examples form a separate sequence. StripEmitter connects particle histories into lines. A strip does not need a spline.
 
+Allocate at least `Strips * Strip Length` particles for the full history. StripEmitter only uses complete strips. With a length of 5 and a capacity of 14, two strips fit and four slots stay unused.
+
 | Task | Patch | Learn search | What to look for |
 | --- | --- | --- |
 | Draw a cubic Bézier curve with SplineFromTo and two tangent handles | [Reference Spline](../help/Geometry/Reference%20Spline.vl) | `Reference Spline` | Follow the yellow curve from p0 to p3. Toggle Skip Lines to hide the white guides. Seiler gives the same curve as Cubic. Hermite reads p1 and p2 as tangent vectors. Restore Cubic and turn Skip Lines off. |
@@ -426,6 +428,8 @@ Choose **Convert Buffer To Texture** to check numbers and **Point Grid** to comp
 ## Follow data through ComputeSystem
 
 Start with **What is ComputeSystem** for a running graph. Use **Overview Compute System** as a node map. It opens without a render window. Both use the same vocabulary for storing data, running a stage and drawing its result.
+
+For `CopyResource`, `CopyAttribute` and `MapResource`, connect an explicit target buffer. Copy Count 0 uses the source length. A shorter target clips the writes. CopyResource and CopyAttribute can resample to a larger count. MapResource keeps one output per source element when the requested count exceeds the source length. Its region receives the same bounded index used to read the source.
 
 | Task | Help patch | Search in Learn | Try this |
 | --- | --- | --- | --- |

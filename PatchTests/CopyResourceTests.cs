@@ -7,10 +7,13 @@ using NUnit.Framework;
 
 namespace PatchTests;
 
-[TestFixture]
-public class CopyResourceTests
+[TestFixture("CopyResource (Buffer)")]
+[TestFixture("CopyAttribute")]
+[TestFixture("MapResource (Buffer)")]
+public class CopyResourceTests(string operation)
 {
     private XElement patch;
+    private XElement targetSlot;
     private Dictionary<string, XElement> inputs;
     private Dictionary<string, XElement> feedback;
 
@@ -20,20 +23,32 @@ public class CopyResourceTests
         var path = Path.Combine(TestContext.CurrentContext.TestDirectory, "../../../../vl/Fuse.Compute.vl");
         var doc = XDocument.Load(path);
         patch = doc.Descendants("Node")
-            .Single(n => (string)n.Attribute("Name") == "CopyResource (Buffer)").Element("Patch");
+            .Single(n => (string)n.Attribute("Name") == operation).Element("Patch");
+        var bounds = doc.Descendants("Node").Single(n => (string)n.Attribute("Name") == "BoundCopyCount")
+            .Element("Patch");
         var dispatcher = doc.Descendants("Node").Single(n => (string)n.Attribute("Name") == "OffsetDispatcher");
         var update = dispatcher.Element("Patch").Elements("Patch").Single(q => (string)q.Attribute("Name") == "Update");
         Assert.That((string)Pin(update, "Dispatch Count").Attribute("DefaultValue"), Is.EqualTo("1"),
             "The remaining capacity assumes a unit stride.");
-        var elements = patch.Descendants().Where(n => n.Attribute("Id") != null).ToDictionary(Id);
+        var elements = patch.Descendants().Concat(bounds.Descendants()).Where(n => n.Attribute("Id") != null).ToDictionary(Id);
         inputs = new();
         feedback = new();
-        foreach (var link in patch.Elements("Link"))
+        foreach (var link in patch.Elements("Link").Concat(bounds.Elements("Link")))
         {
             var ids = ((string)link.Attribute("Ids")).Split(',');
             var map = (bool?)link.Attribute("IsFeedback") == true ? feedback : inputs;
             map.Add(ids[^1], elements[ids[0]]);
         }
+
+        // Follow the helper call in both directions so the tests exercise the saved wiring at each site.
+        var call = Node("BoundCopyCount");
+        foreach (var port in bounds.Elements("Patch").Elements("Pin"))
+        {
+            var arg = Pin(call, (string)port.Attribute("Name"));
+            if ((string)port.Attribute("Kind") == "InputPin") inputs.Add(Id(port), arg);
+            else inputs.Add(Id(arg), port);
+        }
+        targetSlot = bounds.Descendants("Pad").Single(q => q.Attribute("SlotId") != null && inputs.ContainsKey(Id(q)));
     }
 
     private static string Id(XElement item) => (string)item.Attribute("Id");
@@ -55,9 +70,8 @@ public class CopyResourceTests
             {
                 if (q.Attribute("SlotId") is { } slot)
                 {
-                    var writer = patch.Descendants("Pad").Single(p =>
-                        (string)p.Attribute("SlotId") == slot.Value && inputs.ContainsKey(Id(p)));
-                    return Read(inputs[Id(writer)]);
+                    Assert.That((string)targetSlot.Attribute("SlotId"), Is.EqualTo(slot.Value));
+                    return Read(inputs[Id(targetSlot)]);
                 }
                 return int.Parse((string)q.Attribute("Value"));
             }
@@ -74,12 +88,15 @@ public class CopyResourceTests
                     "Offset" => offset,
                     "Copy Count" => count,
                     "Enabled" => enabled ? 1 : 0,
+                    "Source" or "Target" => 1,
                     var name => throw new InvalidDataException(name)
                 };
             if (q.Attribute("DefaultValue") is { } value) return int.Parse(value.Value);
             return Name(node) switch
             {
                 "IsAssigned" => 1,
+                "CastAs" when (string)q.Attribute("Name") == "Success" => Input(),
+                "<" => Input() < Input("Input 2") ? 1 : 0,
                 "GetComputeResource" or "CastAs" or "GetElementCount" or "GPUIn" => Input(),
                 "Clamp" => Math.Clamp(Input(), Input("Min"), Input("Max")),
                 "Min" => Math.Min(Input(), Input("Input 2")),
@@ -87,7 +104,8 @@ public class CopyResourceTests
                 "-" => checked(Input() - Input("Input 2")),
                 ">" => Input() > Input("Input 2") ? 1 : 0,
                 ">=" => Input() >= Input("Input 2") ? 1 : 0,
-                "AND" => Input() & Input("Input 2"),
+                "AND" => node.Elements("Pin").Where(p => (string)p.Attribute("Kind") is "InputPin" or "StateInputPin")
+                    .Select(Read).Aggregate((x, y) => x & y),
                 "Switch (Boolean)" => Input("Condition") == 0 ? Input() : Input("Input 2"),
                 _ => throw new InvalidDataException(q.ToString())
             };
@@ -108,12 +126,17 @@ public class CopyResourceTests
     [TestCase(8, 0, 0, 3, 0)]
     [TestCase(1, 1, 0, 0, 1)]
     [TestCase(8, 8, 0, -1, 0)]
+    [TestCase(8, 8, 0, int.MinValue, 0)]
+    [TestCase(4, 8, 3, 4, 4)]
+    [TestCase(8, 8, 7, 3, 1)]
     [TestCase(8, 8, 0, 3, 3)]
     [TestCase(1, 8, 0, 7, 7)]
     [TestCase(1, 8, 6, 7, 2)]
     [TestCase(8, int.MaxValue, int.MaxValue - 1, int.MaxValue, 1)]
     public void OnlyDispatchLanesThatFit(int source, int target, int offset, int count, int expected)
     {
+        // MapResource only downsamples. Equal or higher requests take the original 1:1 branch.
+        if (operation == "MapResource (Buffer)" && count > source) expected = Math.Min(source, expected);
         var dispatcher = Node("OffsetDispatcher");
         var stage = Node("ComputeStage");
         Assert.That(inputs[Id(Pin(stage, "Index Provider"))].Parent, Is.SameAs(dispatcher));
@@ -125,13 +148,44 @@ public class CopyResourceTests
         Assert.That(Evaluate(active, source, target, offset, count, false), Is.Zero);
     }
 
+    [TestCase(1, 1, 0)]
+    [TestCase(7, -1, 0)]
+    [TestCase(7, 3, 3)]
+    [TestCase(7, 7, 6)]
+    [TestCase(7, int.MaxValue, 6)]
+    public void BoundBothRandomAndSequentialIndicesBeforeTheSourceRead(int length, int sample, int expected)
+    {
+        XElement Source(XElement node, string input) => inputs[Id(Pin(node, input))];
+        var read = Node("GetObject");
+        var clamp = Source(read, "Index").Parent;
+        Assert.That(Name(clamp), Is.EqualTo("Clamp"));
+        if (operation == "MapResource (Buffer)")
+            Assert.That(Source(Node("InvokeRegion (3->1)"), "Input2"), Is.SameAs(Pin(clamp, "Output")));
+        Assert.That((string)Pin(clamp, "Min").Attribute("DefaultValue"), Is.EqualTo("0"));
+        var index = Source(clamp, "Input");
+        Assert.That(Name(index.Parent), Is.EqualTo("If"));
+        Assert.That((string)inputs[Id(Source(index.Parent, "Condition"))].Attribute("Name"), Is.EqualTo("Use Random Ids"));
+        Assert.That(feedback.ContainsKey(Id(index)), Is.True);
+        var max = Source(clamp, "Max").Parent;
+        Assert.That(Name(max), Is.EqualTo("GPUIn"));
+        var last = Evaluate(Pin(max, "Input"), length, 32, 0, 8);
+        Assert.That(last, Is.EqualTo(length - 1));
+        Assert.That(Evaluate(Pin(read, "Index"), length, 32, 0, 8, samplePin: index, sample: sample),
+            Is.EqualTo(expected));
+    }
+}
+
+[TestFixture]
+public class DispatchIndexTests
+{
     [Test]
     public void DispatchIndexIsExactAcrossFloatPrecisionBoundary()
     {
+        static XElement Pin(XElement t, string key) => t.Elements("Pin").Single(p => (string)p.Attribute("Name") == key);
         var root = Path.Combine(TestContext.CurrentContext.TestDirectory, "../../../../vl");
         var core = XDocument.Load(Path.Combine(root, "Fuse.Core.vl"));
         var index = core.Descendants("Node").Single(n => (string)n.Attribute("Name") == "DispatchThreadIdX");
-        var cast = index.Descendants("Node").Single(n => Name(n) == "MixinFunction");
+        var cast = index.Descendants("Node").Single(n => (string)n.Element(XName.Get("NodeReference", "property"))?.Elements("Choice").Last().Attribute("Name") == "MixinFunction");
         Assert.That((string)Pin(cast, "Function Name").Attribute("DefaultValue"), Is.EqualTo("dispatchIndex"));
         var mixin = (string)Pin(cast, "Mixins").Attribute("DefaultValue");
         var source = File.ReadAllText(Path.Combine(root, "shaders", mixin + ".sdsl"));
@@ -149,29 +203,5 @@ public class CopyResourceTests
             """;
         int[] lanes = [0, 1, 511, 512, 16777215, 16777216, 16777217, 33553919];
         Assert.That(ShaderTestRunner.RunInt32Input(shader, lanes.Length, lanes), Is.All.Zero);
-    }
-
-    [TestCase(1, 1, 0)]
-    [TestCase(7, -1, 0)]
-    [TestCase(7, 3, 3)]
-    [TestCase(7, 7, 6)]
-    [TestCase(7, int.MaxValue, 6)]
-    public void BoundBothRandomAndSequentialIndicesBeforeTheSourceRead(int length, int sample, int expected)
-    {
-        XElement Source(XElement node, string input) => inputs[Id(Pin(node, input))];
-        var read = Node("GetObject");
-        var clamp = Source(read, "Index").Parent;
-        Assert.That(Name(clamp), Is.EqualTo("Clamp"));
-        Assert.That((string)Pin(clamp, "Min").Attribute("DefaultValue"), Is.EqualTo("0"));
-        var index = Source(clamp, "Input");
-        Assert.That(Name(index.Parent), Is.EqualTo("If"));
-        Assert.That((string)inputs[Id(Source(index.Parent, "Condition"))].Attribute("Name"), Is.EqualTo("Use Random Ids"));
-        Assert.That(feedback.ContainsKey(Id(index)), Is.True);
-        var max = Source(clamp, "Max").Parent;
-        Assert.That(Name(max), Is.EqualTo("GPUIn"));
-        var last = Evaluate(Pin(max, "Input"), length, 32, 0, 8);
-        Assert.That(last, Is.EqualTo(length - 1));
-        Assert.That(Evaluate(Pin(read, "Index"), length, 32, 0, 8, samplePin: index, sample: sample),
-            Is.EqualTo(expected));
     }
 }
