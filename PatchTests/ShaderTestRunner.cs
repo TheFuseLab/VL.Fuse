@@ -11,12 +11,19 @@ internal static class ShaderTestRunner
     // RWStructuredBuffer<float4> at u0, optional StructuredBuffer<float4> at t0.
     public static float[] RunFloat4(string shader, int count, float[] input = null, int groups = 1,
         params (int Elements, int Stride)[] scratch)
+        => Run(shader, count, input, 4 * sizeof(float), groups, scratch);
+
+    public static float[] RunInt32Input(string shader, int count, int[] input)
+        => Run(shader, count, input, sizeof(int), 1, []);
+
+    private static float[] Run<T>(string shader, int count, T[] input, int strideBytes, int groups,
+        (int Elements, int Stride)[] scratch) where T : unmanaged
     {
         using var compiled = ShaderBytecode.Compile(shader, "main", "cs_5_0", ShaderFlags.WarningsAreErrors);
         using var device = new Device(DriverType.Warp);
         using var kernel = new ComputeShader(device, compiled.Bytecode);
         using var buffer = input == null ? null : Buffer.Create(device, BindFlags.ShaderResource, input, 0,
-            ResourceUsage.Default, CpuAccessFlags.None, ResourceOptionFlags.BufferStructured, 4 * sizeof(float));
+            ResourceUsage.Default, CpuAccessFlags.None, ResourceOptionFlags.BufferStructured, strideBytes);
         using var inputView = buffer == null ? null : new ShaderResourceView(device, buffer);
         var bytes = count * 4 * sizeof(float);
         using var output = new Buffer(device, bytes, ResourceUsage.Default, BindFlags.UnorderedAccess,
