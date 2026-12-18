@@ -136,6 +136,18 @@ public class TextureHelpTests
         };
     }
 
+    [Test]
+    public void VolumeTrailCameraFacesTheSimulation()
+    {
+        var doc = XElement.Load(Path.Combine(Root, "help/Compute System/Texture/HowTo Use Average To Diffuse 3D.vl"));
+        var window = doc.Descendants("Node").Single(n => Call(n) == "HelpWindow (3D View)");
+        var camera = SourceOf(doc)(window, "Camera");
+        Assert.That(Call(camera), Is.EqualTo("OrbitCamera"));
+        var distance = camera.Elements("Pin").Single(p => (string)p.Attribute("Name") == "Initial Distance");
+        // Stride uses a signed offset. A positive offset puts the entire trail behind the camera.
+        Assert.That((float)distance.Attribute("DefaultValue"), Is.LessThan(0f));
+    }
+
     [TestCase("Game of Life", 1)]
     [TestCase("Write To Texture", 2)]
     public void TexturePreviewsReadThePublishedResourceAndHaveOpaqueAlpha(string title, int count)
