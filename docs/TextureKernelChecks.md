@@ -1,5 +1,33 @@
 # Texture help and Fluid2D checks
 
+## Preview 20
+
+All nine public patches under `help/Compute System/Texture` use the
+package's **ComputeStage (Texture)**. No help file needs a development
+document or a pinned preview version. The original filenames and document
+IDs remain in place. The private adapter and the public wrapper share the
+same shader graph and texture kernel.
+
+Gamma 8 exported all nine applications against the local preview 20 test
+package. The test harness instrumented the kernel in the exported apps.
+At draws 1, 2, 20 and 170 it recorded 723 matching double-buffer replay
+comparisons and 28 matching Fluid2D interior comparisons. The single-buffer
+volume in *Write To Texture* produced nonempty output at each sample. These
+checks cover the migrated graphs and their dispatch paths. They do not
+measure visual equivalence to the legacy renderer or editor theme layout.
+
+- *Use Average To Diffuse*, *Game of Life* and *Reaction Diffusion* each
+  executed the seed on opening. The Seed bang drives **OnOpen**'s Simulate
+  pin to repeat the operation. No test-only seed override was enabled.
+- *Game of Life* used to truncate a random value scaled by 2.15, giving
+  some cells a value of 2. The visible Step node thresholds one random
+  component at 0.5. All nine integer readbacks ranged from 0 to 1.
+- *Fake Fluid* resized from 512 × 512 to 317 × 193 and back. All four
+  normal readbacks contained finite unit vectors. The largest absolute
+  error in squared length was below 0.00000036.
+- *Fluid Simulation* uses **Boundary Only 2D** only in HandleBoundaries.
+  The other eight stage definitions run over their full texture.
+
 ## Preview 19
 
 ### Fake Fluid
@@ -21,7 +49,7 @@ its custom noise function is outside the inference.
 
 The four native stage graphs below used the instrumented preview 19
 kernel in existing Gamma 8 exports. The public Average and Sample help
-patches still use the VL stage path. The table measures the native
+patches used the VL stage path in preview 19. The table measures the native
 migration copies described under preview 17. No full-write flags were
 enabled for the tests.
 

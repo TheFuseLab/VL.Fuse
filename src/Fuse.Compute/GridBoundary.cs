@@ -3,6 +3,7 @@ using Fuse.compute;
 using Stride.Core.Mathematics;
 using VL.Core;
 using VL.Core.Import;
+using VL.Model;
 
 [assembly: ImportType(typeof(DispatchBoundary), Category = "Fuse.Compute.Experimental")]
 [assembly: ImportType(typeof(DispatchFluidBoundary2D), Category = "Fuse.Compute.Experimental")]
@@ -18,11 +19,21 @@ public sealed class DispatchBoundary
 }
 
 /// <summary>Visit the bound texture's perimeter. Read one axial neighbour with the Fluid2D corner order.</summary>
-[ProcessNode(Name = "DispatchBoundary (Fluid2D)")]
+[ProcessNode(Name = "DispatchBoundary (Fluid2D)", FragmentSelection = FragmentSelection.Explicit)]
 public sealed class DispatchFluidBoundary2D
 {
+    [Fragment(Order = 0)]
+    public DispatchFluidBoundary2D([Pin(Visibility = PinVisibility.Hidden)] NodeContext nodeContext) { }
+
+    public DispatchFluidBoundary2D() { }
+
+    // Keep the entry point used by existing exports.
     public void Update(ComputeStageSource source, out ComputeStageSource output) =>
-        output = source.OnFluidBoundary2D();
+        Update(source, out output, true);
+
+    [Fragment(Order = 1)]
+    public void Update(ComputeStageSource source, out ComputeStageSource output, bool enabled = true) =>
+        output = enabled ? source.OnFluidBoundary2D() : source;
 
     internal sealed class ReadCell : ShaderNode<Int3>
     {

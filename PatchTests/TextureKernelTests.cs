@@ -55,6 +55,14 @@ public class TextureKernelTests
     }
 
     [Test]
+    public void DisabledBoundaryPassesThroughTheOriginalSource()
+    {
+        var source = new ComputeStageSource { WritesEveryTexel = true };
+        new DispatchFluidBoundary2D().Update(source, out var output, enabled: false);
+        Assert.That(output, Is.EqualTo(source));
+    }
+
+    [Test]
     public void FluidBoundaryFollowsTheBoundTextureAndPreservesTheInterior()
     {
         new DispatchFluidBoundary2D().Update(new ComputeStageSource { WritesEveryTexel = true }, out var source);

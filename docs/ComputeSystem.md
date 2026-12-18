@@ -20,6 +20,30 @@ frame unless scheduling is external. A changed ticket, changed resource
 allocation or explicit invalidation can trigger a rebuild. A steady graph
 can keep drawing while **Has Changed** is false.
 
+## Build a native texture stage
+
+Use **ComputeStage (Texture)** in **Fuse.Compute**. Connect the output of
+**Set** or **Group (GpuVoid)** to **ShaderNode**. Connect the stage and a
+**TextureResource** to **Group (ComputeStage)**. Feed that group into
+**ComputeSystem** and read the result with **GetTexture** on the same
+resource and attribute.
+
+The public VL process delegates to the shared texture adapter. The C#
+kernel runs the graph. The shader nodes, seed controls and order of the
+stages remain editable in VL. Existing **ComputeStage** calls keep their
+original behavior.
+
+Start with *HowTo Write To Texture* for two independent resources. Compare
+*HowTo Use Average* and *HowTo Use Sample* for pixel and UV coordinates.
+Follow the two diffusion examples for repeated writes and the 3D grid.
+*Game of Life* uses integer cells, *Reaction Diffusion* stores two channels,
+and *Fake Fluid* writes two attributes in a single stage.
+
+For *HowTo Fluid Simulation*, open **HandleBoundaries**. Its optional
+**Boundary Only 2D** pin visits the perimeter once and preserves the
+interior. Enable it only for a Fluid2D edge pass. Ordinary texture stages
+leave it off.
+
 ## Texture formats and resolution
 
 `TextureResource` selects the format from the field's shader type. For example,
