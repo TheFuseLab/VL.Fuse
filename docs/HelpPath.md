@@ -460,6 +460,18 @@ For selection, start with **Draw Selection Indirect**. Follow the red sphere or 
 | Move and recolor selected points on the GPU | [HowTo Indirect Selection](../help/Compute%20System/Selection/HowTo%20Indirect%20Selection.vl) | `HowTo Indirect Selection` | Turn Show large hits off and back on. The extra red sprites disappear while small red points remain. IndexBuffer (FrameReset) supplies both IndicesDispatcher and the second draw. |
 | Accumulate time inside a moving selection | [HowTo Select Indices](../help/Compute%20System/Selection/HowTo%20Select%20Indices.vl) | `Select Indices` | Turn Reset age on, then off. The colors clear and gradually return. Reset (Indices) clears the current list every frame. Age persists between visits to the selection. |
 
+## Explore neighborhoods and paths
+
+Start with **VoronoiTracking** to see how the moving points are connected. In **Follow Networks** each group has a goal. In **Search Paths** the walkers share a goal. Compare the values stored on edges in **Network Trails** with the signals written to nodes in **Network Signals**.
+
+| Task | Help patch | Search in Learn | Try this |
+| --- | --- | --- | --- |
+| Find nearby points and draw the edges within a radius | [Reference VoronoiTracking](../help/Compute%20System/Neighborhood/Reference%20VoronoiTracking.vl) | `VoronoiTracking` | Set Max Distance to 0.03 and restore 1. The white points remain as most colored edges disappear. VoronoiTracking samples candidates and retains up to eight neighbors here. Use a positive distance for this color mapping. |
+| Follow a network toward or away from a goal | [HowTo Follow Networks](../help/Compute%20System/Neighborhood/HowTo%20Follow%20Networks.vl) | `Follow Networks` | Turn Show walkers off, then on. GetNeighborInfo supplies the network behind the colored walkers. Turn Steer Away off to let PathToTargetClosest choose the neighbor nearest the goal. Restore it to select the farthest. |
+| Search paths through neighbors toward a shared goal | [HowTo Search Paths](../help/Compute%20System/Neighborhood/HowTo%20Search%20Paths.vl) | `Search Paths` | Turn Target lines on and back off. The red segments connect walkers to their current nodes. TrajectoryNeighborTo compares squared distances to Goal. Depths 0 checks immediate neighbors. Extra steps add local lookahead without guaranteeing a shortest path. |
+| Read trail weights on network edges | [Reference Network Trails](../help/Compute%20System/Neighborhood/Reference%20Network%20Trails.vl) | `Network Trails` | Turn Show walkers on to see the white paths over the colored edges. NetworkTrails updates edge weights before IntegrationStage. Follow the buffer through Hue scale to the line color. Turn Show walkers off again. |
+| Send pulses across a network | [Example Network Signals](../help/Compute%20System/Neighborhood/Example%20Network%20Signals.vl) | `Network Signals` | Set Burst size beside the LFO to 0. Let the red pulses fade, then restore 30. Open the local NetworkSignals process to see how each signal contributes to both endpoints. |
+
 ## Continue into rendering and simulation
 
 These are follow-up examples. Start with the small graph before exploring the larger scenes. For simulations, compare new events after restoring a control. Earlier state can persist.
