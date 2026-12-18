@@ -58,11 +58,53 @@ public class TextureHelpTests
         }
         var app = nodes.Single(n => (string)n.Attribute("Name") == "Application").Element("Patch").Element("Canvas");
         Assert.That(app.Elements("Node").Any(n => (string)n.Element(Property + "HelpFocus") == "High"), Is.True);
-        Assert.That(app.Elements("Pad").Any(p => (string)p.Attribute("Value") is { } v && v.EndsWith("?")), Is.True);
+        var question = app.Elements("Pad").Single(p => (string)p.Attribute("Value") is { } v && v.EndsWith("?"));
+        Assert.That(Bounds(question)[0], Is.GreaterThanOrEqualTo(64), "Keep clear of the Create/Update indicators.");
         Assert.That(app.Elements("Overlay").Any(), Is.True);
         var boundary = stages.Where(n => n.Elements("Pin").Any(p => (string)p.Attribute("Name") == "Boundary Only 2D"
             && (bool?)p.Attribute("DefaultValue") == true));
         Assert.That(boundary.Count(), Is.EqualTo(title == "Fluid Simulation" ? 1 : 0));
+    }
+
+    private static int[] Bounds(XElement element) =>
+        element.Attribute("Bounds").Value.Split(',').Select(int.Parse).ToArray();
+
+    [TestCase("Use Average", "Average")]
+    [TestCase("Use Sample", "Sampled")]
+    public void BothTexturePreviewsFitTheOpeningView(string title, string result)
+    {
+        var doc = XElement.Load(Path.Combine(Root, "help/Compute System/Texture", $"HowTo {title}.vl"));
+        var canvas = doc.Descendants("Node").Single(n => (string)n.Attribute("Name") == "Application")
+            .Element("Patch").Element("Canvas");
+        int[] Preview(string name) => Bounds(canvas.Elements("Pad").Single(p => (string)p.Attribute("Comment") == name));
+        var left = Preview("Source");
+        var right = Preview(result);
+        Assert.That(left[0] + left[2], Is.LessThan(right[0]));
+        Assert.That(left.Skip(1), Is.EqualTo(right.Skip(1)), "Both previews should have the same baseline and size.");
+        // 948 x 927 editor with tab strip and frame.
+        Assert.That(right[0] + right[2], Is.LessThanOrEqualTo(930));
+        Assert.That(right[1] + right[3], Is.LessThanOrEqualTo(860));
+    }
+
+    [TestCase("Use Average To Diffuse 3D", "Decay", "-", "Input 2")]
+    [TestCase("Fake Fluid", "Tessellation", "Plane", "Tessellation")]
+    [TestCase("Fluid Simulation", "Dye Advection Strength", "ApplyFluid2D", "Advection Strength")]
+    public void ExperimentControlFeedsItsOriginalInput(string title, string label, string node, string pin)
+    {
+        var doc = XElement.Load(Path.Combine(Root, "help/Compute System/Texture", $"HowTo {title}.vl"));
+        var app = doc.Descendants("Node").Single(n => (string)n.Attribute("Name") == "Application").Element("Patch");
+        var canvas = app.Element("Canvas");
+        var control = canvas.Elements("Pad").Single(p => (string)p.Attribute("Comment") == label);
+        Assert.That(Bounds(control)[1], Is.LessThan(300));
+        var wires = app.Elements("Link").Select(w => w.Attribute("Ids").Value.Split(',')).ToArray();
+        var writer = wires.Single(w => w[0] == control.Attribute("Id").Value)[^1];
+        var slot = canvas.Elements("Pad").Single(p => (string)p.Attribute("Id") == writer).Attribute("SlotId").Value;
+        Assert.That(app.Elements("Slot").Count(s => (string)s.Attribute("Id") == slot), Is.EqualTo(1));
+        var reader = canvas.Elements("Pad").Single(p => (string)p.Attribute("SlotId") == slot
+            && (string)p.Attribute("Id") != writer);
+        var target = canvas.Elements("Node").Single(n => Call(n) == node)
+            .Elements("Pin").Single(p => (string)p.Attribute("Name") == pin);
+        Assert.That(wires.Single(w => w[^1] == target.Attribute("Id").Value)[0], Is.EqualTo(reader.Attribute("Id").Value));
     }
 
     [TestCase("Game of Life")]
