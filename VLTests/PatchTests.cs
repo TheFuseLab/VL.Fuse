@@ -39,7 +39,7 @@ namespace Fuse.Tests
         public static IEnumerable<TestCaseData> NormalPatches()
         {
             var files = Directory.EnumerateFiles(PackageRoot, "*.vl")
-                .Concat(Directory.EnumerateFiles(Path.Combine(PackageRoot, "vl"), "*.vl"))
+                .Concat(Directory.EnumerateFiles(Path.Combine(PackageRoot, "vl"), "*.vl", SearchOption.AllDirectories))
                 .Concat(Directory.EnumerateFiles(Path.Combine(PackageRoot, "help"), "*.vl", SearchOption.AllDirectories));
 
             foreach (var file in files.OrderBy(path => path, StringComparer.OrdinalIgnoreCase))
