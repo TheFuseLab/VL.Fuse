@@ -30,6 +30,37 @@ public class FluidAdvectionTests
     }
 
     [Test]
+    public void MatchedProjectionSwitchesBothOperatorsAndKeepsThePressureReset()
+    {
+        var root = Path.GetFullPath(Path.Combine(TestContext.CurrentContext.TestDirectory, "../../../.."));
+        var doc = XElement.Load(Path.Combine(root, "vl", "Fuse.Simulation.vl"));
+        XElement Graph(string name) =>
+            doc.Descendants("Node").Single(n => (string)n.Attribute("Name") == name).Element("Patch");
+        void CheckControl(XElement graph, string process, string pin)
+        {
+            var update = graph.Elements("Patch").Single(p => (string)p.Attribute("Name") == "Update");
+            var control = update.Elements("Pin").Single(p => (string)p.Attribute("Name") == "Matched Projection");
+            Assert.That((string)control.Attribute("DefaultValue"), Is.EqualTo("False"));
+            var links = graph.Elements("Link").Select(l => ((string)l.Attribute("Ids")).Split(',')).ToArray();
+            var input = Node(graph, process).Elements("Pin").Single(p => (string)p.Attribute("Name") == pin);
+            var point = links.Single(ids => ids[^1] == (string)input.Attribute("Id"))[0];
+            Assert.That(links.Single(ids => ids[^1] == point)[0], Is.EqualTo((string)control.Attribute("Id")));
+        }
+
+        var solver = Graph("Fluid3D");
+        var pressure = Graph("Pressure3D");
+        var divergence = Graph("Divergence3D");
+        CheckControl(solver, "Divergence3D", "Matched Projection");
+        CheckControl(solver, "Pressure3D", "Matched Projection");
+        CheckControl(divergence, "CenteredDivergence", "Enabled");
+        CheckControl(pressure, "CenteredPressure", "Enabled");
+        Assert.That(Process(Source(pressure, Node(pressure, "Switch (Boolean)"), "In False")),
+            Is.EqualTo("CenteredPressure"));
+        Assert.That(Process(Source(pressure, Node(pressure, "CenteredPressure"), "Original")), Is.EqualTo("/"));
+        Assert.That(Process(Source(divergence, Node(divergence, "CenteredDivergence"), "Original")), Is.EqualTo("*"));
+    }
+
+    [Test]
     public void ProjectedTransportIsInsideEachSubstepAndOptIn()
     {
         var root = Path.GetFullPath(Path.Combine(TestContext.CurrentContext.TestDirectory, "../../../.."));

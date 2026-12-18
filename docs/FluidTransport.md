@@ -343,3 +343,60 @@ the midpoint prediction had a 0.232% relative L2 residual against the
 midpoint run, compared with 0.906% for Euler. In the Euler run the
 residuals were 0.924% and 0.230% respectively. This verifies which trace
 the shader used. It is not a measurement of absolute fluid accuracy.
+
+## Matched pressure projection
+
+Preview `1.1.0-fluid3d.16` keeps the existing centered gradient in
+`Project3D`. The centered divergence samples velocity one cell to each
+side. The gradient at those samples uses pressure two cells apart.
+The original six immediate pressure neighbors therefore solve a different
+equation. **Matched Projection** uses the composed operator on the same
+grid, in the existing passes and textures.
+
+For each signed axis direction e from a fluid cell i, include a link only
+when both i + e and i + 2e are in the fluid. This matches the wall-normal
+component mask in `Project3D` for closed grids. The intermediate test stops
+the pressure stencil crossing a one-cell wall. Accumulate half the signed
+velocity component at i + e into the divergence d. With n valid links, use
+
+```text
+candidate = (sum of pressure at i + 2e over valid links − 4d) / n
+next      = 0.2 × current + 0.8 × candidate
+```
+
+Each centered difference contributes a factor of one half. Damping reduces
+oscillations between iterations. Solids and cells without links write zero.
+On a moving grid only the previous pressure reads follow the existing
+first-iteration offset. The mask and d refer to the current grid. Reset
+still takes precedence over either pressure calculation.
+
+This assumes equal cell spacing and a closed outer wall. Two-cell links
+split the pressure grid into independent parity classes. Compare gradients
+and projected velocity, since pressure offsets between classes are arbitrary.
+The additional mask reads may affect frame time. Timing and open boundaries
+remain unverified.
+
+### Gamma 8 projection comparison
+
+Repeat the velocity comparison above with midpoint tracing and ten pressure
+iterations per step. Compute residual divergence from the projected velocity
+readback after 360 steps. The cylinder, units and sources are unchanged.
+
+| Strength | Projection | Speed (units/s) | Curl magnitude (1/s) | Residual divergence (1/s) |
+| ---: | --- | ---: | ---: | ---: |
+| 0.81 | Original | 1.135 | 6.633 | 0.5181 |
+| 0.81 | Matched | 1.134 | 6.718 | 0.0136 |
+| 1.35 | Original | 1.210 | 8.210 | 0.9724 |
+| 1.35 | Matched | 1.204 | 8.339 | 0.0162 |
+
+Across all interior cells at strength 0.81 the residual also falls from
+0.5721 to 0.0131 per second. With the switch off, the step 90 velocity
+texture matches preview 15 bit for bit. A separate run toggled the switch
+on after step 30 and off after step 90 without resetting the fields. At
+step 90 the cylinder residual was 0.0115 per second. The readbacks through
+step 180 stayed finite.
+
+In Fluid Introduction at 128³ with its default velocity trace and ten
+iterations, the RMS residual at step 30 fell by 86.3% over the fluid cells
+and by 90.2% over the 109,526 fluid cells directly next to a solid.
+All 198,146 solid cells held zero velocity and zero density in both runs.

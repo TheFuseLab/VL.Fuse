@@ -98,6 +98,19 @@ Uniform rotation receives zero confinement force. Both `Confinement3D`
 and `Project3D` zero velocity in the solid cell itself. Near walls or in
 nearly uniform flow, results may therefore differ even with midpoint off.
 
+### Fluid3D pressure projection
+
+Expose **Matched Projection** on `Fluid3D` to switch the divergence and
+pressure stages together. The optional pin defaults to off. Dissolve
+Particles Spheres and Fluid Introduction enable it. Leave **Iteration Count**
+at 10 for the first comparison. For repeatable results reset the simulation
+before each run. The same pressure field is reused on a live switch.
+
+If you assemble the stages yourself, drive **Matched Projection** on
+`Divergence3D` and `Pressure3D` from the same Boolean. Keep `Project3D` after
+the pressure iterations. See the [projection measurements](FluidTransport.md#matched-pressure-projection)
+for the wall treatment and limits.
+
 ### Transfer fluid velocity to particles
 
 Connect the velocity texture from `GetTexture`, the solver's **Grid Space** and
