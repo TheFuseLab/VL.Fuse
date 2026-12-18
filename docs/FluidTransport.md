@@ -119,3 +119,31 @@ interpolation. More substeps alone do not solve the loss of detail.
 
 These results describe CPU reference calculations. They do not measure GPU cost or establish
 how much of a particular rendered image is due to the pressure solve, particles or shading.
+
+## VelocitySource GPU check
+
+The subsequent preview implements the first source change in Dissolve. Its two
+jets now use a signed speed of −5.810625 world units/s. The equivalent old
+128-cell input was −10.33. The VL operator uses the grid passed to Apply,
+samples the supplied SDF and feeds ComposeFluidValue. VelocitySourceInputs
+converts the vector, accounts for Flip Y and computes the optional per-sample
+rate weight. It adds no texture or dispatch. A moving SDF still needs an
+explicit velocity target. There is no motion inference or mask history.
+
+In a Gamma 8 export, read back Velocity and Density after the solver at a
+fixed 60 Hz clock with automatic substeps. Keep the example's additive noise
+at 0.085. Average XYZ within 0.24 world units of the first moving source,
+convert to world units/s and project onto its inward direction. The last
+column sums density at XY radius below 1.96 (orbit 2.45 minus radius 0.49)
+as a fraction of all density. It includes both sources.
+
+| Grid and response | Inward speed at step 3 | Inward speed at step 30 | Inner density share at step 30 |
+| --- | ---: | ---: | ---: |
+| 128 × 128 × 64, direct | 4.91 | 5.19 | 54.9% |
+| 256 × 256 × 128, direct | 5.54 | 5.15 | 63.7% |
+| 128 × 128 × 64, rate 8/s | 1.14 | 2.36 | 24.1% |
+
+This checks the two jet targets and the resulting field. Changing the grid
+still changes the pressure solve, interpolation and density distribution.
+The particle force samples the stored grid velocity separately. Its strength
+and other operators keep their existing interpretation.

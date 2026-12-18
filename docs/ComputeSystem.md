@@ -25,7 +25,21 @@ can keep drawing while **Has Changed** is false.
 Open `Fuse.Simulation.Fluid.3D.Fluid3D` to inspect the solver. Its operator and
 entity graphs stay editable. The texture stages use the private compute
 adapters. Leave **Time Step** at zero for automatic timing. The optional
-**Time Step** on `TemperatureFluidEntity` accepts the same timing input.
+**Time Step** on `TemperatureFluidEntity` and `VelocitySource` accepts the same timing input.
+
+For a jet, add `VelocitySource` under `Fuse.Simulation.Fluid.3D.Operators`.
+Connect its output to an **Operator** pin on the `FluidEntity` for `Velocity (Fluid3D)`.
+Supply an SDF and a world velocity (Vector3, units/s). The operator reads the
+grid from the solver on each update. **Forward** on the advected entity still
+scales its travel. Existing `SDFOperator (Static Value)` patches keep their units.
+
+In [Dissolve Particles Spheres](../help/Fluid/3d/Example%20Dissolve%20Particles%20Spheres.vl)
+set **Blend** to zero to isolate the two jets. Set **Use Rate** on one source
+to true to compare its slower response at 8/s with the opposite jet. Restore
+**Use Rate** to false and **Blend** to 0.085. With a fixed time step, connect
+the same value in seconds to both sources and the solver. **Enabled** off
+releases the flow. A zero velocity actively brakes it inside the mask.
+See the [transport comparison](FluidTransport.md) for measurements and limits.
 
 The four examples in [help/Fluid/3d](../help/Fluid/3d) use only the package
 for Fuse nodes. For prototypes that imported `Fuse.Fluid3D.Native.vl` or the
