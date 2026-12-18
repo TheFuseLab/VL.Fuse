@@ -1,0 +1,14 @@
+shader FuseAppendBuffer
+{
+    // One operation per X lane. UpdateCount must snapshot the hidden UAV
+    // counter before this dispatch, including after any earlier writer.
+    bool canAppend1D(int occupied, int capacity, int lane)
+    {
+        return occupied >= 0 && occupied < capacity && lane >= 0 && lane < capacity - occupied;
+    }
+
+    bool canConsume1D(int occupied, int capacity, int lane)
+    {
+        return occupied <= capacity && lane >= 0 && lane < occupied;
+    }
+};

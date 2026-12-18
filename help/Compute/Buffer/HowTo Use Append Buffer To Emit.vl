@@ -84,6 +84,7 @@
             <Pin Id="TLA3POuKUo1QbggIVRw7CD" Name="Input 2" Kind="InputPin" />
             <Pin Id="Jz6MRI6p39HOf9KaAB5ni5" Name="Input 3" Kind="InputPin" />
             <Pin Id="RSspaUZdAx9QRfaRsueyXd" Name="Input 4" Kind="InputPin" />
+            <Pin Id="Kb23f26eff5b9784f35f1c" Name="Input 5" Kind="InputPin" />
             <Pin Id="JKI27NIXA7aPvzr1hppwXM" Name="Output" Kind="OutputPin" />
           </Node>
           <Pad Id="M0P3nFr19n9OSuhqjYaiXs" Comment="EMIT!" Bounds="616,1277,56,50" ShowValueBox="true" isIOBox="true" Value="False">
@@ -125,7 +126,7 @@
               <p:stringtype p:Assembly="VL.Core" p:Type="VL.Core.StringType">Comment</p:stringtype>
             </p:ValueBoxSettings>
           </Pad>
-          <Pad Id="U257j2Ml2aFQOLT5zNuV2s" Bounds="381,30,306,134" ShowValueBox="true" isIOBox="true" Value="2. Emit once&#xD;&#xA;&#xD;&#xA;Consume a free index and set its age to 0. A nonnegative age marks a live particle.">
+          <Pad Id="U257j2Ml2aFQOLT5zNuV2s" Bounds="381,30,306,134" ShowValueBox="true" isIOBox="true" Value="2. Emit once&#xA;&#xA;Can Consume 1D checks the free count on the GPU. An empty list skips emission. Otherwise one age starts at 0.">
             <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
               <Choice Kind="TypeFlag" Name="String" />
             </p:TypeAnnotation>
@@ -345,29 +346,6 @@
               <Patch Id="SPdpITlDcasNPoRPN798ih" Name="Dispose" />
             </Patch>
             <Pin Id="ScBwLNkePOzLcbUT3lNj1l" Name="Force" Kind="InputPin" IsHidden="true" />
-          </Node>
-          <Node Bounds="592,967,102,19" Id="HmAEx88BhNeMJC7qrOrep9">
-            <p:NodeReference LastCategoryFullName="Fuse.Core.ComputeShader" LastDependency="VL.Fuse.vl">
-              <Choice Kind="NodeFlag" Name="Node" Fixed="true" />
-              <Choice Kind="ProcessAppFlag" Name="DispatchThreadIdX" />
-            </p:NodeReference>
-            <Pin Id="KErFFnLNfnrLzqjCPIS78f" Name="Node Context" Kind="InputPin" IsHidden="true" />
-            <Pin Id="ISnQ5Hbcan2OJCV2sNZoQp" Name="Output" Kind="OutputPin" />
-          </Node>
-          <Node Bounds="572,1004,25,19" Id="AuE7IsBRzxYNQ8emiSMFsZ">
-            <p:NodeReference LastCategoryFullName="Fuse.Control" LastDependency="VL.Fuse.vl">
-              <Choice Kind="NodeFlag" Name="Node" Fixed="true" />
-              <CategoryReference Kind="Category" Name="Control" NeedsToBeDirectParent="true">
-                <p:OuterCategoryReference Kind="Category" Name="Fuse" NeedsToBeDirectParent="true" />
-              </CategoryReference>
-              <Choice Kind="ProcessAppFlag" Name="&gt;" />
-            </p:NodeReference>
-            <Pin Id="VmCMEZMxvvWLb5kefzy7h5" Name="Node Context" Kind="InputPin" IsHidden="true" />
-            <Pin Id="FdNpzCHuXMCPMeLkGj3Mjw" Name="x" Kind="InputPin" />
-            <Pin Id="ApHfvA9fXw0MlhbLZE2rdy" Name="y" Kind="InputPin" />
-            <Pin Id="QxM2v3y5eXMOr60qHUtvPP" Name="All" Kind="InputPin" IsHidden="true" />
-            <Pin Id="LoZVSDluYaYNF3qUkrEORS" Name="Output" Kind="OutputPin" />
-            <Pin Id="SAxjQYoXtyrMHuqHefftRZ" Name="Not" Kind="OutputPin" />
           </Node>
           <Node Bounds="503,1153,52,19" Id="VCJcyPqNuoKP3ZYzPCCgzV">
             <p:NodeReference LastCategoryFullName="Fuse.Buffer" LastDependency="VL.Fuse.vl">
@@ -617,6 +595,8 @@
             <Pin Id="NLRt4jwYM8zP7qUEGp3qTD" Name="Number Of Elements GPU" Kind="OutputPin" />
             <Pin Id="HLWSKvH2OHCNjhSxrtbtmi" Name="Number Of Elements" Kind="OutputPin" />
             <Pin Id="FsKhvp5kgyjLm0TVmkeo9r" Name="Reset" Kind="OutputPin" />
+            <Pin Id="Ke394e3be3bfc7765e8623" Name="Can Append 1D" Kind="OutputPin" />
+            <Pin Id="K603abfa75a6d21eeca31c" Name="Can Consume 1D" Kind="OutputPin" />
           </Node>
           <Pad Id="VwnARnH6pGtOoiaIEPYH5y" Comment="Number Of Elements" Bounds="639,486,35,15" ShowValueBox="true" isIOBox="true">
             <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
@@ -673,7 +653,6 @@
           <ControlPoint Id="KVT1dpK1UWTO54JYngjbsH" Bounds="1149,667" />
           <ControlPoint Id="VtvwPe3RX5xLVPwh9LeKKH" Bounds="1093,637" />
           <ControlPoint Id="UVPBodslcu1PrJNfwDLHUE" Bounds="602,493" />
-          <ControlPoint Id="AjomG0TvKBnLKYXXlA6XYF" Bounds="572,474" />
           <ControlPoint Id="J1WN4DUt2KPNJwr9bzm0bz" Bounds="301,513" />
           <Pad Id="CtYJvtnEAFlLuwrBQKDmaY" Comment="Element Count" Bounds="42,199,35,15" ShowValueBox="true" isIOBox="true" Value="16">
             <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
@@ -706,8 +685,6 @@
         <Link Id="ENN59gMBhRsP09aqu1QpQh" Ids="FbHfA8ZNa8xMtT5cBJY2WX,Hhj1PC3c5cILU5CzmevMKY" />
         <Link Id="KGgQsnofmIbLMiMkTHzEJT" Ids="FUzutUR0cCzOP8QBzHBJsj,P3jUoetWJ44P006FxrQwVy" />
         <Link Id="AOmXYqqnwo0OyJ1Pt69jLo" Ids="G9v80I4VgxROdQBgNBHJZT,JZ9wT238F8dL8q3zzXdZnD,ViRgbtO1AUZQUpJnBH5XRQ" />
-        <Link Id="M6iiREbcwg1LuRpGS2R4Ub" Ids="ISnQ5Hbcan2OJCV2sNZoQp,ApHfvA9fXw0MlhbLZE2rdy" />
-        <Link Id="E7c3zS8ESR9Ni4mAZJN6IH" Ids="LoZVSDluYaYNF3qUkrEORS,KUvFIlHNpHDLSGVYk8nGJO" />
         <Link Id="CyKLr8pCxFQLl2AK7gMvVi" Ids="I2YhkQEAat0LEN9Yj187jq,RR5EcxEVwU5LFfIBq4bBlz" IsFeedback="true" />
         <Link Id="RbfLEUDkRQNL8KSOD9ZSNt" Ids="TfbyGMB1tI5ODvJsaoIz0W,FKp7Phx0FbZLtKBPI65oxp" />
         <Link Id="Gaw0CyzaKzpL2R15zvYbZl" Ids="Vf1m4o89vwVLyYbO8q7qvL,RR5EcxEVwU5LFfIBq4bBlz" />
@@ -737,7 +714,6 @@
         <Link Id="UKnMOGnuDfAPbR64aFdbNX" Ids="RhUE1OjNomvNGmgoDiyMCb,GVa5BMmAxo1PTuGuj7ZdbI" />
         <Link Id="PVdmGFDmhcYNGNxSJBHBEv" Ids="CSObCiWB3JgQBsfrfWvYsB,GaOSD0gRlEHLmB6EeBQC7k" />
         <Link Id="Ojyc5U6JD6aMHDUoZRxfyF" Ids="GO8PUH9PbLzOmCubO03qI4,VMYimxX4EVRLET7sP2rKK9" />
-        <Link Id="UpsR2ckboPaOhoVYgkKlU3" Ids="P8T0EhfUuiiL7khEH22UrN,Aass8LymVBlLNqBaqRh9QM" />
         <Link Id="EPUuS0WcO8OQOaObZH7IcQ" Ids="NsCTzlRCTuxP8EByRn4CB1,VMlTcOn82ItOfZgwScbVSj" />
         <Link Id="UqShKZNCHGQPukOvEe7Wd9" Ids="Uz8RCA6M4uBOAjoPRMhc5k,AWJoNJwgJpZLRIEdG0RBBD,D9sfXhcKkVZMJdXLZ84mBG" />
         <Link Id="Ru1sb81axX0LaU6x6ytj92" Ids="Uz8RCA6M4uBOAjoPRMhc5k,UVPBodslcu1PrJNfwDLHUE,QhszCzyDKB9OQGIM8ZjDKB" />
@@ -750,14 +726,10 @@
         <Slot Id="Iu0nY1zqeMnPJV9u6TseFo" Name="element buffer" />
         <Link Id="O8YSOrnyRMjLCQ6euHaUd9" Ids="M0P3nFr19n9OSuhqjYaiXs,HkjIKCee3BFO9Z4U3eKZMZ" />
         <Link Id="L0PvhlnQfbuPiSt0dSAf27" Ids="F55Tb4zcjyLNInKbfoGWLx,Og26LKZo88GORtZzVPFuMk" />
-        <Link Id="Cv3HuiZQOBIPSXJdvTaHll" Ids="S3DzOMH3KQPMhGvssuTygE,TLA3POuKUo1QbggIVRw7CD" />
         <Link Id="VQUjlqSlwEfLeJrEEVXA3k" Ids="Dye1AEmRtPgO8ES9JxCwcT,SJ75ItD2dewLzD9LzmdBPN" />
         <Link Id="BBGn36Oi10RLruAztH0VgJ" Ids="OR0obrdlvGVPQTJG6SldIg,LhEkl4NFERrNW3zsPrEyjC" />
-        <Link Id="JqWulFdhNj3N69rX9eg65e" Ids="NLRt4jwYM8zP7qUEGp3qTD,AjomG0TvKBnLKYXXlA6XYF,FdNpzCHuXMCPMeLkGj3Mjw" />
         <Link Id="OQV8wgqISr0Po6n3FPTAPC" Ids="MeyzqJbzg9JMdbRHgUQ78t,KVT1dpK1UWTO54JYngjbsH,VnQgvAUiur6PVkfgn7vT5J" />
-        <Link Id="LSrO5aGmiKpNAZS0U3Rb0c" Ids="EWDf7YDgp6jPl6I2QLZ8xl,RSspaUZdAx9QRfaRsueyXd" />
         <Link Id="JUYzIZH4OxaOTbsPay4qAI" Ids="RR5EcxEVwU5LFfIBq4bBlz,LoCKXg3ORNiL3n6d99bGVH" />
-        <Link Id="FDKJhVQMPRrN4HtiDZLJCL" Ids="RvJ9ug1JxasP05YZBISXT5,Jz6MRI6p39HOf9KaAB5ni5" />
         <Link Id="IOO1RIEoNmmM5rhoyBIX8k" Ids="S01V6NAg7QjOFKo5aFerl4,I1Io6pxLUL3LQhyDwERANZ" />
         <Link Id="G0n21tetJUsMQy7NMpP3xo" Ids="PGg4DH4bd67OjReJqHiqtI,RJtuBYwtJmZPOo4hqYcl5R" />
         <Link Id="Cw2D0ZBo8ZXPhrt2rvXhuL" Ids="B4BikPDEGhJLfvczJfQpIU,LQaa5eNT9PBOiIwuHrGr1W" />
@@ -774,6 +746,12 @@
         <Link Id="JqZvUb1gjZ8MmcZK2QGefO" Ids="HLWSKvH2OHCNjhSxrtbtmi,VwnARnH6pGtOoiaIEPYH5y" />
         <Link Id="MHNXQNx2QwkOH5MWGxZMDU" Ids="B4BikPDEGhJLfvczJfQpIU,RIszCT8QQNDLys6sSOVyah" />
         <Link Id="LKnTrCcYJRCPK5i9t7OxYl" Ids="OgDxG4uHoQZO4HF48Gtppd,L2CFavX6PmdMtHbn373ZN1" />
+        <Link Id="Kf8504a97524d63d88a609" Ids="K603abfa75a6d21eeca31c,KUvFIlHNpHDLSGVYk8nGJO" />
+        <Link Id="Kf45909c54dcb2cd4da7df" Ids="P8T0EhfUuiiL7khEH22UrN,Aass8LymVBlLNqBaqRh9QM" />
+        <Link Id="K9645066b26607b9ece470" Ids="EWDf7YDgp6jPl6I2QLZ8xl,TLA3POuKUo1QbggIVRw7CD" />
+        <Link Id="Kc2dbf4a212c2fe9c5aa6f" Ids="S3DzOMH3KQPMhGvssuTygE,Jz6MRI6p39HOf9KaAB5ni5" />
+        <Link Id="K86b122ff9ae7f12b2b65b" Ids="RvJ9ug1JxasP05YZBISXT5,RSspaUZdAx9QRfaRsueyXd" />
+        <Link Id="K78c4bb3f13bbb4cc6e5fc" Ids="EWDf7YDgp6jPl6I2QLZ8xl,Kb23f26eff5b9784f35f1c" />
       </Patch>
     </Node>
   </Patch>
