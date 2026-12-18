@@ -529,6 +529,26 @@ Start with a click in **ParticleSystem**. Then separate three questions. Where d
 
 **Readback or GPU lookup?** Readback emit values sends positions to the CPU. In 2 Particle Systems, GetObject reads a source entry on the GPU. Min and Max limit the request to the available source points. An invalid GetObject index returns a zero-filled object, which would otherwise spawn particles at the origin. For the two volume examples, compare the attribute stored in each cell. AttributeToTexture writes particle color. PresenceTexture shows occupancy.
 
+## Particle forces, integration and collisions
+
+Start with **Simulation Stage** to see where a force enters the update. Compare independent kicks with a field sampled at the particle position. Then follow a particle to a wall or a surface. The two integration examples at the end show how to build a custom step.
+
+| Task | Help patch | Search in Learn | Try this |
+| --- | --- | --- | --- |
+| Compare acceleration and prescribed velocity | [HowTo Use Simulation Stage](../help/Particles/Simulation/HowTo%20Use%20Simulation%20Stage.vl) | `Simulation Stage` | On IntegrationStage, switch Integration Mode from EulerAccel to DirectVelocity. New particles now move at the field velocity immediately. After three seconds, restore EulerAccel. Trace Step Size and Step Size Age back to TimeDifference. |
+| Spread particles with random kicks from BrownianMotion | [HowTo Use BrownianForce](../help/Particles/Simulation/HowTo%20Use%20BrownianForce.vl) | `BrownianForce` | Lower Strength from 0.95 to 0.1. New particles stay closer to the center. Allow 10 seconds for the old particles to expire, then restore 0.95. |
+| Swirl particles with a curl noise field | [HowTo Use CurlForce](../help/Particles/Simulation/HowTo%20Use%20CurlForce.vl) | `CurlForce` | Change Strength from 0.1 to 0. After six seconds only the small launch velocities remain. Look for the round emission area. Restore 0.1 to bring back the swirls. |
+| Keep particles inside a box or wrap at its edges | [Reference AlignedBoxConstraint](../help/Particles/Simulation/Reference%20AlignedBoxConstraint.vl) | `AlignedBoxConstraint` | Change Mode from Clamp to Wrap. Follow particles at the right wall. They reappear on the opposite side while the box stays fixed. Restore Clamp. |
+| Bounce particles off a signed distance field with SDFCollider | [HowTo Use Collision](../help/Particles/Simulation/HowTo%20Use%20Collision.vl) | `Use Collision` | Change Shape index from 2 to 1. Watch the particles hit the changing surface instead of the combined shapes. Restore 2. Toggle Enabled on Collision to let particles through, then turn it back on. |
+| Render repeated obstacles and collide particles with the same field | [HowTo Use SDF Repeat for Collision](../help/Particles/Simulation/HowTo%20Use%20SDF%20Repeat%20for%20Collision.vl) | `SDF Repeat` | Raise Bounce from 0.18 to 0.9. Watch newly arriving particles after contact. The spacing of the ridges stays the same. Restore 0.18. |
+| Attract particles to an SDF surface and keep them close | [HowTo Use ConformToSDF](../help/Particles/Simulation/HowTo%20Use%20ConformToSDF.vl) | `ConformToSDF` | Turn on Enable at LineFromTo. Each red line shows the contribution from ConformToSDF stored in Target before integration. The dots still show positions. Turn Enable off again. |
+| Sample a velocity field twice per step with Runge Kutta 2 | [HowTo Use Runge Kutta2 Integrator](../help/Particles/Simulation/HowTo%20Use%20Runge%20Kutta2%20Integrator.vl) | `Runge Kutta2` | Set all three Frequency components from 0.69 to 0. Every particle now samples the same noise coordinate. The starting cube keeps its shape. Restore 0.69 on all axes. |
+| Compare particle integration with damping and drag | [Reference Integration](../help/Particles/Simulation/Reference%20Integration.vl) | `Reference Integration` | Change Index from 1 to 2. Compare the patterns after five seconds. Damping HalfLife controls branch 1 and drag controls branch 2. Return to 1. The field changes over time. |
+
+**Which surface behavior?** AlignedBoxConstraint limits coordinates after integration. Collision responds to contact with a surface. ConformToSDF contributes a force even at a distance. In SDF Repeat for Collision, open CreateSDF to find DomainRepeat.
+
+**Which integration node?** IntegrationStage runs the update. IntegrationStage (Region) can sample a field more than once in a step. Reference Integration builds a ComputeStage from individual operations. When combining those operations, check where the graph advances Age.
+
 ## Continue into rendering and simulation
 
 These are follow-up examples. Start with the small graph before exploring the larger scenes. For simulations, compare new events after restoring a control. Earlier state can persist.
@@ -538,6 +558,5 @@ These are follow-up examples. Start with the small graph before exploring the la
 | Deform and shade a mesh | [Explanation Basic workflow](../help/Introduction/Overview/Explanation%20Basic%20workflow.vl) | `Workflow` | Change Amplitude from 2 to 0. The sphere stops wobbling and its color becomes uniform. Trace Noise to both shader stages and restore 2. |
 | Use a Fuse expression in Stride | [HowTo Use Fuse To ShaderFx](../help/General/HowTo%20Use%20Fuse%20To%20ShaderFx.vl) | `ShaderFx` | Follow ToShaderFX to Pixel Root and then MeshRenderer. Toggle Torus to compare the flat surface with a curved mesh, then turn it off. |
 | Inspect thread indices | [Explanation Compute Introduction](../help/Introduction/Explanation%20Compute%20Introduction.vl) | `Compute introduction` | In the lower ComputeGraph1D, change Thread Group Size from 4 to 8. At index 4, ReadBack changes from (4, 0) to (4, 4). Restore 4. |
-| Compare acceleration and prescribed velocity | [HowTo Use Simulation Stage](../help/Particles/Simulation/HowTo%20Use%20Simulation%20Stage.vl) | `Simulation Stage` | On IntegrationStage, switch Integration Mode from EulerAccel to DirectVelocity. New particles now move at the field velocity immediately. After three seconds, restore EulerAccel. Trace Step Size and Step Size Age back to TimeDifference. |
 | Explore a complete GPU scene | [Reference What is Fuse](../help/Introduction/Overview/Reference%20What%20is%20Fuse.vl) | `What is Fuse Overview` | Find the texture that carries wave state between updates. |
 | Follow motion through a fluid and particle system | [Example Fuse Hero Image](../help/General/Example%20Fuse%20Hero%20Image.vl) | `Hero` | Trace the velocity field to Texture3DForceField. |
