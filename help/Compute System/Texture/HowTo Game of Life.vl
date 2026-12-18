@@ -15,6 +15,33 @@
       </p:NodeReference>
       <Patch Id="CRD8qKUZMSCLCDMnctEEWe">
         <Canvas Id="B7TgqxpJaVdMjEqePC8iBv" CanvasType="Group">
+          <Pad Id="H6cabda87749f11f23d80d" Bounds="263,22,333,32" ShowValueBox="true" isIOBox="true" Value="Which cells survive?">
+            <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
+              <Choice Kind="TypeFlag" Name="String" />
+            </p:TypeAnnotation>
+            <p:ValueBoxSettings>
+              <p:fontsize p:Type="Int32">12</p:fontsize>
+              <p:stringtype p:Assembly="VL.Core" p:Type="VL.Core.StringType">Comment</p:stringtype>
+            </p:ValueBoxSettings>
+          </Pad>
+          <Pad Id="Hffd245c6c63b265217d3c" Bounds="946,27,394,101" ShowValueBox="true" isIOBox="true" Value="A live cell survives with two or three live neighbors. An empty cell needs exactly three. Neighborhood2D counts all eight positions around the cell.">
+            <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
+              <Choice Kind="TypeFlag" Name="String" />
+            </p:TypeAnnotation>
+            <p:ValueBoxSettings>
+              <p:fontsize p:Type="Int32">9</p:fontsize>
+              <p:stringtype p:Assembly="VL.Core" p:Type="VL.Core.StringType">Comment</p:stringtype>
+            </p:ValueBoxSettings>
+          </Pad>
+          <Pad Id="H90740326a0bf66336d99c" Bounds="857,798,412,120" ShowValueBox="true" isIOBox="true" Value="Turn off Apply rules. The wandering disk keeps painting live cells. Press Reseed for a fresh grid, then turn the rules back on to see the pattern evolve.">
+            <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
+              <Choice Kind="TypeFlag" Name="String" />
+            </p:TypeAnnotation>
+            <p:ValueBoxSettings>
+              <p:fontsize p:Type="Int32">9</p:fontsize>
+              <p:stringtype p:Assembly="VL.Core" p:Type="VL.Core.StringType">Comment</p:stringtype>
+            </p:ValueBoxSettings>
+          </Pad>
           <Node Bounds="354,770,105,19" Id="CLyQGisVB1ROBJhYQRodFh">
             <p:NodeReference LastCategoryFullName="Fuse.Common.Compute" LastDependency="VL.Fuse.vl">
               <Choice Kind="NodeFlag" Name="Node" Fixed="true" />
@@ -162,12 +189,12 @@
             <Pin Id="SHzSFpCdBkwO6K3RcnmtUG" Name="Void" Kind="OutputPin" />
             <Pin Id="Uo95478kOqdOXaoroQhxGN" Name="Value" Kind="OutputPin" IsHidden="true" />
           </Node>
-          <Pad Id="HhmObWOwdF3N0b4hlpvcMw" Comment="Gol" Bounds="142,513,35,43" ShowValueBox="true" isIOBox="true" Value="256, 256, 1">
+          <Pad Id="HhmObWOwdF3N0b4hlpvcMw" Bounds="142,513,35,43" ShowValueBox="true" isIOBox="true" Value="256, 256, 1" Comment="Grid size">
             <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
               <Choice Kind="TypeFlag" Name="Int3" />
             </p:TypeAnnotation>
           </Pad>
-          <Pad Id="DHb5xhTAzTTMtkx1mqtCT0" Comment="Enabled" Bounds="1039,626,35,35" ShowValueBox="true" isIOBox="true" Value="True">
+          <Pad Id="DHb5xhTAzTTMtkx1mqtCT0" Bounds="1039,626,35,35" ShowValueBox="true" isIOBox="true" Value="True" Comment="Apply rules">
             <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
               <Choice Kind="ImmutableTypeFlag" Name="Boolean" />
               <CategoryReference Kind="Category" Name="Primitive" />
@@ -232,6 +259,7 @@
               <Choice Kind="NodeFlag" Name="Node" Fixed="true" />
               <Choice Kind="ProcessAppFlag" Name="Neighborhood2D (8 Moore)" />
             </p:NodeReference>
+            <p:HelpFocus p:Assembly="VL.Lang" p:Type="VL.Model.HelpPriority">High</p:HelpFocus>
             <Pin Id="AZkpH9WK6CuMVisfzC4qRt" Name="Node Context" Kind="InputPin" IsHidden="true" />
             <Pin Id="K88TOVBJ028NRQlbeZrgGK" Name="Input" Kind="InputPin" />
             <Pin Id="RQKKsn0foJOQd0nanhGPrf" Name="Neighbors" Kind="OutputPin" />
@@ -287,7 +315,7 @@
             <Pin Id="EuMsuME7ZaxLDrKG1IfrUH" Name="Void" Kind="OutputPin" />
             <Pin Id="P22U7R9XpL9Ll94dWg1HEr" Name="Value" Kind="OutputPin" IsHidden="true" />
           </Node>
-          <Pad Id="B2RJazPrVbxPahLqNJaklB" Comment="Enabled" Bounds="476,623,35,35" ShowValueBox="true" isIOBox="true" Value="False">
+          <Pad Id="B2RJazPrVbxPahLqNJaklB" ShowValueBox="true" isIOBox="true" Value="False" Bounds="475,591,35,35" Comment="Reseed">
             <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
               <Choice Kind="ImmutableTypeFlag" Name="Boolean" />
               <CategoryReference Kind="Category" Name="Primitive" />
@@ -367,7 +395,7 @@
               <Choice Kind="TypeFlag" Name="Integer32" />
             </p:TypeAnnotation>
           </Pad>
-          <Pad Id="FzfdvDMa5CYPLeed2jrtGF" Comment="Scalar" Bounds="468,531,35,15" ShowValueBox="true" isIOBox="true" Value="2.1499999">
+          <Pad Id="FzfdvDMa5CYPLeed2jrtGF" Bounds="468,531,35,15" ShowValueBox="true" isIOBox="true" Value="2.1499999" Comment="Seed scale">
             <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
               <Choice Kind="TypeFlag" Name="Float32" />
             </p:TypeAnnotation>
@@ -445,34 +473,25 @@
           <ControlPoint Id="FIRKDxBo7DtMIjKa9GmlDk" Bounds="962,309" />
           <ControlPoint Id="OOD8nvO8TAjMoLm0ch5JTQ" Bounds="962,316" />
           <ControlPoint Id="DnLBwocjV06NskDwecLmfj" Bounds="1069,412" />
-          <Pad Id="TFavzTunhRbPMEnLGh5CQc" Bounds="62,223,154,41" ShowValueBox="true" isIOBox="true" Value="Initialize  ">
+          <Pad Id="TFavzTunhRbPMEnLGh5CQc" ShowValueBox="true" isIOBox="true" Bounds="65,461,308,34" Value="1   Seed the grid">
             <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
               <Choice Kind="TypeFlag" Name="String" />
             </p:TypeAnnotation>
             <p:ValueBoxSettings>
-              <p:fontsize p:Type="Int32">17</p:fontsize>
+              <p:fontsize p:Type="Int32">12</p:fontsize>
               <p:stringtype p:Assembly="VL.Core" p:Type="VL.Core.StringType">Comment</p:stringtype>
             </p:ValueBoxSettings>
           </Pad>
-          <Pad Id="DlpIE75TEXJOJOhGV1Cu3y" Bounds="1036,266,154,41" ShowValueBox="true" isIOBox="true" Value="Update">
+          <Pad Id="DlpIE75TEXJOJOhGV1Cu3y" ShowValueBox="true" isIOBox="true" Bounds="998,145,309,39" Value="3   Count neighbors">
             <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
               <Choice Kind="TypeFlag" Name="String" />
             </p:TypeAnnotation>
             <p:ValueBoxSettings>
-              <p:fontsize p:Type="Int32">17</p:fontsize>
+              <p:fontsize p:Type="Int32">12</p:fontsize>
               <p:stringtype p:Assembly="VL.Core" p:Type="VL.Core.StringType">Comment</p:stringtype>
             </p:ValueBoxSettings>
           </Pad>
           <Pad Id="QsibZ6PJuWXL2q1A7PdaL4" Comment="graph" Bounds="206,111,316,314" ShowValueBox="true" isIOBox="true" />
-          <Pad Id="AKXfUiENu7xN5bwcApWYij" Bounds="455,583,111,41" ShowValueBox="true" isIOBox="true" Value="Press me">
-            <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
-              <Choice Kind="TypeFlag" Name="String" />
-            </p:TypeAnnotation>
-            <p:ValueBoxSettings>
-              <p:fontsize p:Type="Int32">17</p:fontsize>
-              <p:stringtype p:Assembly="VL.Core" p:Type="VL.Core.StringType">Comment</p:stringtype>
-            </p:ValueBoxSettings>
-          </Pad>
           <Node Bounds="640,663,82,19" Id="TOa0zLOiebdMMSxrXnkqkc">
             <p:NodeReference LastCategoryFullName="Fuse.Common.Compute" LastDependency="VL.Fuse.vl">
               <Choice Kind="NodeFlag" Name="Node" Fixed="true" />
@@ -657,12 +676,12 @@
             <Pin Id="Lv3Y647PqUVPQ6TzyOvNcX" Name="Texture" Kind="OutputPin" />
             <Pin Id="BXX6nnUpr9BMs6O4U0KeJh" Name="TextureIn" Kind="OutputPin" />
           </Node>
-          <Pad Id="MD5YKvSjkEXNyevywQwdGu" Bounds="748,326,154,41" ShowValueBox="true" isIOBox="true" Value="Alter">
+          <Pad Id="MD5YKvSjkEXNyevywQwdGu" ShowValueBox="true" isIOBox="true" Bounds="743,351,237,32" Value="2   Paint live cells">
             <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
               <Choice Kind="TypeFlag" Name="String" />
             </p:TypeAnnotation>
             <p:ValueBoxSettings>
-              <p:fontsize p:Type="Int32">17</p:fontsize>
+              <p:fontsize p:Type="Int32">12</p:fontsize>
               <p:stringtype p:Assembly="VL.Core" p:Type="VL.Core.StringType">Comment</p:stringtype>
             </p:ValueBoxSettings>
           </Pad>

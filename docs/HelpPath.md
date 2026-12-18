@@ -474,6 +474,22 @@ Use `GetMaxNeighbors` after `VoronoiTracking` to size the edge buffer and decode
 | Read trail weights on network edges | [Reference Network Trails](../help/Compute%20System/Neighborhood/Reference%20Network%20Trails.vl) | `Network Trails` | Turn Show walkers on to see the white paths over the colored edges. NetworkTrails updates edge weights before IntegrationStage. Follow the buffer through Hue scale to the line color. Turn Show walkers off again. |
 | Send pulses across a network | [Example Network Signals](../help/Compute%20System/Neighborhood/Example%20Network%20Signals.vl) | `Network Signals` | Set Burst size beside the LFO to 0. Let the red pulses fade, then restore 30. Open the local NetworkSignals process to see how each signal contributes to both endpoints. |
 
+## Explore compute textures and feedback
+
+Start with **Write To Texture**. Compare **Use Sample** and **Use Average** with the same block size. The first reads UVs, the second averages a neighborhood. Then choose a branch. Diffusion smooths a field, Game of Life and Reaction Diffusion update local state, and the two fluid examples compare visual feedback with velocity transport.
+
+| Task | Help patch | Search in Learn | Try this |
+| --- | --- | --- | --- |
+| Write noise into a plane and a volume | [HowTo Write To Texture](../help/Compute%20System/Texture/HowTo%20Write%20To%20Texture.vl) | `HowTo Write To Texture` | Set the left Frequency to (0.025, 0.025, 0.025) and restore (0.11, 0.11, 0.11). DispatchThreadId selects a cell in each TextureResource. |
+| Sample a compute texture with UVs | [HowTo Use Sample](../help/Compute%20System/Texture/HowTo%20Use%20Sample.vl) | `Use Sample` | Set Block size to 8, then restore 2. Compare the PCG3D source with the SampleLevel read at index / resolution. Keep the divisor positive. |
+| Average nearby texels by cell index | [HowTo Use Average](../help/Compute%20System/Texture/HowTo%20Use%20Average.vl) | `HowTo Use Average` | Repeat the block experiment. Compare the smoothed edges with the UV read above. Start here for Average. |
+| Diffuse a square over time | [HowTo Use Average To Diffuse](../help/Compute%20System/Texture/HowTo%20Use%20Average%20To%20Diffuse.vl) | `HowTo Use Average To Diffuse` | Set Mix to 0 and press Add square. Restore 0.87 and watch the edges soften over repeated steps. |
+| Diffuse a trail through a 3D grid | [HowTo Use Average To Diffuse 3D](../help/Compute%20System/Texture/HowTo%20Use%20Average%20To%20Diffuse%203D.vl) | `Use Average To Diffuse 3D` | Toggle Show source off and on. Follow CellToPosition into the volume and SampleTexture3DBox back to the ray. |
+| Count eight neighbors in Game of Life | [HowTo Game of Life](../help/Compute%20System/Texture/HowTo%20Game%20of%20Life.vl) | `Game of Life` | Turn Apply rules off and on. The moving disk still writes cells. Neighborhood2D (8 Moore) supplies the eight values for each sum. |
+| Grow a reaction diffusion pattern | [HowTo Reaction Diffusion](../help/Compute%20System/Texture/HowTo%20Reaction%20Diffusion.vl) | `Reaction Diffusion` | Compare 1 and 20 steps per frame after Reset. Follow Laplace2D (8 Karl Sims) and the reaction term for A and B. |
+| Displace a plane with a fading texture trail | [HowTo Fake Fluid](../help/Compute%20System/Texture/HowTo%20Fake%20Fluid.vl) | `Fake Fluid` | Set Height to 0, then restore 1.3. Compare the red trail, the normals and the moving surface. Open the local Liquid process to inspect the feedback. |
+| Transport dye in a 2D velocity field | [HowTo Fluid Simulation](../help/Compute%20System/Texture/HowTo%20Fluid%20Simulation.vl) | `Fluid Simulation` | Set Dye transport to 0 and restore 20. Open the local Fluid2D process for the pressure projection and ApplyFluid2D for dye transport. |
+
 ## Continue into rendering and simulation
 
 These are follow-up examples. Start with the small graph before exploring the larger scenes. For simulations, compare new events after restoring a control. Earlier state can persist.
