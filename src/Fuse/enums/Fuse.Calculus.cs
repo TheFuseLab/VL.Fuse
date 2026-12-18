@@ -18,7 +18,9 @@ public enum ComputeIntegrationMode
 {
     EulerForward,
     EulerAccel,
-    VerletAccel
+    VerletAccel,
+    /// <summary>Prescribe velocity directly, independent of mass and acceleration.</summary>
+    DirectVelocity
 }
 
 public enum ComputeIntegrationModeRegion

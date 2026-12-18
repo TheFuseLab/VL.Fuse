@@ -149,6 +149,9 @@
             separated (UNORDERED_ACCESS_VIEW); compare keys with underscores removed when matching dbwin log output.
             </summary>
         </member>
+        <member name="F:Fuse.Calculus.ComputeIntegrationMode.DirectVelocity">
+            <summary>Prescribe velocity directly, independent of mass and acceleration.</summary>
+        </member>
         <member name="T:Fuse.Compute.ResourceIndexSource">
             <summary>Which element of a structured resource a draw shader vertex reads (variant A draw path).</summary>
         </member>
@@ -892,6 +895,25 @@
             Checks if the given SDSL type is a read-write type (RWBuffer, RWTexture, etc.).
             </summary>
         </member>
+        <member name="M:Fuse.Particles.ParticleIntegration.DivideByMass``1(VL.Core.NodeContext,Fuse.ShaderNode{``0},Fuse.ShaderNode{System.Single})">
+            <summary>
+            Divide a force or scalar coefficient by the particle mass. A slot without
+            a positive, normal, finite mass contributes nothing to the update.
+            </summary>
+        </member>
+        <member name="M:Fuse.Particles.ParticleIntegration.IntegrateVelocity(VL.Core.NodeContext,Fuse.ShaderNode{Stride.Core.Mathematics.Vector3},Fuse.ShaderNode{Stride.Core.Mathematics.Vector3},Fuse.ShaderNode{Stride.Core.Mathematics.Vector3},Fuse.ShaderNode{System.Single})">
+            <summary>
+            Use a prescribed velocity in world units per second, or the current
+            velocity after Pre Integration when the vector input is unconnected.
+            </summary>
+        </member>
+        <member name="T:Fuse.Particles.SdfCollisionCache">
+            <summary>
+            Keeps the graph built for a direct CheckCollision call and the one used by
+            Collision. The surrounding VL Cache owns one instance per SDF, radius and
+            inside setting. Only the enabled expression can vary between queries.
+            </summary>
+        </member>
         <member name="M:Fuse.Rendering.HybridCylindricalCaptureV2.CreateCylindricalSliceMatrix2(System.Int32,System.Int32,System.Single,System.Single,System.Single,Stride.Core.Mathematics.Matrix@,Stride.Core.Mathematics.Matrix@)">
             <summary>
                 Creates a partial-perspective (perspective in X, orthographic in Y)
@@ -985,13 +1007,6 @@
             args are part of the key because one resource can be drawn through several index lists (e.g. a sprite and a
             point list): with one shared mesh the last list would set the count of every draw. Null owner or device
             gives null.
-            </summary>
-        </member>
-        <member name="T:Fuse.Particles.SdfCollisionCache">
-            <summary>
-            Keeps the graph built for a direct CheckCollision call and the one used by
-            Collision. The surrounding VL Cache owns one instance per SDF, radius and
-            inside setting. Only the enabled expression can vary between queries.
             </summary>
         </member>
         <member name="T:Fuse.ShaderConstants">

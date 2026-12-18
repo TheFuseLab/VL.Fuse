@@ -1,0 +1,194 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Xml.Linq;
+using Fuse;
+using Fuse.Calculus;
+using Fuse.function;
+using Fuse.Particles;
+using NUnit.Framework;
+using Stride.Core.Mathematics;
+using VL.App.ConsoleHost;
+using VL.Core;
+
+namespace PatchTests;
+
+[TestFixture]
+public class ParticleIntegrationTests
+{
+    private ConsoleAppHost host;
+    private IDisposable scope;
+
+    [SetUp]
+    public void SetUp()
+    {
+        host = new ConsoleAppHost(_ => new object(), state => state);
+        scope = host.MakeCurrent();
+    }
+
+    [TearDown]
+    public void TearDown()
+    {
+        scope.Dispose();
+        host.Dispose();
+    }
+
+    [Test]
+    public void InvalidMassContributesZeroAndValidMassRetainsItsScale()
+    {
+        var context = NodeContext.CurrentRoot;
+        var factory = new NodeSubContextFactory(context);
+        var force = new FunctionParameter<Vector3>(context, null);
+        var dt = new FunctionParameter<float>(context, null, theId: 1);
+        var mass = new FunctionParameter<float>(context, null, theId: 2);
+        var vector = ParticleIntegration.DivideByMass(factory.NextSubContext(), force, mass);
+        var scalar = ParticleIntegration.DivideByMass(factory.NextSubContext(), dt, mass);
+        var shader = $$"""
+            StructuredBuffer<float4> cases : register(t0);
+            RWStructuredBuffer<float4> results : register(u0);
+            [numthreads(1,1,1)]
+            void main(uint3 id : SV_DispatchThreadID)
+            {
+                float3 {{force.ID}} = cases[id.x].xyz;
+                float {{dt.ID}} = 0.125;
+                float {{mass.ID}} = cases[id.x].w;
+                {{vector.BuildSourceCode()}}
+                {{scalar.BuildSourceCode()}}
+                results[id.x] = float4({{vector.ID}}, {{scalar.ID}});
+            }
+            """;
+        float[] masses = [0, -0.0f, -2, float.Epsilon, float.NaN, float.PositiveInfinity, float.NegativeInfinity,
+            1, 2, 0.25f, 1f / 1048576];
+        var input = masses.SelectMany(m => new[] { 4f, -2f, 0f, m }).ToArray();
+        var output = ShaderTestRunner.RunFloat4(shader, masses.Length, input, masses.Length);
+        for (int i = 0; i < masses.Length; i++)
+        {
+            float m = masses[i];
+            float[] expected = float.IsNormal(m) && m > 0 ? [4 / m, -2 / m, 0, 0.125f / m] : [0, 0, 0, 0];
+            Assert.That(output[(4 * i)..(4 * i + 4)], Is.EqualTo(expected), $"mass = {m}");
+        }
+    }
+
+    [Test]
+    public void StrideCanParseMassGuardBeforeHlslCompilation()
+    {
+        var context = NodeContext.CurrentRoot;
+        var force = new FunctionParameter<Vector3>(context, null);
+        var mass = new FunctionParameter<float>(context, null, theId: 1);
+        var node = ParticleIntegration.DivideByMass(context, force, mass);
+        var source = $$"""
+            shader ParticleMassTest
+            {
+                float3 Acceleration(float3 {{force.ID}}, float {{mass.ID}})
+                {
+                    {{node.BuildSourceCode()}}
+                    return {{node.ID}};
+                }
+            };
+            """;
+        Stride.Shaders.Parser.StrideShaderParser.Parse(source, "ParticleMassTest.sdsl");
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public void DirectVelocityMovesWithTheSelectedVelocityInTheSameStep(bool connected)
+    {
+        var context = NodeContext.CurrentRoot;
+        var position = new FunctionParameter<Vector3>(context, null);
+        var velocity = new FunctionParameter<Vector3>(context, null, theId: 1);
+        var input = new FunctionParameter<Vector3>(context, null, theId: 2);
+        var dt = new FunctionParameter<float>(context, null, theId: 3);
+        var stage = ParticleIntegration.IntegrateVelocity(context, connected ? input : null, position, velocity, dt);
+        var body = stage.BuildSourceCode();
+        Assert.That(body, Does.Not.Contain("/"));
+        var shader = $$"""
+            StructuredBuffer<float4> cases : register(t0);
+            RWStructuredBuffer<float4> results : register(u0);
+            [numthreads(1,1,1)]
+            void main(uint3 id : SV_DispatchThreadID)
+            {
+                float3 {{position.ID}} = float3(1,-2,0.75);
+                float3 {{velocity.ID}} = float3(-0.5,0.75,1);
+                float3 {{input.ID}} = cases[id.x].xyz;
+                float {{dt.ID}} = cases[id.x].w;
+                {{body}}
+                results[2 * id.x] = float4({{velocity.ID}}, 0);
+                results[2 * id.x + 1] = float4({{position.ID}}, 0);
+            }
+            """;
+        float[] cases = [3, 4, 0, 1f / 60, 2.1f, 2.8f, 0, 1f / 60, 0, 0, 0, 0.5f, -4, 3, 2, 0];
+        var output = ShaderTestRunner.RunFloat4(shader, 8, cases, 4);
+        for (int i = 0; i < 4; i++)
+        {
+            float[] v = connected ? cases[(4 * i)..(4 * i + 3)] : [-0.5f, 0.75f, 1];
+            float step = cases[4 * i + 3];
+            float[] expected = [.. v, 0, 1 + step * v[0], -2 + step * v[1], 0.75f + step * v[2], 0];
+            Assert.That(output[(8 * i)..(8 * i + 8)], Is.EqualTo(expected).Within(1e-6));
+        }
+    }
+
+    private static XElement Process(string name)
+    {
+        var path = Path.Combine(TestContext.CurrentContext.TestDirectory, "../../../../vl/Fuse.Particles.vl");
+        return XDocument.Load(path).Descendants("Node").Single(n => (string)n.Attribute("Name") == name).Element("Patch");
+    }
+
+    private static string Call(XElement node) => (string)node.Element(XName.Get("NodeReference", "property"))?
+        .Elements("Choice").LastOrDefault()?.Attribute("Name");
+
+    private static XElement Source(XElement process, XElement target, string pin)
+    {
+        var id = target.Elements("Pin").Single(p => (string)p.Attribute("Name") == pin).Attribute("Id").Value;
+        var source = process.Elements("Link").Select(l => l.Attribute("Ids").Value.Split(','))
+            .Single(ids => ids.Last() == id).First();
+        return process.Descendants("Pin").Single(p => (string)p.Attribute("Id") == source).Parent;
+    }
+
+    [Test]
+    public void IntegrationModeKeepsSavedIndicesAndAdvancesAgeAfterTheSelectedUpdate()
+    {
+        Assert.That((int)ComputeIntegrationMode.EulerForward, Is.EqualTo(0));
+        Assert.That((int)ComputeIntegrationMode.EulerAccel, Is.EqualTo(1));
+        Assert.That((int)ComputeIntegrationMode.VerletAccel, Is.EqualTo(2));
+        Assert.That((int)ComputeIntegrationMode.DirectVelocity, Is.EqualTo(3));
+
+        var stage = Process("IntegrationStage");
+        var mode = stage.Elements("Patch").Elements("Pin").Single(p => (string)p.Attribute("Name") == "Integration Mode");
+        Assert.That((string)mode.Attribute("DefaultValue"), Is.EqualTo("EulerAccel"));
+        var process = Process("Integrate");
+        var group = process.Descendants("Node").Single(n => Call(n) == "Group (GpuVoid)");
+        var selector = Source(process, group, "Input");
+        Assert.That(Call(Source(process, group, "Input 2")), Is.EqualTo("IntegrateAge"));
+        Assert.That(Call(Source(process, selector, "Input")), Is.EqualTo("EulerForward"));
+        Assert.That(Call(Source(process, selector, "Input 2")), Is.EqualTo("EulerAccel"));
+        Assert.That(Call(Source(process, selector, "Input 3")), Is.EqualTo("Verlet"));
+        var direct = Source(process, selector, "Input 4");
+        Assert.That(Call(direct), Is.EqualTo("IntegrateVelocity"));
+        Assert.That(Call(Source(process, direct, "Position")), Is.EqualTo("Position (Particle)"));
+        Assert.That(Call(Source(process, direct, "Velocity")), Is.EqualTo("Velocity (Particle)"));
+        Assert.That(Source(process, direct, "Step Size"),
+            Is.SameAs(Source(process, Source(process, selector, "Input"), "Step Size")));
+    }
+
+    [TestCase("EulerForward", 1)]
+    [TestCase("EulerAccel", 1)]
+    [TestCase("Verlet", 1)]
+    [TestCase("EulerRelative", 1)]
+    [TestCase("EulerDamped", 1)]
+    [TestCase("RungeKutta4Accel (Region)", 4)]
+    [TestCase("VerletAccel (Region)", 2)]
+    [TestCase("LeapFrogAccel (Region)", 2)]
+    [TestCase("ApplyForce (Advanced)", 2)]
+    [TestCase("Drag", 1)]
+    [TestCase("ConformToSphere", 1)]
+    [TestCase("ConformToSDF", 1)]
+    public void MassDivisionsUseTheGuardedOperation(string name, int count)
+    {
+        var process = Process(name);
+        var divisions = process.Descendants("Node").Where(n => Call(n) == "DivideByMass").ToArray();
+        Assert.That(divisions, Has.Length.EqualTo(count));
+        if (name == "ConformToSDF") return; // Optional Mass pin instead of the particle attribute.
+        foreach (var division in divisions)
+            Assert.That(Call(Source(process, division, "Mass")), Is.EqualTo("Mass (Particle)"));
+    }
+}
