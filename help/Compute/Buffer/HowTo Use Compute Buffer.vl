@@ -36,6 +36,24 @@
       </p:NodeReference>
       <Patch Id="D1A29EYYdy2MkenOtXRLhr">
         <Canvas Id="MkrCTJBO6AbP7yurpIQlQ3" CanvasType="Group">
+          <Pad Id="K06a9b33ab87ebdbf50907" Bounds="108,43,692,30" ShowValueBox="true" isIOBox="true" Value="How does a compute shader update a buffer in place?">
+            <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
+              <Choice Kind="TypeFlag" Name="String" />
+            </p:TypeAnnotation>
+            <p:ValueBoxSettings>
+              <p:fontsize p:Type="Int32">12</p:fontsize>
+              <p:stringtype p:Assembly="VL.Core" p:Type="VL.Core.StringType">Comment</p:stringtype>
+            </p:ValueBoxSettings>
+          </Pad>
+          <Pad Id="K74d8f2e0e47fbcbd64597" Bounds="108,78,692,95" ShowValueBox="true" isIOBox="true" Value="Each thread reads one float, adds a small increment and writes the fractional part back at the same index. Compare ReadBackFloat with the bands below. Set Preview divisor from 3 to 8 to sample fewer values. Restore 3. Keep the divisor positive.">
+            <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
+              <Choice Kind="TypeFlag" Name="String" />
+            </p:TypeAnnotation>
+            <p:ValueBoxSettings>
+              <p:fontsize p:Type="Int32">9</p:fontsize>
+              <p:stringtype p:Assembly="VL.Core" p:Type="VL.Core.StringType">Comment</p:stringtype>
+            </p:ValueBoxSettings>
+          </Pad>
           <Pad Id="HSzxYdZITcJMaf9Qb6ZZp0" Comment="Element Count" Bounds="167,239,35,15" ShowValueBox="true" isIOBox="true" Value="1024">
             <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
               <Choice Kind="TypeFlag" Name="Integer32" />
@@ -46,6 +64,7 @@
               <Choice Kind="NodeFlag" Name="Node" Fixed="true" />
               <Choice Kind="ProcessAppFlag" Name="ReadBackFloat" />
             </p:NodeReference>
+            <p:HelpFocus p:Assembly="VL.Lang" p:Type="VL.Model.HelpPriority">High</p:HelpFocus>
             <Pin Id="C9ymjnXGsvQNKOaszo7Wx4" Name="Node Context" Kind="InputPin" IsHidden="true" />
             <Pin Id="Jm6b9mXR0CNO7kzogmcYkp" Name="Buffer" Kind="InputPin" />
             <Pin Id="GEUdj0mSgE8P5YwOBKCJ6d" Name="Element Count" Kind="InputPin" DefaultValue="67">
@@ -140,24 +159,6 @@
             <Pin Id="Hy30u6TVKzFMGFFiiaITcF" Name="Struct Type" Kind="InputPin" IsHidden="true" />
             <Pin Id="T0jzBUdezaQNfvuPOQZBPY" Name="Output" Kind="OutputPin" />
           </Node>
-          <Pad Id="RChE7MmroFlNqAAocICtNg" Bounds="108,78,445,45" ShowValueBox="true" isIOBox="true" Value="How to compute a Buffer">
-            <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
-              <Choice Kind="TypeFlag" Name="String" />
-            </p:TypeAnnotation>
-            <p:ValueBoxSettings>
-              <p:fontsize p:Type="Int32">20</p:fontsize>
-              <p:stringtype p:Assembly="VL.Core" p:Type="VL.Core.StringType">Comment</p:stringtype>
-            </p:ValueBoxSettings>
-          </Pad>
-          <Pad Id="Q9X4bFZSkGdMtlnwqpR96R" Bounds="108,139,366,26" ShowValueBox="true" isIOBox="true" Value="Using Compute shader we can write into buffers">
-            <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
-              <Choice Kind="TypeFlag" Name="String" />
-            </p:TypeAnnotation>
-            <p:ValueBoxSettings>
-              <p:fontsize p:Type="Int32">9</p:fontsize>
-              <p:stringtype p:Assembly="VL.Core" p:Type="VL.Core.StringType">Comment</p:stringtype>
-            </p:ValueBoxSettings>
-          </Pad>
           <Node Bounds="347,295,85,19" Id="VtHdClDcz46O1gRf0tn3bX">
             <p:NodeReference LastCategoryFullName="Stride.Buffers" LastDependency="VL.Stride.Runtime.vl">
               <Choice Kind="NodeFlag" Name="Node" Fixed="true" />
@@ -297,17 +298,17 @@
             <Pin Id="B6UAxiga8hrNdzLZICRRwO" Name="Input 2" Kind="InputPin" />
             <Pin Id="UveETDoM5o6MyRUxlwKLXf" Name="Output" Kind="OutputPin" />
           </Node>
-          <Pad Id="GkjSIbQ07WBQc20kfg20DE" Comment="" Bounds="536,747,22,15" ShowValueBox="true" isIOBox="true" Value="3">
+          <Pad Id="GkjSIbQ07WBQc20kfg20DE" Comment="Preview divisor" Bounds="536,747,35,15" ShowValueBox="true" isIOBox="true" Value="3">
             <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
               <Choice Kind="TypeFlag" Name="Integer32" />
             </p:TypeAnnotation>
           </Pad>
-          <Pad Id="IpAV9lc8kLQO6Hf2YQqLvz" Comment="" Bounds="356,994,112,109" ShowValueBox="true" isIOBox="true">
+          <Pad Id="IpAV9lc8kLQO6Hf2YQqLvz" Comment="Float values" Bounds="356,994,192,192" ShowValueBox="true" isIOBox="true">
             <p:TypeAnnotation LastCategoryFullName="Fuse.Core.Implementation" LastDependency="VL.Fuse.vl">
               <Choice Kind="TypeFlag" Name="ShaderNode" />
               <p:TypeArguments>
                 <TypeReference>
-                  <Choice Kind="TypeFlag" Name="Vector4" />
+                  <Choice Kind="TypeFlag" Name="Float32" />
                 </TypeReference>
               </p:TypeArguments>
             </p:TypeAnnotation>

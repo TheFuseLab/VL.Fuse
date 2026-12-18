@@ -43,7 +43,7 @@ Start with Swizzle to read channels, then SetMember and SetItem to write them. F
 | Mirror coordinates or choose an atlas tile | [Reference Flip UV](../help/General/Texture/Reference%20Flip%20UV.vl) | `Flip UV` | Find the black corner in TexCoord, FlipY and Flip. It moves from top left to bottom left to bottom right. Change Tiles from 7 to 3, then restore 7. |
 | Distinguish local and world space | [Explanation What are Semantics](../help/General/Value/Explanation%20What%20are%20Semantics.vl) | `Semantics` | Connect + to Position on DrawShaderGraph. Compare Position, + and PositionWS at Color. The last two look alike here. Restore Position and Sample. |
 | Index a small, fixed palette | [HowTo Use Constant Arrays](../help/General/Value/HowTo%20Use%20Constant%20Arrays.vl) | `Constant arrays` | Change the red swatch in Cons to blue. Only the right half of the first preview changes. Restore red. Keep Color count at 2. |
-| Read a palette from a buffer | [HowTo Sample Buffer](../help/General/Buffer/HowTo%20Sample%20Buffer.vl) | `Sample buffer` | Follow Count into the index used by GetItem (Buffer). |
+| Read a palette from a buffer | [HowTo Sample Buffer](../help/General/Buffer/HowTo%20Sample%20Buffer.vl) | `Sample buffer` | Compare the five colors with the five bands. TexCoord X selects entries 0 through 4 with GetItem (Buffer). The last valid index is Count minus one. |
 
 ## Decisions and loops
 
@@ -407,6 +407,22 @@ For image analysis, choose Histogram for brightness and ColorHistogram for combi
 | Plot the color distribution of an image in RGB space | [Reference ColorHistogram](../help/Compute/Texture/Reference%20ColorHistogram.vl) | `ColorHistogram` | Change BinPerChannel from 24 to 12 and back. The grid goes from 24 cubed to 12 cubed cells. Toggle Use Video to compare the clip with noise. Restore false. |
 | Find the nearest seed in a mask with jump flooding | [Reference Jumpflood](../help/Compute/Texture/Reference%20Jumpflood.vl) | `Reference Jumpflood` | Follow the mask into JumpFlood and the result into JumpfloodTarget. Change the value above Step from 0 to 0.35 and back. Compare the mask and the directions of the white lines. |
 
+## Work with buffers and compute resources
+
+Start with [Compute Introduction](../help/Introduction/Explanation%20Compute%20Introduction.vl) for global and local thread indices. [Sample Buffer](../help/General/Buffer/HowTo%20Sample%20Buffer.vl) shows how a pixel uses an index to look up a color.
+
+Choose **Convert Buffer To Texture** to check numbers and **Point Grid** to compare images. Use **Append Buffer** to keep a changing list of values and **Interlocked Operations** to count matches at a shared address. **Use Resources** shows how AddProperty and Property attach and retrieve metadata on a shader graph.
+
+| Task | Patch | Learn search | What to look for |
+| --- | --- | --- | --- |
+| Update a float buffer in place with a compute shader | [HowTo Use Compute Buffer](../help/Compute/Buffer/HowTo%20Use%20Compute%20Buffer.vl) | `Use Compute Buffer` | Trace GetItem, Frac and SetItem at the same index. Change Preview divisor from 3 to 8 to see a smaller slice of the buffer. Restore 3. ReadBackFloat shows the first 67 of 1024 values. |
+| Convert a buffer to a texture and read back the values | [HowTo Convert Buffer To Texture](../help/Compute/Buffer/HowTo%20Convert%20Buffer%20To%20Texture.vl) | `Convert Buffer To Texture` | ReadValues requests indices 2, 3 and 2. Compare the repeated value with row three of ReadBackVec3. Turn on the lower Column Major switch in the Vector2 column, compare the first two coordinates, then turn it off. |
+| Draw or crop a point grid and transpose its axes | [HowTo Convert a Point Grid to a Texture and Back](../help/Compute/Buffer/HowTo%20Convert%20a%20Point%20Grid%20to%20a%20Texture%20and%20Back.vl) | `Point Grid to a Texture` | In the Vector2 column turn on only the lower Column Major switch. Compare the upper texture with the transposed DrawBuffer image below. Restore false. On the left, move the SubBuffer2D crop by changing x from 4 to 8 and back. |
+| Append and consume one value at a time | [HowTo Use Append Buffer](../help/Compute/Buffer/HowTo%20Use%20Append%20Buffer.vl) | `HowTo Use Append Buffer` | Keep both Count inputs at 1. Press Append once and wait for Number Of Elements to reach 1. Press Consume once to return to 0. Check the counter before each press. Never consume from an empty buffer or append to a full one. |
+| Reuse free particle indices with an append buffer | [HowTo Use Append Buffer To Emit](../help/Compute/Buffer/HowTo%20Use%20Append%20Buffer%20To%20Emit.vl) | `Append Buffer To Emit` | Wait for 16 free indices. Set Time Step to 0, press EMIT! once and find the age that changed from -1 to 0. Restore 0.01 and watch the free count return from 15 to 16. |
+| Count matching values with atomic addition | [HowTo Use Interlocked Operations](../help/Compute/Buffer/HowTo%20Use%20Interlocked%20Operations.vl) | `Interlocked Operations` | Change the value above > from 0.9 to 1, then to -1. ReadBackBuffer shows (0, 0) and (1024, 1024). Restore 0.9. The first dispatch clears the counter. Each match adds one to both components. |
+| Attach and retrieve shader graph properties | [HowTo Use Resources](../help/Compute/Graph/HowTo%20Use%20Resources.vl) | `Use Resources` | Change the Test1 value from 0.09 to 0.5 and back. Check the number below Property. Change the rightmost lookup key from Test2 to Test0 to retrieve four strings, then restore Test2. |
+
 ## Continue into rendering and simulation
 
 These are follow-up examples. Start with the small graph before exploring the larger scenes. For simulations, compare new events after restoring a control. Earlier state can persist.
@@ -415,7 +431,7 @@ These are follow-up examples. Start with the small graph before exploring the la
 | --- | --- | --- | --- |
 | Deform and shade a mesh | [Explanation Basic workflow](../help/Introduction/Overview/Explanation%20Basic%20workflow.vl) | `Workflow` | Change Amplitude from 2 to 0. The sphere stops wobbling and its color becomes uniform. Trace Noise to both shader stages and restore 2. |
 | Use a Fuse expression in Stride | [HowTo Use Fuse To ShaderFx](../help/General/HowTo%20Use%20Fuse%20To%20ShaderFx.vl) | `ShaderFx` | Follow ToShaderFX to Pixel Root and then MeshRenderer. Toggle Torus to compare the flat surface with a curved mesh, then turn it off. |
-| Inspect thread indices | [Explanation Compute Introduction](../help/Introduction/Explanation%20Compute%20Introduction.vl) | `Compute introduction` | Read global and local IDs at a group boundary. |
+| Inspect thread indices | [Explanation Compute Introduction](../help/Introduction/Explanation%20Compute%20Introduction.vl) | `Compute introduction` | In the lower ComputeGraph1D, change Thread Group Size from 4 to 8. At index 4, ReadBack changes from (4, 0) to (4, 4). Restore 4. |
 | Render a shared buffer | [Explanation What is ComputeSystem](../help/Introduction/Explanation%20What%20is%20ComputeSystem.vl) | `What is ComputeSystem` | Follow ItemPosition and ItemColor into Sprite. Toggle Enabled on BufferToRenderEntity to hide and restore the sprites. |
 | Explore particle lifetime | [HowTo Use ParticleSystem](../help/Introduction/HowTo%20Use%20ParticleSystem.vl) | `ParticleSystem` | Emit two bursts and compare how long they last. |
 | Explore a complete GPU scene | [Reference What is Fuse](../help/Introduction/Overview/Reference%20What%20is%20Fuse.vl) | `What is Fuse Overview` | Find the texture that carries wave state between updates. |

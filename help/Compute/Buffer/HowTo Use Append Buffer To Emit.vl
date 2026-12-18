@@ -15,12 +15,30 @@
       </p:NodeReference>
       <Patch Id="UZdra88cu2iLjADDpUPuCH">
         <Canvas Id="T7tr1gAiNSDPHk6rHzmDd4" CanvasType="Group">
-          <Pad Id="TboYJ05le0JPSA1h2MZgnZ" Bounds="1001,82" isIOBox="true">
+          <Pad Id="K61a5f8d4c9660a7d894fa" Bounds="41,-115,815,30" ShowValueBox="true" isIOBox="true" Value="How can an emitter reuse a free particle slot?">
+            <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
+              <Choice Kind="TypeFlag" Name="String" />
+            </p:TypeAnnotation>
+            <p:ValueBoxSettings>
+              <p:fontsize p:Type="Int32">12</p:fontsize>
+              <p:stringtype p:Assembly="VL.Core" p:Type="VL.Core.StringType">Comment</p:stringtype>
+            </p:ValueBoxSettings>
+          </Pad>
+          <Pad Id="K131adfb2012c2dd2583b0" Bounds="41,-80,815,95" ShowValueBox="true" isIOBox="true" Value="Wait for Number Of Elements to reach 16. Set Time Step to 0 and press EMIT! once. The free count falls to 15 and one age changes from -1 to 0. Restore 0.01 and watch the count return to 16. The counter determines how many indices are available. Old entries can remain in memory.">
+            <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
+              <Choice Kind="TypeFlag" Name="String" />
+            </p:TypeAnnotation>
+            <p:ValueBoxSettings>
+              <p:fontsize p:Type="Int32">9</p:fontsize>
+              <p:stringtype p:Assembly="VL.Core" p:Type="VL.Core.StringType">Comment</p:stringtype>
+            </p:ValueBoxSettings>
+          </Pad>
+          <Pad Id="TboYJ05le0JPSA1h2MZgnZ" Bounds="1001,236" isIOBox="true">
             <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
               <Choice Kind="TypeFlag" Name="Integer32" />
             </p:TypeAnnotation>
           </Pad>
-          <Node Bounds="1115,118,81,19" Id="Mfn0fx3qLinLOMscBrikAC">
+          <Node Bounds="1115,272,81,19" Id="Mfn0fx3qLinLOMscBrikAC">
             <p:NodeReference LastCategoryFullName="Stride.Buffers.ReadBack" LastDependency="VL.Stride.Runtime.vl">
               <Choice Kind="NodeFlag" Name="Node" Fixed="true" />
               <Choice Kind="ProcessAppFlag" Name="ReadBackFloat" />
@@ -35,7 +53,7 @@
             <Pin Id="PNCfuEM3RrPPCPLgA2I5aV" Name="Elements Per Buffer Structure" Kind="InputPin" />
             <Pin Id="LDlirRpM2fgLyvPrnbonkS" Name="Output" Kind="OutputPin" />
           </Node>
-          <Pad Id="OSGVyknly0bPm5YcvzOC1X" Comment="" Bounds="1117,192,49,264" ShowValueBox="true" isIOBox="true">
+          <Pad Id="OSGVyknly0bPm5YcvzOC1X" Comment="Ages" Bounds="1117,346,49,264" ShowValueBox="true" isIOBox="true">
             <p:ValueBoxSettings>
               <p:maximum p:Type="Single">1</p:maximum>
               <p:maxvisibleentries p:Type="Int32">32</p:maxvisibleentries>
@@ -76,7 +94,7 @@
               <p:buttonmode p:Assembly="VL.UI.Forms" p:Type="VL.HDE.PatchEditor.Editors.ButtonModeEnum">Bang</p:buttonmode>
             </p:ValueBoxSettings>
           </Pad>
-          <Pad Id="I2SSbFBJWEUN91ALHQhYb3" Bounds="467,229,148,19" ShowValueBox="true" isIOBox="true" Value="Available Indices Buffer">
+          <Pad Id="I2SSbFBJWEUN91ALHQhYb3" Bounds="467,383,148,19" ShowValueBox="true" isIOBox="true" Value="Available Indices Buffer">
             <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
               <Choice Kind="TypeFlag" Name="String" />
             </p:TypeAnnotation>
@@ -98,7 +116,7 @@
               <p:precision p:Type="Int32">4</p:precision>
             </p:ValueBoxSettings>
           </Pad>
-          <Pad Id="SZkJuLygMBbPJZwiDg3LPq" Bounds="216,805,204,111" ShowValueBox="true" isIOBox="true" Value="Initialize the system:&#xD;&#xA;- Kills all the particles (LifeTime=-1) &#xD;&#xA;-Appends all the indices to the available Indices Buffer">
+          <Pad Id="SZkJuLygMBbPJZwiDg3LPq" Bounds="41,30,306,134" ShowValueBox="true" isIOBox="true" Value="1. Initialize&#xD;&#xA;&#xD;&#xA;Set every age to -1 and append all 16 indices to the free list.">
             <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
               <Choice Kind="TypeFlag" Name="String" />
             </p:TypeAnnotation>
@@ -107,7 +125,7 @@
               <p:stringtype p:Assembly="VL.Core" p:Type="VL.Core.StringType">Comment</p:stringtype>
             </p:ValueBoxSettings>
           </Pad>
-          <Pad Id="U257j2Ml2aFQOLT5zNuV2s" Bounds="493,789,200,111" ShowValueBox="true" isIOBox="true" Value="Emit one Element:&#xD;&#xA;- Consumes one index from the Available Indices Buffer&#xD;&#xA;- Writes the correspondent Element with LifeTime=0 (which makes it alive)">
+          <Pad Id="U257j2Ml2aFQOLT5zNuV2s" Bounds="381,30,306,134" ShowValueBox="true" isIOBox="true" Value="2. Emit once&#xD;&#xA;&#xD;&#xA;Consume a free index and set its age to 0. A nonnegative age marks a live particle.">
             <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
               <Choice Kind="TypeFlag" Name="String" />
             </p:TypeAnnotation>
@@ -116,7 +134,7 @@
               <p:stringtype p:Assembly="VL.Core" p:Type="VL.Core.StringType">Comment</p:stringtype>
             </p:ValueBoxSettings>
           </Pad>
-          <Pad Id="MepLxw9ImSGLyLj5IPt1Cs" Bounds="879,783,204,123" ShowValueBox="true" isIOBox="true" Value="Updates Elements:&#xD;&#xA;- Integrates LifeTime&#xD;&#xA;- If new LifeTime &gt; then LifeSpan: kills the element (LifeTime=-1 and add its index to the available ones">
+          <Pad Id="MepLxw9ImSGLyLj5IPt1Cs" Bounds="730,30,306,134" ShowValueBox="true" isIOBox="true" Value="3. Update&#xD;&#xA;&#xD;&#xA;Advance each live age by Time Step. When the age exceeds Life Span, return the index to the free list and reset its age to -1.">
             <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
               <Choice Kind="TypeFlag" Name="String" />
             </p:TypeAnnotation>
@@ -125,7 +143,7 @@
               <p:stringtype p:Assembly="VL.Core" p:Type="VL.Core.StringType">Comment</p:stringtype>
             </p:ValueBoxSettings>
           </Pad>
-          <Pad Id="FY37DASfsE1OGE3c5XA7bN" Bounds="98,146,148,19" ShowValueBox="true" isIOBox="true" Value="Element Buffer">
+          <Pad Id="FY37DASfsE1OGE3c5XA7bN" Bounds="98,300,148,19" ShowValueBox="true" isIOBox="true" Value="Element Buffer">
             <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
               <Choice Kind="TypeFlag" Name="String" />
             </p:TypeAnnotation>
@@ -134,7 +152,7 @@
               <p:stringtype p:Assembly="VL.Core" p:Type="VL.Core.StringType">Comment</p:stringtype>
             </p:ValueBoxSettings>
           </Pad>
-          <Node Bounds="939,118,85,19" Id="Ne7piGgEnbGQbWDfFfqWA9">
+          <Node Bounds="939,272,85,19" Id="Ne7piGgEnbGQbWDfFfqWA9">
             <p:NodeReference LastCategoryFullName="Stride.Buffers.ReadBack" LastDependency="VL.Stride.Runtime.vl">
               <Choice Kind="NodeFlag" Name="Node" Fixed="true" />
               <Choice Kind="ProcessAppFlag" Name="ReadBack" />
@@ -147,12 +165,7 @@
             <Pin Id="DHLOYakWC1bMlzl9wbdDbD" Name="Enabled" Kind="InputPin" />
             <Pin Id="GTsN9FRuUdzLTDCmQBclo4" Name="Output" Kind="OutputPin" />
           </Node>
-          <Pad Id="UeWH6I5ndnNPDIfvnLMR9Z" Comment="Element Count" Bounds="211,47,35,15" ShowValueBox="true" isIOBox="true" Value="16">
-            <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
-              <Choice Kind="TypeFlag" Name="Integer32" />
-            </p:TypeAnnotation>
-          </Pad>
-          <Pad Id="Q9dbr4SnMDzLhzOBb4FKYK" Bounds="941,195,41,264" ShowValueBox="true" isIOBox="true" Value="0">
+          <Pad Id="Q9dbr4SnMDzLhzOBb4FKYK" Comment="Index storage" Bounds="941,349,41,264" ShowValueBox="true" isIOBox="true" Value="0">
             <p:TypeAnnotation LastCategoryFullName="Collections" LastDependency="VL.CoreLib.vl">
               <Choice Kind="TypeFlag" Name="Spread" />
               <p:TypeArguments>
@@ -166,7 +179,7 @@
               <p:maxvisibleentries p:Type="Int32">16</p:maxvisibleentries>
             </p:ValueBoxSettings>
           </Pad>
-          <Node Bounds="939,151,83,26" Id="Mj2npY5TpcrMqetekcWR1J">
+          <Node Bounds="939,305,83,26" Id="Mj2npY5TpcrMqetekcWR1J">
             <p:NodeReference LastCategoryFullName="Collections.Spread" LastDependency="VL.CoreLib.vl">
               <Choice Kind="NodeFlag" Name="Node" Fixed="true" />
               <CategoryReference Kind="RecordType" Name="Spread" />
@@ -175,24 +188,6 @@
             <Pin Id="F32TiqtsJH6P90ucVjuv7B" Name="Input" Kind="StateInputPin" />
             <Pin Id="G5xZm1F67a0LAxRXCZCZHW" Name="Result" Kind="OutputPin" />
           </Node>
-          <Pad Id="NBMHpNomBkZNG8MHekJbOx" Bounds="498,730,35,50" ShowValueBox="true" isIOBox="true" Value="1.">
-            <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
-              <Choice Kind="TypeFlag" Name="String" />
-            </p:TypeAnnotation>
-            <p:ValueBoxSettings>
-              <p:fontsize p:Type="Int32">24</p:fontsize>
-              <p:stringtype p:Assembly="VL.Core" p:Type="VL.Core.StringType">Comment</p:stringtype>
-            </p:ValueBoxSettings>
-          </Pad>
-          <Pad Id="GZVxTZT6KGpOlVaF4ZaLIA" Bounds="871,725,35,50" ShowValueBox="true" isIOBox="true" Value="2.">
-            <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
-              <Choice Kind="TypeFlag" Name="String" />
-            </p:TypeAnnotation>
-            <p:ValueBoxSettings>
-              <p:fontsize p:Type="Int32">24</p:fontsize>
-              <p:stringtype p:Assembly="VL.Core" p:Type="VL.Core.StringType">Comment</p:stringtype>
-            </p:ValueBoxSettings>
-          </Pad>
           <Node Bounds="204,1477,44,19" Id="I6FRMcjmiwjLvHI4x7fm7w">
             <p:NodeReference LastCategoryFullName="Stride.Rendering" LastDependency="VL.Stride.Runtime.vl">
               <Choice Kind="NodeFlag" Name="Node" Fixed="true" />
@@ -206,7 +201,7 @@
             <Pin Id="Px2Zxhdsym4Ly5Foq6d8Td" Name="Input 2" Kind="InputPin" />
             <Pin Id="CPaMD6MuwPRP2t1TxMoStt" Name="Output" Kind="OutputPin" />
           </Node>
-          <Node Bounds="93,169,85,19" Id="Pq6pUBGlQKIPesyyXCuTCd">
+          <Node Bounds="93,323,85,19" Id="Pq6pUBGlQKIPesyyXCuTCd">
             <p:NodeReference LastCategoryFullName="Stride.Buffers" LastDependency="VL.Stride.Runtime.vl">
               <Choice Kind="NodeFlag" Name="Node" Fixed="true" />
               <Choice Kind="ProcessAppFlag" Name="ComputeBuffer" />
@@ -606,7 +601,7 @@
             <Pin Id="JFQp2o3DFxFQdvoa8KILFz" Name="Last Error" Kind="OutputPin" />
             <Pin Id="BN67xKZib1HQRall4dNfWk" Name="Shader Code" Kind="OutputPin" />
           </Node>
-          <Node Bounds="462,285,160,19" Id="UtzRPwv0lp6MTyrSoSZzLL">
+          <Node Bounds="462,439,160,19" Id="UtzRPwv0lp6MTyrSoSZzLL">
             <p:NodeReference LastCategoryFullName="Fuse.Core.ComputeShader" LastDependency="VL.Fuse.vl">
               <Choice Kind="NodeFlag" Name="Node" Fixed="true" />
               <Choice Kind="ProcessAppFlag" Name="AppendBuffer" />
@@ -623,12 +618,12 @@
             <Pin Id="HLWSKvH2OHCNjhSxrtbtmi" Name="Number Of Elements" Kind="OutputPin" />
             <Pin Id="FsKhvp5kgyjLm0TVmkeo9r" Name="Reset" Kind="OutputPin" />
           </Node>
-          <Pad Id="VwnARnH6pGtOoiaIEPYH5y" Comment="Number Of Elements" Bounds="639,332,35,15" ShowValueBox="true" isIOBox="true">
+          <Pad Id="VwnARnH6pGtOoiaIEPYH5y" Comment="Number Of Elements" Bounds="639,486,35,15" ShowValueBox="true" isIOBox="true">
             <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
               <Choice Kind="TypeFlag" Name="Integer32" />
             </p:TypeAnnotation>
           </Pad>
-          <Pad Id="OgDxG4uHoQZO4HF48Gtppd" SlotId="Iu0nY1zqeMnPJV9u6TseFo" Bounds="1117,100" />
+          <Pad Id="OgDxG4uHoQZO4HF48Gtppd" SlotId="Iu0nY1zqeMnPJV9u6TseFo" Bounds="1117,254" />
           <Node Bounds="521,1337,98,19" Id="Vr1U4E5PPi6LnUpgZAv2Bk">
             <p:NodeReference LastCategoryFullName="Fuse.Core.StrideIntegration" LastDependency="VL.Fuse.vl">
               <Choice Kind="NodeFlag" Name="Node" Fixed="true" />
@@ -648,7 +643,7 @@
               <Choice Kind="TypeFlag" Name="Integer32" />
             </p:TypeAnnotation>
           </Pad>
-          <Pad Id="Dye1AEmRtPgO8ES9JxCwcT" Bounds="513,263" isIOBox="true">
+          <Pad Id="Dye1AEmRtPgO8ES9JxCwcT" Bounds="513,417" isIOBox="true">
             <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
               <Choice Kind="TypeFlag" Name="Integer32" />
             </p:TypeAnnotation>
@@ -674,25 +669,25 @@
             <Pin Id="VnQgvAUiur6PVkfgn7vT5J" Name="Input" Kind="InputPin" />
             <Pin Id="EWDf7YDgp6jPl6I2QLZ8xl" Name="Output" Kind="OutputPin" />
           </Node>
-          <ControlPoint Id="AWJoNJwgJpZLRIEdG0RBBD" Bounds="278,373" />
-          <ControlPoint Id="KVT1dpK1UWTO54JYngjbsH" Bounds="1149,513" />
-          <ControlPoint Id="VtvwPe3RX5xLVPwh9LeKKH" Bounds="1093,483" />
-          <ControlPoint Id="UVPBodslcu1PrJNfwDLHUE" Bounds="602,339" />
-          <ControlPoint Id="AjomG0TvKBnLKYXXlA6XYF" Bounds="572,320" />
-          <ControlPoint Id="J1WN4DUt2KPNJwr9bzm0bz" Bounds="301,359" />
-          <Pad Id="CtYJvtnEAFlLuwrBQKDmaY" Comment="Element Count" Bounds="42,45,35,15" ShowValueBox="true" isIOBox="true" Value="16">
+          <ControlPoint Id="AWJoNJwgJpZLRIEdG0RBBD" Bounds="278,527" />
+          <ControlPoint Id="KVT1dpK1UWTO54JYngjbsH" Bounds="1149,667" />
+          <ControlPoint Id="VtvwPe3RX5xLVPwh9LeKKH" Bounds="1093,637" />
+          <ControlPoint Id="UVPBodslcu1PrJNfwDLHUE" Bounds="602,493" />
+          <ControlPoint Id="AjomG0TvKBnLKYXXlA6XYF" Bounds="572,474" />
+          <ControlPoint Id="J1WN4DUt2KPNJwr9bzm0bz" Bounds="301,513" />
+          <Pad Id="CtYJvtnEAFlLuwrBQKDmaY" Comment="Element Count" Bounds="42,199,35,15" ShowValueBox="true" isIOBox="true" Value="16">
             <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
               <Choice Kind="TypeFlag" Name="Integer32" />
             </p:TypeAnnotation>
           </Pad>
-          <Pad Id="DDjgIDsHEQ0N9K6xDK0Hy6" SlotId="RRDohSxUZF9LUi1NfGouWb" Bounds="41,96" />
+          <Pad Id="DDjgIDsHEQ0N9K6xDK0Hy6" SlotId="RRDohSxUZF9LUi1NfGouWb" Bounds="41,250" />
           <Pad Id="SgW8G28cz5ULTJevmBQwJr" SlotId="RRDohSxUZF9LUi1NfGouWb" Bounds="203,1300" />
-          <Pad Id="H5ADNFxkX9OMyYXJFPXcmU" SlotId="RRDohSxUZF9LUi1NfGouWb" Bounds="461,256" />
-          <Pad Id="J7cSaWCOMflNHYKA7XLXpb" SlotId="RRDohSxUZF9LUi1NfGouWb" Bounds="95,144" />
+          <Pad Id="H5ADNFxkX9OMyYXJFPXcmU" SlotId="RRDohSxUZF9LUi1NfGouWb" Bounds="461,410" />
+          <Pad Id="J7cSaWCOMflNHYKA7XLXpb" SlotId="RRDohSxUZF9LUi1NfGouWb" Bounds="95,298" />
           <Pad Id="NK6v6iXz5PnOgPqahNdpFH" SlotId="RRDohSxUZF9LUi1NfGouWb" Bounds="839,1336" />
-          <Pad Id="TKNwaO2p0ffNVdAFhf5S9K" SlotId="RRDohSxUZF9LUi1NfGouWb" Bounds="961,93" />
-          <Pad Id="RMBehQrLwQINk60zvhRQmB" SlotId="RRDohSxUZF9LUi1NfGouWb" Bounds="1154,75" />
-          <Pad Id="RIszCT8QQNDLys6sSOVyah" SlotId="Iu0nY1zqeMnPJV9u6TseFo" Bounds="71,224" />
+          <Pad Id="TKNwaO2p0ffNVdAFhf5S9K" SlotId="RRDohSxUZF9LUi1NfGouWb" Bounds="961,247" />
+          <Pad Id="RMBehQrLwQINk60zvhRQmB" SlotId="RRDohSxUZF9LUi1NfGouWb" Bounds="1154,229" />
+          <Pad Id="RIszCT8QQNDLys6sSOVyah" SlotId="Iu0nY1zqeMnPJV9u6TseFo" Bounds="71,378" />
         </Canvas>
         <Patch Id="Q70h1jUx86tNlITjJTalWv" Name="Create" ParticipatingElements="Jt79aBmgveHNrS4UHGQKNG" />
         <Patch Id="RrKZkc0vQJPQAsOnQ5tciW" Name="Update" />
