@@ -156,6 +156,14 @@ public static class AbstractCreation
             as AbstractShaderNode;
     }
     
+    /// <summary>Reads a structured resource by index. Missing bindings keep GetObject's default.</summary>
+    public static ShaderNode<GpuStruct> ReadBufferObject(NodeContext nodeContext, IBufferInput<GpuStruct> buffer,
+        ShaderNode<int> index, ShaderNode<int> count)
+    {
+        if (buffer == null || index == null || count == null) return null;
+        return new BufferGet<GpuStruct>(nodeContext, buffer, index, null, count);
+    }
+
     public static AbstractShaderNode AbstractBufferGet(
         NodeSubContextFactory theSubContextFactory,
         ChangeableObjectInput<Buffer> theBuffer, 
