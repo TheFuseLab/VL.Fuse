@@ -29,6 +29,19 @@ process forwards the pins to the existing adapter. The C# kernel discovers
 the scalar and vector fields used by the graph and runs the stage. A plain
 attribute graph needs at least one structured field.
 
+For a single stage you can also connect **StructuredBufferResource**
+directly to **Resource** on **ComputeStage (StructuredBuffer)**. Connect
+the stage to **ComputeSystem** and pass the same resource to the renderer.
+Use the explicit group when a second stage depends on the first, as in
+[AttributeToBuffer](../help/Compute%20System/General/Reference%20AttributeToBuffer.vl).
+There the position write must run before the copy to the readback buffer.
+
+To inspect how a buffer becomes geometry, open
+[Create a Mesh](../help/Compute%20System/General/HowTo%20Create%20a%20Mesh.vl).
+Each pair of vertices shares an angle. The last pair repeats the first,
+so nine pairs produce eight sides. **TriangleStrip** joins the rims and
+**CullNone** lets you see the inside. The two rims stay open.
+
 The four Selection examples separate the list of IDs from the work done
 with that list.
 
