@@ -1,5 +1,34 @@
 # Texture help and Fluid2D checks
 
+## Preview 18 follow-up
+
+The shared provider now uses `TypeHelpers.GetPixelFormat` for the actual
+shader node. The internal adapter inside **Resolution (Attribute)** marks
+the size expression in the shader graph. During compilation, a native
+texture stage substitutes its bound dimensions only for registered fields.
+The binding scope restores the previous expression on exit.
+
+Gamma 8 checks on the two migration copies below used the normal format
+selector and UV graph. The test harness enabled the Game of Life seed,
+changed the Fake Fluid dimension pad and recorded the generated shaders
+and GPU readbacks.
+
+- **Game of Life** allocated `R32_SInt` at 256 × 256. All ten recorded
+  comparisons matched, with nonzero cell data at draw 170.
+- **Fake Fluid** allocated `R32_Float` for height and `R32G32B32A32_Float`
+  for the normal map. Both UV expressions and the dispatch guard changed
+  from 512 × 512 to 317 × 193 and back in the same process. The height
+  field ranged from 0 to 1 at each sampled size. The graph still
+  normalizes zero vectors in flat areas. The local normalization control
+  described below was disabled for this test.
+- **Fluid2D** at 1024 × 1024 used two float channels for velocity, one
+  for divergence and pressure, and four for dye. All 516 full-field
+  comparisons and 28 interior checks matched.
+- **Use Average To Diffuse 3D** bound a 128³ `R32_Float` texture. All eight
+  comparisons matched, with nonzero samples after initialization.
+
+## Preview 17 baseline
+
 Tested with Gamma 8, preview `1.1.0-fluid3d.17` (`4b9c7a6e`) and an RTX 5090.
 The nine originals under `help/Compute System/Texture` use the VL stage
 path. Merely using the C# scheduler does not select `TextureKernel`.
@@ -72,7 +101,7 @@ two passes first. Check every exit and assignment target before enabling
 **Writes Every Texel** on a fixed graph. Keep inference conservative for
 editable subpatches.
 
-## Migration issues independent of copying
+## Migration issues observed in preview 17
 
 **Game of Life.** `ComputeTexture.TextureFormat` in the VL provider selects
 a format by component count. It allocates `R32_Float` for integer
@@ -97,10 +126,8 @@ The following isolated controls separated the problems.
 | Feed both UV inputs the bound size each draw | Nonzero | 279,396 |
 | Both | Nonzero, range 0 to 1 | 0 |
 
-For migration, use the bound size for `IdToUV` and the sampling path,
-including after a resize. Guard normalization locally in the graph.
-The measurements above leave the public provider and original help
-patches unchanged.
+Preview 18 supplies the bound size for `IdToUV` and the sampling path.
+Guard normalization locally in the graph when migrating this example.
 
 ## Measurement procedure
 

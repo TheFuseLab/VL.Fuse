@@ -71,6 +71,83 @@ public class TextureKernelTests
     }
 
     [Test]
+    public void TextureFormatFollowsElementTypeIncludingSignedness()
+    {
+        using var app = new ConsoleAppHost(_ => new object(), state => state);
+        using var frame = app.MakeCurrent();
+        var c = new NodeSubContextFactory(NodeContext.CurrentRoot);
+        PixelFormat Format<T>() where T : struct =>
+            TypeHelpers.GetPixelFormat(new TextureAttribute<T>(c.NextSubContext(), "Field", true).ShaderNode);
+
+        Assert.That(Format<int>(), Is.EqualTo(PixelFormat.R32_SInt));
+        Assert.That(Format<uint>(), Is.EqualTo(PixelFormat.R32_UInt));
+        Assert.That(Format<float>(), Is.EqualTo(PixelFormat.R32_Float));
+        Assert.That(Format<Vector2>(), Is.EqualTo(PixelFormat.R32G32_Float));
+        Assert.That(Format<Vector4>(), Is.EqualTo(PixelFormat.R32G32B32A32_Float));
+    }
+
+    [Test]
+    public void CachedResolutionFollowsTheCurrentBindingAndRestoresTheFallback()
+    {
+        using var app = new ConsoleAppHost(_ => new object(), state => state);
+        using var frame = app.MakeCurrent();
+        var c = new NodeSubContextFactory(NodeContext.CurrentRoot);
+        var field = new TextureAttribute<float>(c.NextSubContext(), "Height", true);
+        var fallback = new ValueInput<Int3>(c.NextSubContext()) { Value = new Int3(1) };
+        var adapter = new TextureResolution(c.NextSubContext());
+        adapter.Update(fallback, field, out var output);
+        adapter.Update(fallback, field, out var cached);
+        Assert.That(cached, Is.SameAs(output));
+        var graph = new Group(c.NextSubContext(), [output]);
+        var analysis = new StageAnalysis<ITextureAttribute>(graph);
+        Assert.That(analysis.Fields[0].Attribute, Is.SameAs(field));
+        Assert.That(analysis.Fields[0].Writes, Is.False);
+        var first = new Int3(512, 512, 1);
+        var resized = new Int3(317, 193, 1);
+        var volume = new Int3(37, 25, 19);
+        using (var outer = new StageBindingScope())
+        {
+            analysis.BindGlobals(outer, c, first, null);
+            Assert.That(output.ID, Is.EqualTo(new ConstantValue<Int3>(first).ID));
+            using (var inner = new StageBindingScope())
+            {
+                analysis.BindGlobals(inner, c, volume, null);
+                Assert.That(output.ID, Is.EqualTo(new ConstantValue<Int3>(volume).ID));
+            }
+            Assert.That(output.ID, Is.EqualTo(new ConstantValue<Int3>(first).ID));
+        }
+        Assert.That(output.ID, Is.EqualTo(fallback.ID));
+        using (var next = new StageBindingScope())
+        {
+            analysis.BindGlobals(next, c, resized, null);
+            Assert.That(output.ID, Is.EqualTo(new ConstantValue<Int3>(resized).ID));
+        }
+        Assert.That(output.ID, Is.EqualTo(fallback.ID));
+        Assert.That(fallback.Value, Is.EqualTo(new Int3(1)));
+    }
+
+    [Test]
+    public void ExternalTextureResolutionDoesNotInheritTheSizeOfASameNamedField()
+    {
+        using var app = new ConsoleAppHost(_ => new object(), state => state);
+        using var frame = app.MakeCurrent();
+        var c = new NodeSubContextFactory(NodeContext.CurrentRoot);
+        var owned = new TextureAttribute<float>(c.NextSubContext(), "Field", true);
+        var external = new TextureAttribute<float>(c.NextSubContext(), "Field", true);
+        // OverRideByTexture removes the registration and replaces the input.
+        external.RemoveProperty("ComputeSystemAttribute");
+        external.SetInput(new ConstantValue<float>(1));
+        var adapter = new TextureResolution(c.NextSubContext());
+        var fallback = new ConstantValue<Int3>(new Int3(32, 64, 1));
+        adapter.Update(fallback, external, out var size);
+        var graph = new Group(c.NextSubContext(), [owned, size]);
+        var analysis = new StageAnalysis<ITextureAttribute>(graph);
+        using var scope = new StageBindingScope();
+        analysis.BindGlobals(scope, c, new Int3(512, 512, 1), null);
+        Assert.That(size.ID, Is.EqualTo(fallback.ID));
+    }
+
+    [Test]
     public void FullGridPreservesSkippedTexelsUnlessAllStoresAreGuaranteed()
     {
         using var app = new ConsoleAppHost(_ => new object(), state => state);

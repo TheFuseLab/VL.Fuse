@@ -20,6 +20,20 @@ frame unless scheduling is external. A changed ticket, changed resource
 allocation or explicit invalidation can trigger a rebuild. A steady graph
 can keep drawing while **Has Changed** is false.
 
+## Texture formats and resolution
+
+`TextureResource` selects the format from the field's shader type. For example,
+`int`, `uint` and `float` use `R32_SInt`, `R32_UInt` and `R32_Float` respectively.
+Both sides of a double-buffered field use the same format. The native kernel
+checks the actual view against the shader type before dispatch.
+
+Use **Resolution (Attribute)** when computing UVs from a texture field. The
+native texture stage supplies its bound width, height and depth when compiling
+the graph. A resize rebinds the stage, including cached UV expressions.
+External textures and buffer attributes retain their VL resolution input.
+For a resize, update the resource's **Dimension** pin and keep any explicit
+grid dimensions in sync with it.
+
 ## Full texture writes
 
 The shared `TextureKernel` can skip the copy from a double-buffered

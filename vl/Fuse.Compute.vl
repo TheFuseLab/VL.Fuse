@@ -41172,7 +41172,7 @@
     ************************ Resolution (Attribute) ************************
 
 -->
-      <Node Name="Resolution (Attribute)" Bounds="312,361" Id="RvQiSfC5Hl8QQERnIB6rFc" Summary="Gets the value of a buffer at the given index.">
+      <Node Name="Resolution (Attribute)" Bounds="312,361" Id="RvQiSfC5Hl8QQERnIB6rFc" Summary="Returns the attribute resolution in texels or buffer elements.">
         <p:NodeReference LastCategoryFullName="Primitive" LastDependency="builtin">
           <Choice Kind="ContainerDefinition" Name="Process" />
         </p:NodeReference>
@@ -41249,14 +41249,14 @@
             </Node>
             <Pad Id="HnrChXGrVbIQAXfPSBmStO" Comment="" Bounds="807,607,35,43" ShowValueBox="true" isIOBox="true" />
             <Pad Id="ChCQrAHkfoMQMBjXKQBq51" Comment="Success" Bounds="558,605,35,35" ShowValueBox="true" isIOBox="true" />
-            <Node Bounds="674,671,74,19" Id="VqrrAGYNmkmNol034qIiyn">
-              <p:NodeReference LastCategoryFullName="Fuse.Util" LastDependency="Fuse.Core.vl">
+            <Node Bounds="674,671,107,19" Id="VqrrAGYNmkmNol034qIiyn">
+              <p:NodeReference LastCategoryFullName="Fuse.Compute.Experimental" LastDependency="Fuse.Compute.Experimental.vl">
                 <Choice Kind="NodeFlag" Name="Node" Fixed="true" />
-                <Choice Kind="ProcessAppFlag" Name="AddToGraph" />
+                <Choice Kind="ProcessAppFlag" Name="TextureResolution" />
               </p:NodeReference>
               <Pin Id="AG9wKtELukNPO0SeD9sxwJ" Name="Node Context" Kind="InputPin" IsHidden="true" />
-              <Pin Id="FZHgTNmMUgaLaYjIhDvKo7" Name="The Main" Kind="InputPin" />
-              <Pin Id="FPTKBE97N3RLMnT0Tpag6x" Name="Input" Kind="InputPin" />
+              <Pin Id="FZHgTNmMUgaLaYjIhDvKo7" Name="Fallback" Kind="InputPin" />
+              <Pin Id="FPTKBE97N3RLMnT0Tpag6x" Name="Attribute" Kind="InputPin" />
               <Pin Id="MimZW3IkpI1Mg9CNifmiS4" Name="Output" Kind="OutputPin" />
             </Node>
           </Canvas>
@@ -48998,42 +48998,9 @@
         </p:NodeReference>
         <Patch Id="MY3YgkJITEuNmAnMjal3Ff">
           <Canvas Id="Fvh1eyMw6eeQcZkQuhaxls" CanvasType="Group">
-            <Node Bounds="839,593,105,19" Id="PNnkY9yr3mXL2pbnPugTWK">
-              <p:NodeReference LastCategoryFullName="Control" LastDependency="VL.CoreLib.vl">
-                <Choice Kind="NodeFlag" Name="Node" Fixed="true" />
-                <Choice Kind="OperationCallFlag" Name="Switch" />
-                <CategoryReference Kind="Category" Name="Control" NeedsToBeDirectParent="true">
-                  <p:OuterCategoryReference Kind="Category" NeedsToBeDirectParent="true" />
-                </CategoryReference>
-              </p:NodeReference>
-              <Pin Id="K5ivkcu3hTINKzCjn1YxpR" Name="Index" Kind="InputPin" />
-              <Pin Id="B4hHvQCjf33QNfGHGxnBwM" Name="Input" Kind="InputPin" />
-              <Pin Id="Qd1XbZUGgXKLjZD8JmbIsK" Name="Input 2" Kind="InputPin" />
-              <Pin Id="NhZqGNkiwOTNXkoUFwFx5v" Name="Output" Kind="OutputPin" />
-              <Pin Id="Oz847BXIQyhLhgBQ4U3313" Name="Input 3" Kind="InputPin" />
-              <Pin Id="UpmzJdwKFitMAS4qfrNI6L" Name="Input 4" Kind="InputPin" />
-              <Pin Id="H2G5fet1VRoMac3cJEXyQJ" Name="Input 5" Kind="InputPin" />
-            </Node>
-            <Pad Id="TCJCVxGwmHBP5k3Dol0IN7" Comment="" Bounds="990,506,173,15" ShowValueBox="true" isIOBox="true" Value="R32_Float">
-              <p:TypeAnnotation LastCategoryFullName="Stride.API.Graphics" LastDependency="VL.Stride.Runtime.vl">
-                <Choice Kind="TypeFlag" Name="PixelFormat" />
-              </p:TypeAnnotation>
-            </Pad>
-            <Pad Id="BAcNofJRqlFO92VSlKG0Rq" Comment="" Bounds="991,531,173,15" ShowValueBox="true" isIOBox="true" Value="R32G32_Float">
-              <p:TypeAnnotation LastCategoryFullName="Stride.API.Graphics" LastDependency="VL.Stride.Runtime.vl">
-                <Choice Kind="TypeFlag" Name="PixelFormat" />
-              </p:TypeAnnotation>
-            </Pad>
-            <Pad Id="MvMQ54fyLKXMG3o2o1ZiXG" Comment="" Bounds="992,557,173,15" ShowValueBox="true" isIOBox="true" Value="R32G32B32A32_Float">
-              <p:TypeAnnotation LastCategoryFullName="Stride.API.Graphics" LastDependency="VL.Stride.Runtime.vl">
-                <Choice Kind="TypeFlag" Name="PixelFormat" />
-              </p:TypeAnnotation>
-            </Pad>
             <ControlPoint Id="G649jWdLt4ILnh8RjTKipl" Bounds="841,461" />
-            <ControlPoint Id="BgaSnnKi2xhOTS7qst59vC" Bounds="841,667" />
-            <ControlPoint Id="EFYZefRQOJtQJl1affL0GR" Bounds="882,559" />
-            <ControlPoint Id="AyTOMpILgHVM8reOVq9yZc" Bounds="901,579" />
-            <Overlay Id="F8AI3FzVCbVN6bxADIz3pF" Name="GetTextureFormat (Internal)" Bounds="811,385,397,319">
+            <ControlPoint Id="BgaSnnKi2xhOTS7qst59vC" Bounds="841,564" />
+            <Overlay Id="F8AI3FzVCbVN6bxADIz3pF" Name="TextureFormat (Internal)" Bounds="811,385,215,221">
               <p:ColorIndex p:Type="Int32">1</p:ColorIndex>
             </Overlay>
             <Overlay Id="LP8PPXg0RypP6E2Gzo5UOA" Name="GetDimension (Internal)" Bounds="471,385,320,273">
@@ -49084,11 +49051,11 @@
                 <Choice Kind="TypeFlag" Name="TextureDimension" />
               </p:TypeAnnotation>
             </Pad>
-            <Node Bounds="839,501,80,19" Id="Ra3JdNJhvQHQC2tPAVpYuD">
+            <Node Bounds="839,501,85,19" Id="Ra3JdNJhvQHQC2tPAVpYuD">
               <p:NodeReference LastCategoryFullName="Fuse.Util.TypeHelpers" LastDependency="Fuse.Core.vl" OverloadStrategy="AllPinsThatAreNotCommon">
                 <Choice Kind="NodeFlag" Name="Node" Fixed="true" />
                 <CategoryReference Kind="Category" Name="TypeHelpers" />
-                <Choice Kind="OperationCallFlag" Name="GetDimension" />
+                <Choice Kind="OperationCallFlag" Name="GetPixelFormat" />
                 <PinReference Kind="InputPin" Name="Abstract Shader Node" />
               </p:NodeReference>
               <Pin Id="N2LUftCcjN1QEQt1uzw3q8" Name="Abstract Shader Node" Kind="InputPin" />
@@ -49331,12 +49298,9 @@
             <Pin Id="NzQCakrbG7TOuR2Gp3qBlZ" MergeId="92550" Name="The Value" Kind="InputPin" />
             <Pin Id="JEmTX5eO4cPNku5EwEmrHN" MergeId="92551" Name="Output" Kind="OutputPin" />
           </Patch>
-          <Link Id="VCSLRLzM4RUL1lNYvz7ldl" Ids="MvMQ54fyLKXMG3o2o1ZiXG,H2G5fet1VRoMac3cJEXyQJ" />
           <Link Id="Se7ac1jyYs7NKpcExdK53m" Ids="NzQCakrbG7TOuR2Gp3qBlZ,G649jWdLt4ILnh8RjTKipl" IsHidden="true" />
           <Link Id="OGMaUBWK135LseSfCoEXhp" Ids="BgaSnnKi2xhOTS7qst59vC,JEmTX5eO4cPNku5EwEmrHN" IsHidden="true" />
-          <Link Id="Sl8tLxET1wTPKEPdcCkF6A" Ids="NhZqGNkiwOTNXkoUFwFx5v,BgaSnnKi2xhOTS7qst59vC" />
-          <Link Id="Bk6VUMKBoQwNOlUNkwXUQv" Ids="TCJCVxGwmHBP5k3Dol0IN7,EFYZefRQOJtQJl1affL0GR,Qd1XbZUGgXKLjZD8JmbIsK" />
-          <Link Id="UWqfjPinOLkNTK8EbDFW9J" Ids="BAcNofJRqlFO92VSlKG0Rq,AyTOMpILgHVM8reOVq9yZc,Oz847BXIQyhLhgBQ4U3313" />
+          <Link Id="Sl8tLxET1wTPKEPdcCkF6A" Ids="BBcovfdo3ITNcRLMN7fcEn,BgaSnnKi2xhOTS7qst59vC" />
           <Link Id="NfeqNem6IdKNYlkhCAOfFw" Ids="AyDtAARdUBZPWIfRuI90Z2,V38wmZi0ZQcPJuglAqo7HO" IsHidden="true" />
           <Link Id="JsXEtVTdnwkNvQFAMorH4o" Ids="P4wl2Jm8IodQDkXfTKFhv6,EWs8vkVEm6uLcSL1cwTD8c" />
           <Link Id="Q1bg9fxncfdNrr5FQl47OA" Ids="MGdUek9JZiYOlnU54PNSds,P5VW4p5Q7WSQJ3eCJOf86g" />
@@ -49346,7 +49310,6 @@
           <Link Id="GaTrZzxaROCNJS8FF3UVYH" Ids="NqAHNzM5ee7Net7nll8cda,Kre504JezeWNcRAuWJJR8B" />
           <Link Id="SSZfcKCmV43Ptg2pfF3lnF" Ids="UdTtbMDKldQNNYraH7blQc,HygrS9hhzQzM1LKOjgxOaq" />
           <Link Id="PwPk03jRJeVOOrs6l5Cjnh" Ids="G649jWdLt4ILnh8RjTKipl,N2LUftCcjN1QEQt1uzw3q8" />
-          <Link Id="I8Q37y3ArNLLBg9xoPEMzD" Ids="BBcovfdo3ITNcRLMN7fcEn,K5ivkcu3hTINKzCjn1YxpR" />
           <Patch Id="NwhRe4vNuIaMKYTvgQFyJi" Name="CreateTexture (Internal)" ParticipatingElements="D4Utav5wRw5MfTWTDxWq5e,QV7mA07J5zfQZoYHwbo1Di,AqbTBjqwbaKQYQUTbSvVMK,Huyc0oSAJELOZRqoAb7gLn,VgZNicOk0RZN1syXoVlmjV,Ojz29EgMTbRQWNIN80m3TS,QFnpXmHKto9OydFX1RDaj9,D2RKMezNIEtNKGMzwB5jkb,VaLljIz7rEKOA01oYADm5z,LV7Kjq4Qc7OMAhDnee4m9n,GpCEKk3irA7NYDds28Y0XS,UCQRMQ3hxKqO5IBdrdYxDq,P9PZEMeicdCQT9Nma8T7ju,KzEIgAa8NeILkKIMavBMXp,QyE5e0cw88RQTB1Z1KYAxr,PbvGNgrSmeNMdT9V3ALowG,F5pc8oApss6QAlBglCk7Tp,HIXGGUPGAjKPO4qr2RDjsw,STl1aY5IFP8LrN9cV0h7fa,Oinvg7gD23ZMRoyxj5AWTV">
             <Pin Id="Ebg6BbEPyP6NQxUfXGIxqk" MergeId="59332" Name="Output 2" Kind="OutputPin" />
             <Pin Id="QaySpIVapH4NDYbdX6nyz3" MergeId="59334" Name="The Value" Kind="InputPin" />

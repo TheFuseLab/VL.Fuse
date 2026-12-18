@@ -50,6 +50,40 @@ public class ComputePublicApiTests
     }
 
     [Test]
+    public void TextureProviderUsesTheTypedFormatAndKeepsResolutionPins()
+    {
+        var canvas = XElement.Load(Path.Combine(Root, "vl", "Fuse.Compute.vl")).Element("Patch").Element("Canvas");
+        var provider = Definition(canvas, "ComputeTexture").Element("Patch");
+        var format = provider.Elements("Patch").Single(p => (string)p.Attribute("Name") == "TextureFormat (Internal)");
+        var calls = provider.Element("Canvas").Elements("Node");
+        var getFormat = calls.Single(n => n.Element(Property + "NodeReference").Elements("Choice")
+            .Any(c => (string)c.Attribute("Name") == "GetPixelFormat"));
+        string Pin(XElement owner, string name) =>
+            (string)owner.Elements("Pin").Single(p => (string)p.Attribute("Name") == name).Attribute("Id");
+        var links = provider.Elements("Link").Select(l => ((string)l.Attribute("Ids")).Split(',')).ToArray();
+        void AssertConnected(string source, string target)
+        {
+            var controls = provider.Element("Canvas").Elements("ControlPoint").Select(c => (string)c.Attribute("Id"));
+            for (var i = 0; i < links.Length; i++)
+            {
+                source = links.Single(l => l[0] == source).Last();
+                if (!controls.Contains(source)) break;
+            }
+            Assert.That(source, Is.EqualTo(target));
+        }
+        AssertConnected(Pin(format, "The Value"), Pin(getFormat, "Abstract Shader Node"));
+        AssertConnected(Pin(getFormat, "Result"), Pin(format, "Output"));
+
+        var resolution = Definition(canvas, "Resolution (Attribute)").Element("Patch");
+        var update = resolution.Elements("Patch").Single(p => (string)p.Attribute("Name") == "Update");
+        Assert.That(update.Elements("Pin").Select(p => (string)p.Attribute("Name")),
+            Is.EqualTo(new[] { "Attribute", "Resolution" }));
+        var adapter = resolution.Descendants(Property + "NodeReference")
+            .Single(r => r.Elements("Choice").Any(c => (string)c.Attribute("Name") == "TextureResolution"));
+        Assert.That((string)adapter.Attribute("LastDependency"), Is.EqualTo("Fuse.Compute.Experimental.vl"));
+    }
+
+    [Test]
     public void ComputeSystemPreservesTheConcreteOutputAndSchedulesOnlyOnce()
     {
         var canvas = XElement.Load(Path.Combine(Root, "vl", "Fuse.Compute.vl")).Element("Patch").Element("Canvas");

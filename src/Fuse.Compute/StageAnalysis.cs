@@ -19,6 +19,7 @@ internal sealed class StageAnalysis<TField> where TField : class, IAttribute
     public IReadOnlyList<Field> Fields { get; }
     public IReadOnlyList<DynamicIndex> Indices { get; }
     private readonly IAttribute[] _globals;
+    private readonly TextureResolution.Size[] _resolutions;
     internal bool UsesGlobalIndex { get; }
     internal bool ReachesTextureStores { get; }
     internal StageRenderers Renderers { get; }
@@ -31,6 +32,7 @@ internal sealed class StageAnalysis<TField> where TField : class, IAttribute
         graph.PreOrderVisit(visitor, new HashSet<AbstractShaderNode>(ReferenceEqualityComparer.Instance));
         Indices = visitor.Indices.ToArray();
         _globals = visitor.Globals.ToArray();
+        _resolutions = visitor.Resolutions.Where(visitor.OwnsField).ToArray();
         UsesGlobalIndex = _globals.Any(g => g.Name == "Index");
         Renderers = visitor.Renderers;
         ReachesTextureStores = visitor.ReachesTextureStores && Renderers.IsEmpty;
@@ -55,6 +57,7 @@ internal sealed class StageAnalysis<TField> where TField : class, IAttribute
     internal void BindGlobals(StageBindingScope scope, NodeSubContextFactory contexts, Int3 size, ShaderNode<Int3> write)
     {
         _iteration = null;
+        foreach (var resolution in _resolutions) scope.BindResolution(resolution, size);
         foreach (var attribute in _globals) BindGlobal(attribute, scope, contexts, size, write);
     }
 
@@ -101,6 +104,9 @@ internal sealed class StageAnalysis<TField> where TField : class, IAttribute
         foreach (var index in visitor.Indices)
             if (!Indices.Any(existing => ReferenceEquals(existing, index)))
                 scope.BindIndices([index], read, write);
+        foreach (var resolution in visitor.Resolutions)
+            if (visitor.OwnsField(resolution) && !_resolutions.Contains(resolution))
+                scope.BindResolution(resolution, size);
         return output;
     }
 
@@ -112,7 +118,12 @@ internal sealed class StageAnalysis<TField> where TField : class, IAttribute
         public readonly HashSet<IAttribute> Writes = new(ReferenceEqualityComparer.Instance);
         public readonly List<DynamicIndex> Indices = new();
         public readonly List<IAttribute> Globals = new();
+        public readonly List<TextureResolution.Size> Resolutions = new();
         public readonly StageRenderers Renderers = new();
+
+        // OverRideByTexture removes the field registration. Its input can have a
+        // different extent even when another field in this stage has the same name.
+        public bool OwnsField(TextureResolution.Size resolution) => _seen.Contains(resolution.Field);
 
         public void Visit(AbstractShaderNode node, int recursionLevel)
         {
@@ -134,6 +145,8 @@ internal sealed class StageAnalysis<TField> where TField : class, IAttribute
                 }
 
             if (node is DynamicIndex index) Indices.Add(index);
+            if (typeof(TField) == typeof(ITextureAttribute) && node is TextureResolution.Size resolution)
+                Resolutions.Add(resolution);
             Renderers.Collect(node, stage);
 
             if (node is not IShaderWrite write) return;
@@ -194,16 +207,24 @@ internal sealed class StageBindingScope : IDisposable
     internal DeclareValue<Int3> Index;
     internal DeclareValue<Vector3> Scale;
     internal DeclareValue<float> DeltaTime;
-    private readonly List<(DynamicIndex Index, ShaderNode<Int3> Input)> _indices = new();
+    private readonly List<(PassThroughNode<Int3> Node, ShaderNode<Int3> Input)> _bindings = new();
     private readonly List<(IAttribute Field, AbstractShaderNode Input, TextureInput Texture)> _fields = new();
 
     public void BindIndices(IReadOnlyList<DynamicIndex> indices, ShaderNode<Int3> read, ShaderNode<Int3> write)
     {
         foreach (var index in indices)
         {
-            _indices.Add((index, index.Input));
-            SetIndex(index, index.UseReadIndex ? read : write);
+            BindInput(index, index.UseReadIndex ? read : write);
         }
+    }
+
+    public void BindResolution(TextureResolution.Size resolution, Int3 size) =>
+        BindInput(resolution, new ConstantValue<Int3>(size));
+
+    private void BindInput(PassThroughNode<Int3> node, ShaderNode<Int3> input)
+    {
+        _bindings.Add((node, node.Input));
+        SetInput(node, input);
     }
 
     public void BindField(IAttribute field, AbstractShaderNode value, TextureInput texture = null)
@@ -220,12 +241,13 @@ internal sealed class StageBindingScope : IDisposable
             if (field is ITextureAttribute attribute) attribute.TextureInput = texture;
             field.InputAbstract = input;
         }
-        foreach (var (index, input) in _indices) SetIndex(index, input);
+        for (int i = _bindings.Count - 1; i >= 0; --i)
+            SetInput(_bindings[i].Node, _bindings[i].Input);
     }
 
-    private static void SetIndex(DynamicIndex index, ShaderNode<Int3> input)
+    private static void SetInput(PassThroughNode<Int3> node, ShaderNode<Int3> input)
     {
-        index.Input = input;
-        index.SetInputs([input]);
+        node.Input = input;
+        node.SetInputs([input]);
     }
 }
