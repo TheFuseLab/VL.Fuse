@@ -62,6 +62,21 @@ tracer without a velocity input, a renderer dependency in the simulation
 group or a missing velocity writer keeps the group together. Leave the switch
 off if a pre-projection stage must read freshly advected dye.
 
+### Preserve detail with MacCormack
+
+On the `FluidEntity` for `Density (Fluid3D)` or `Color (Fluid3D)`, turn on
+**MacCormack** to reduce smoothing. It defaults to off. Keep **Dye Last**
+on in Dissolve and try disabling both **MacCormack** switches. Reset and
+compare the thin edges of the two trails. Turn both switches back on to
+restore the example. Velocity and temperature keep linear transport.
+
+Open `Advect3D` to see `SampleLevel` feed `MacCormackDye` before the existing
+dissipation and reset logic. This option assumes the standard Fluid3D
+velocity and obstacle textures, a spatially uniform Forward and a stationary
+grid. A nonzero cell offset selects linear sampling for that step. The
+correction adds texture reads inside the current dispatch. It allocates no
+extra volume. See [measurements and boundary handling](FluidTransport.md#bounded-maccormack-in-fluid3d).
+
 ### Transfer fluid velocity to particles
 
 Connect the velocity texture from `GetTexture`, the solver's **Grid Space** and

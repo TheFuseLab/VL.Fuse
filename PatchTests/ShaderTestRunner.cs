@@ -11,6 +11,14 @@ internal static class ShaderTestRunner
     // RWStructuredBuffer<float4> at u0, optional StructuredBuffer<float4> at t0.
     public static float[] RunFloat4(string shader, int count, float[] input = null, int groups = 1,
         params (int Elements, int Stride)[] scratch)
+        => Run(shader, count, input, groups, scratch, null);
+
+    public static float[] RunWithTextures(string shader, int count,
+        System.Action<Device, SharpDX.DisposeCollector> bind)
+        => Run(shader, count, null, 1, [], bind);
+
+    private static float[] Run(string shader, int count, float[] input, int groups,
+        (int Elements, int Stride)[] scratch, System.Action<Device, SharpDX.DisposeCollector> bind)
     {
         using var compiled = ShaderBytecode.Compile(shader, "main", "cs_5_0", ShaderFlags.WarningsAreErrors);
         using var device = new Device(DriverType.Warp);
@@ -37,6 +45,7 @@ internal static class ShaderTestRunner
             context.ComputeShader.SetUnorderedAccessView(i + 1, resources.Collect(new UnorderedAccessView(device, storage)));
         }
         if (inputView != null) context.ComputeShader.SetShaderResource(0, inputView);
+        bind?.Invoke(device, resources);
         context.Dispatch(groups, 1, 1);
         context.CopyResource(output, staging);
         var actual = new float[count * 4];

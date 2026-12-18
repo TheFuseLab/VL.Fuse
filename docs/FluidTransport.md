@@ -222,3 +222,64 @@ Switching on after step 30 retained the accumulated trails. The count of
 nonzero density cells went from 141,332 to 148,318 and then 155,014.
 Glowing Fluid, Fluid Introduction and the velocity-only Using Fluid3D with
 Particles also ran through step 30 with finite sampled solver fields.
+
+## Bounded MacCormack in Fluid3D
+
+Preview `1.1.0-fluid3d.13` adds an opt-in **MacCormack** input to
+`FluidEntity`. Dissolve enables it independently on Density and DYE. Both
+use projected velocity with **Dye Last** on. Leave it on to isolate the
+interpolation change. The two switches do not alter the pressure solve.
+
+In [Advect3D](../vl/Fuse.Simulation.vl), the ordinary linear sample is the
+undamped forward estimate. For a cell x, trace to x + dt v(x) and use
+trilinear weights there. At each of the eight surrounding cells q, sample
+the original tracer at q − dt v(q). Their weighted sum estimates the reverse
+transport. This reconstructs the provisional field locally in one dispatch.
+The [shader](../src/Fuse.Compute/MacCormackDye.cs) needs more texture reads
+but no separate forward volume. Each entity supplies its own uniform time
+scale dt. The two traces use Euler integration.
+
+Add half the original minus reverse difference to the forward estimate.
+Accept the result only when all components are finite and within the
+componentwise range of the eight original donors at x − dt v(x). RGBA
+shares one decision. Density is independent. Use the original linear sample
+for rejected corrections, shifted grids, incomplete interpolation neighborhoods
+or blocked samples. The obstacle checks cover the sampled footprints. They
+do not trace the entire segment through thin obstacles. Apply dissipation
+and reset once, downstream of the correction.
+
+### Gamma 8 comparison
+
+Start Dissolve from reset at 128 × 128 × 64 with a fixed 60 Hz clock.
+Compare both switches off with both on, leaving all other defaults unchanged.
+Read back the final texture of each field after step 90. For the edge metric,
+divide the L2 norm of all one-cell differences along X, Y and Z by the L2
+norm of the field. Omit alpha for RGB. A higher ratio indicates more local
+contrast and can also reflect noise.
+
+| Field | Linear edge metric | MacCormack edge metric | Linear sum | MacCormack sum |
+| --- | ---: | ---: | ---: | ---: |
+| Density | 0.4532 | 0.5366 | 8553.01 | 8839.16 |
+| RGB | 0.4604 | 0.5427 | 6572.63 | 6814.97 |
+
+Velocity was bit-identical at steps 29, 30 and 90. With both switches off,
+Density and DYE also matched preview 11 exactly at those steps. Switching
+on after step 30 preserved the accumulated trails. These measurements do
+not establish conservation or GPU execution time.
+
+Independently reconstruct step 30 with float32 trilinear interpolation
+from step 29 and the projected velocity at step 30, using the same Forward
+and Dissipation values as above. In the corrected run, 5,506 cells with
+density above 0.0001 and XY radius below 1.62 were outside the sources.
+After undoing dissipation, relative L2 residuals were 0.047% for density
+and 0.050% for RGBA. No component exceeded the donor range by more than
+0.00002. [DyeCorrectionTests](../PatchTests/DyeCorrectionTests.cs) also
+exercise a half-cell shift, an obstacle, a plateau in a single color channel
+and a nonzero grid offset using D3D11 WARP.
+
+For an obstacle check, force MacCormack on in a test export of Fluid
+Introduction at 128³. At step 30 all 198,146 obstacle cells had zero density
+and zero RGBA. The number of nonzero density cells grew from 36,962 at
+step 3 to 172,360 at step 30. Check the texture readback as well as export
+success. Stride compiles the compute shader at runtime. Keep texture loads
+in typed local variables to avoid ambiguous vector arithmetic in SDSL.

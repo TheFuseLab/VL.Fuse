@@ -87,6 +87,82 @@ public class FluidAdvectionTests
     }
 
     [Test]
+    public void MacCormackIsOptInBeforeDissipationAndOnlyEnabledOnDissolveTracers()
+    {
+        var root = Path.GetFullPath(Path.Combine(TestContext.CurrentContext.TestDirectory, "../../../.."));
+        var doc = XElement.Load(Path.Combine(root, "vl", "Fuse.Simulation.vl"));
+        XElement Operation(string node, string operation) => doc.Descendants("Node")
+            .Single(n => (string)n.Attribute("Name") == node).Element("Patch").Elements("Patch")
+            .Single(p => (string)p.Attribute("Name") == operation);
+        static XElement Pin(XElement n, string name) =>
+            n.Elements("Pin").Single(p => (string)p.Attribute("Name") == name);
+        static string Process(XElement n) => (string)n.Element(XName.Get("NodeReference", "property"))
+            ?.Elements("Choice").LastOrDefault()?.Attribute("Name");
+        static XElement Source(XElement graph, XElement pin)
+        {
+            var id = graph.Descendants("Link").Select(l => ((string)l.Attribute("Ids")).Split(','))
+                .Single(ids => ids[^1] == (string)pin.Attribute("Id"))[0];
+            return graph.Descendants().Single(n => (string)n.Attribute("Id") == id);
+        }
+
+        var advect = Operation("Advect3D", "Update");
+        foreach (var operation in new[] { advect, Operation("FluidEntity", "Update"),
+                     Operation("FluidEntity (Spectral)", "SetSimulation") })
+            Assert.That((string)Pin(operation, "MacCormack").Attribute("DefaultValue"), Is.EqualTo("False"));
+        var graph = advect.Parent;
+        var correction = graph.Descendants("Node").Single(n => Process(n) == "MacCormackDye");
+        var sample = Source(graph, Pin(correction, "Linear"));
+        Assert.That(Process(sample.Parent), Is.EqualTo("SampleLevel"));
+        var consumers = graph.Descendants("Link").Select(l => ((string)l.Attribute("Ids")).Split(','))
+            .Where(ids => ids[0] == (string)sample.Attribute("Id")).ToArray();
+        Assert.That(consumers, Has.Length.EqualTo(1), "Dissipation must not bypass correction.");
+
+        var example = XElement.Load(Path.Combine(root, "help/Fluid/3d/Example Dissolve Particles Spheres.vl"));
+        var active = example.Descendants("Node").Where(n => Process(n) == "FluidEntity")
+            .Where(n => n.Elements("Pin").Any(p => (string)p.Attribute("Name") == "MacCormack"))
+            .Where(n => (string)Source(example, Pin(n, "MacCormack")).Attribute("Value") == "True")
+            .Select(n => Process(Source(example, Pin(n, "Attribute")).Parent));
+        Assert.That(active, Is.EquivalentTo(new[] { "Density (Fluid3D)", "Color (Fluid3D)" }));
+    }
+
+    [Test]
+    public void MacCormackOnlyCorrectsTheTwoPassiveFieldsAndCachesTheGraph()
+    {
+        using var host = new ConsoleAppHost(context => null, state => state);
+        using var frame = host.MakeCurrent();
+        var c = new NodeSubContextFactory(NodeContext.CurrentRoot);
+        Check<float>("Density", true);
+        Check<Vector4>("DYE", true);
+        Check<Vector4>("Velocity", false);
+        Check<float>("Temperature", false);
+
+        void Check<T>(string name, bool correct) where T : struct
+        {
+            var node = new MacCormackDye<T>(c.NextSubContext());
+            var target = new TextureAttribute<T>(c.NextSubContext(), name, true);
+            var input = new TextureFunction<T>(c.NextSubContext(), "SampleLevel", target,
+                [new SamplerInput(c.NextSubContext()), new ConstantValue<Vector3>(Vector3.Zero),
+                    new ConstantValue<float>(0)], null);
+            var step = new ConstantValue<float>(0.1f);
+            node.Update(input, step, null, false, out var off);
+            Assert.That(off, Is.SameAs(input));
+            node.Update(input, step, null, true, out var on);
+            Assert.That(ReferenceEquals(on, input), Is.EqualTo(!correct), name);
+            node.Update(input, step, null, true, out var cached);
+            Assert.That(cached, Is.SameAs(on));
+            if (!correct) return;
+
+            var graph = new AssignValue<T>(c.NextSubContext(), target, on);
+            var fields = new StageAnalysis<ITextureAttribute>(graph, "AdvectDye").Fields;
+            Assert.That(fields.Where(f => f.Writes).Select(f => f.Attribute.Name), Is.EqualTo(new[] { name }));
+            Assert.That(fields.Where(f => !f.Writes).Select(f => f.Attribute.Name),
+                Is.EquivalentTo(new[] { "Velocity", "Obstacle" }));
+            node.Update(input, step, null, false, out var restored);
+            Assert.That(restored, Is.SameAs(input));
+        }
+    }
+
+    [Test]
     public void NoExtraPassForVelocityOnlyOrInseparableWrites()
     {
         using var host = new ConsoleAppHost(context => null, state => state);
