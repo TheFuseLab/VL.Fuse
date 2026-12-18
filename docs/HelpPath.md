@@ -490,6 +490,17 @@ Start with **Write To Texture**. Compare **Use Sample** and **Use Average** with
 | Displace a plane with a fading texture trail | [HowTo Fake Fluid](../help/Compute%20System/Texture/HowTo%20Fake%20Fluid.vl) | `Fake Fluid` | Set Height to 0, then restore 1.3. Compare the red trail, the normals and the moving surface. Open the local Liquid process to inspect the feedback. |
 | Transport dye in a 2D velocity field | [HowTo Fluid Simulation](../help/Compute%20System/Texture/HowTo%20Fluid%20Simulation.vl) | `Fluid Simulation` | Set Dye transport to 0 and restore 20. Open the local Fluid2D process for the pressure projection and ApplyFluid2D for dye transport. |
 
+## Explore 3D fluids and particle coupling
+
+Start with **Fluid Introduction** to see how the fields fit together. **Glowing Fluid** animates the sources. **Using Fluid3D with Particles** reads the velocity field into a separate particle simulation. **Dissolve Particles Spheres** combines both ideas. In the last two examples, ComputeSystem updates the fluid before the particle stages. Both use a fixed fluid step of 1/60 s per update.
+
+| Task | Help patch | Search in Learn | Try this |
+| --- | --- | --- | --- |
+| See how two sources feed density and color into a 3D fluid grid | [Explanation Fluid Introduction](../help/Fluid/3d/Explanation%20Fluid%20Introduction.vl) | `Fluid Introduction` | Change the cyan Density from 2 to 0 and restore 2. Compare the red and cyan plumes. Follow the fields through FluidEntity and Fluid3D. Iteration Count controls the pressure solve. |
+| Make glowing trails with moving fluid sources | [Example Glowing Fluid](../help/Fluid/3d/Example%20Glowing%20Fluid.vl) | `Glowing Fluid` | Change Orbit Radius from 1.65 to 0.8. Restore 1.65 and pulse Simulation Reset. Follow the two SDFOperator calls for color and the BlendOperator for velocity. |
+| Steer particles with a fluid velocity texture | [Example Using Fluid3D with Particles](../help/Fluid/3d/Example%20Using%20Fluid3D%20with%20Particles.vl) | `Using Fluid3D with Particles` | Set Strength on Texture3DForceField to 0. Observe the next generation of particles, then restore 0.24. Toggle Show Obstacles to reveal the obstacle field. Show Volume draws the velocity field. |
+| Dissolve two spheres into particle trails | [Example Dissolve Particles Spheres](../help/Fluid/3d/Example%20Dissolve%20Particles%20Spheres.vl) | `Dissolve Particles Spheres` | Set Strength on Texture3DForceField to 0 for one orbit and restore 0.27. The emitters still trace a ring at zero strength. Compare its smooth edges with the uneven trails at 0.27. Follow SphereEmitter and AgeOverLifeTime to see when each particle grows and fades. |
+
 ## Continue into rendering and simulation
 
 These are follow-up examples. Start with the small graph before exploring the larger scenes. For simulations, compare new events after restoring a control. Earlier state can persist.
