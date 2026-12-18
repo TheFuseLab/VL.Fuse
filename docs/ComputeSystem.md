@@ -110,6 +110,9 @@ If you assemble the stages yourself, drive **Matched Projection** on
 `Divergence3D` and `Pressure3D` from the same Boolean. Keep `Project3D` after
 the pressure iterations. See the [projection measurements](FluidTransport.md#matched-pressure-projection)
 for the wall treatment and limits.
+The [GPU timing comparison](FluidTransport.md#pressure-iteration-budget)
+supports keeping ten iterations in both examples. Try six in Dissolve
+when reducing pressure cost matters more than the remaining divergence.
 
 ### Transfer fluid velocity to particles
 

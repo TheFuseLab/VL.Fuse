@@ -400,3 +400,88 @@ In Fluid Introduction at 128³ with its default velocity trace and ten
 iterations, the RMS residual at step 30 fell by 86.3% over the fluid cells
 and by 90.2% over the 109,526 fluid cells directly next to a solid.
 All 198,146 solid cells held zero velocity and zero density in both runs.
+
+## Pressure iteration budget
+
+Keep **Iteration Count** at 10 for these two examples with **Matched Projection**
+on. Six is an option for Dissolve when the pressure stage has a tight budget.
+The pressure pass gets cheaper, but timing the complete fluid step does not
+show a reliable improvement for Dissolve at six. In Fluid Introduction the
+residual at six is more sensitive to the observation time.
+
+### Measurement
+
+* Run the Gamma 8 exports of preview 16 at a fixed 60 Hz simulation clock.
+  Keep the original inputs, including strength 0.81 in Dissolve. Restart each
+  example for every fixed count and the original ten-iteration solver.
+  Read back the velocity after projection at steps 90 and 360. Check finite
+  fields and zero density and velocity in solids.
+* Compute RMS divergence from centered half differences in **stored grid
+  units**. Multiply the Dissolve numbers by six to compare with the inverse
+  seconds above. Use the same central cylinder for Dissolve and all fluid
+  cells for Introduction. Wall samples use fluid cells sharing a face with
+  a solid. The last column is the largest residual as a percentage of the
+  original solver at the same time and location, across both snapshots,
+  the main region, all fluid cells and the wall samples.
+* For timing, use D3D11 timestamp queries on the immediate context of the
+  RTX 5090. Mark the start of the first texture kernel and the end of each
+  stage, including all iterations before the pressure end marker. Check the
+  disjoint flag and timestamp frequency per frame. Collect queries twelve
+  frames later. Each of 128 blocks in frames 121–1144 contains one of each
+  count in rotating order. Verify the actual count at dispatch. No volume
+  readbacks occur in this interval. Measure field quality separately since
+  changing iterations every step affects the simulation history.
+* Times are medians. Projection includes divergence, pressure and velocity
+  correction. Fluid covers all texture stages including buoyancy when
+  present. It excludes particle simulation, presentation and rendering.
+  The variation of other stages can exceed the pressure savings. These
+  numbers are specific to this workload and device.
+
+### Dissolve Particles Spheres, 128 × 128 × 64
+
+| Iterations | Pressure µs | Projection µs | Fluid ms | RMS 1.5 s | RMS 6 s | Wall RMS 6 s | Worst vs original |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 2 | 20.1 | 44.0 | 1.640 | 0.01385 | 0.01540 | 0.00287 | 19.67% |
+| 4 | 39.6 | 63.5 | 1.599 | 0.00595 | 0.00668 | 0.00220 | 8.15% |
+| 5 | 49.2 | 73.2 | 1.633 | 0.00452 | 0.00518 | 0.00133 | 6.00% |
+| 6 | 58.9 | 82.3 | 1.686 | 0.00358 | 0.00416 | 0.00082 | 4.82% |
+| 8 | 77.8 | 101.3 | 1.748 | 0.00244 | 0.00300 | 0.00049 | 3.48% |
+| 10 | 95.7 | 119.4 | 1.635 | 0.00178 | 0.00226 | 0.00036 | 2.62% |
+| 12 | 113.8 | 137.4 | 1.763 | 0.00139 | 0.00180 | 0.00027 | 2.08% |
+| 16 | 149.2 | 172.6 | 1.790 | 0.00100 | 0.00125 | 0.00018 | 1.44% |
+
+### Fluid Introduction, 128 × 128 × 128
+
+| Iterations | Pressure µs | Projection µs | Fluid ms | RMS 1.5 s | RMS 6 s | Wall RMS 6 s | Worst vs original |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 2 | 33.7 | 79.0 | 1.507 | 0.01150 | 0.01330 | 0.01458 | 17.56% |
+| 4 | 63.4 | 108.6 | 1.523 | 0.00609 | 0.00804 | 0.00877 | 9.70% |
+| 5 | 77.6 | 123.2 | 1.536 | 0.00633 | 0.00584 | 0.00549 | 9.67% |
+| 6 | 92.1 | 136.9 | 1.637 | 0.00572 | 0.00485 | 0.00453 | 8.74% |
+| 8 | 121.6 | 166.8 | 1.650 | 0.00344 | 0.00416 | 0.00400 | 5.26% |
+| 10 | 147.7 | 193.5 | 1.674 | 0.00270 | 0.00328 | 0.00290 | 4.13% |
+| 12 | 178.3 | 223.8 | 1.639 | 0.00237 | 0.00248 | 0.00237 | 3.62% |
+| 16 | 235.2 | 279.1 | 1.715 | 0.00173 | 0.00193 | 0.00184 | 2.65% |
+
+### Choosing the count
+
+At six iterations the median paired change in the **whole fluid step**
+relative to ten was +15 µs for Dissolve and −55 µs for Introduction.
+The respective 95% bootstrap intervals were −73 to +85 µs and −71 to
+−22 µs. Take the median of within-block differences, then resample the
+128 blocks with replacement 2,000 times. These intervals describe variation
+within one run. Other GPU workloads and clock changes can move them.
+
+For this comparison we targeted at least a 95% reduction in RMS
+divergence against the original solver at both observation times and in
+all measured regions. This is a working target for these examples. The
+lowest tested counts meeting it are six in Dissolve and nine in Introduction.
+A separate fixed-count check in Introduction gave worst ratios of 6.41%
+at seven and 3.95% at nine. Neither was part of the interleaved timing
+run. At nine the wall residual after six seconds was 0.00327 compared
+with 0.00290 at ten. Two snapshots cannot guarantee the same ordering
+at other times or on other grids.
+
+The next performance target is `ApplyOperators` before advection. At
+ten iterations it took 1.120 ms in Dissolve and 0.685 ms in Introduction
+compared with 0.096 and 0.148 ms for pressure.
