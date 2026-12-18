@@ -494,6 +494,8 @@ Start with **Write To Texture**. Compare **Use Sample** and **Use Average** with
 
 Start with **Fluid Introduction** to see how the fields fit together. **Glowing Fluid** animates the sources. **Using Fluid3D with Particles** reads the velocity field into a separate particle simulation. **Dissolve Particles Spheres** combines both ideas. In the last two examples, ComputeSystem updates the fluid before the particle stages. Both use a fixed fluid step of 1/60 s per update.
 
+For the two particle time steps and a comparison with `EulerAccel`, press F1 on `IntegrationStage` or open [HowTo Use Simulation Stage](../help/Particles/Simulation/HowTo%20Use%20Simulation%20Stage.vl).
+
 Both particle examples use `IntegrationStage` in `DirectVelocity` mode. Particle motion and age use the frame delta. In **Using Fluid3D with Particles**, `Texture3DForceField` writes velocity in `Pre Integration`. Leave `Force` open to use that value. In **Dissolve Particles Spheres**, follow `Vector` through `Limit` to `Force`. This caps speed at 3.5 before moving each particle. In this mode, `Force` supplies velocity directly, independent of mass.
 
 Follow `IsAlive.Not` to the renderer’s `Skip` pin. Expired particles disappear even if the buffer still contains a position and velocity. On the next update, `EmissionStage` can reuse the slot immediately. A new particle starts at age zero and takes its first step in that same update.
@@ -515,5 +517,6 @@ These are follow-up examples. Start with the small graph before exploring the la
 | Use a Fuse expression in Stride | [HowTo Use Fuse To ShaderFx](../help/General/HowTo%20Use%20Fuse%20To%20ShaderFx.vl) | `ShaderFx` | Follow ToShaderFX to Pixel Root and then MeshRenderer. Toggle Torus to compare the flat surface with a curved mesh, then turn it off. |
 | Inspect thread indices | [Explanation Compute Introduction](../help/Introduction/Explanation%20Compute%20Introduction.vl) | `Compute introduction` | In the lower ComputeGraph1D, change Thread Group Size from 4 to 8. At index 4, ReadBack changes from (4, 0) to (4, 4). Restore 4. |
 | Explore particle lifetime | [HowTo Use ParticleSystem](../help/Introduction/HowTo%20Use%20ParticleSystem.vl) | `ParticleSystem` | Emit two bursts and compare how long they last. |
+| Compare acceleration and prescribed velocity | [HowTo Use Simulation Stage](../help/Particles/Simulation/HowTo%20Use%20Simulation%20Stage.vl) | `Simulation Stage` | On IntegrationStage, switch Integration Mode from EulerAccel to DirectVelocity. New particles now move at the field velocity immediately. After three seconds, restore EulerAccel. Trace Step Size and Step Size Age back to TimeDifference. |
 | Explore a complete GPU scene | [Reference What is Fuse](../help/Introduction/Overview/Reference%20What%20is%20Fuse.vl) | `What is Fuse Overview` | Find the texture that carries wave state between updates. |
 | Follow motion through a fluid and particle system | [Example Fuse Hero Image](../help/General/Example%20Fuse%20Hero%20Image.vl) | `Hero` | Trace the velocity field to Texture3DForceField. |
