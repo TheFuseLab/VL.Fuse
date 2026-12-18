@@ -20,6 +20,7 @@ internal sealed class StageAnalysis<TField> where TField : class, IAttribute
     public IReadOnlyList<DynamicIndex> Indices { get; }
     private readonly IAttribute[] _globals;
     internal bool UsesGlobalIndex { get; }
+    internal bool ReachesTextureStores { get; }
     internal StageRenderers Renderers { get; }
     private ValueInput<int> _iteration;
 
@@ -32,6 +33,7 @@ internal sealed class StageAnalysis<TField> where TField : class, IAttribute
         _globals = visitor.Globals.ToArray();
         UsesGlobalIndex = _globals.Any(g => g.Name == "Index");
         Renderers = visitor.Renderers;
+        ReachesTextureStores = visitor.ReachesTextureStores && Renderers.IsEmpty;
 
         // Resolve aliases by identity before merging the backing field by name.
         // An overridden attribute can have the same name as a resource member.
@@ -104,6 +106,7 @@ internal sealed class StageAnalysis<TField> where TField : class, IAttribute
 
     private sealed class AccessVisitor(string stage) : IShaderNodeVisitor
     {
+        public bool ReachesTextureStores = typeof(TField) == typeof(ITextureAttribute);
         public readonly List<IAttribute> Attributes = new();
         private readonly HashSet<IAttribute> _seen = new(ReferenceEqualityComparer.Instance);
         public readonly HashSet<IAttribute> Writes = new(ReferenceEqualityComparer.Instance);
@@ -113,6 +116,8 @@ internal sealed class StageAnalysis<TField> where TField : class, IAttribute
 
         public void Visit(AbstractShaderNode node, int recursionLevel)
         {
+            if (ReachesTextureStores && !TextureWriteCoverage.FallsThrough(node))
+                ReachesTextureStores = false;
             if (node is CollectIndices && recursionLevel != 0)
                 throw new NotSupportedException($"{stage} embeds a selection producer. Bind SelectIndices as a separate structured stage.");
             if (node.Property.TryGetValue("ComputeSystemAttribute", out var attributes))
@@ -143,6 +148,9 @@ internal sealed class StageAnalysis<TField> where TField : class, IAttribute
                 target = alias.Source;
             }
             if (target is IAttribute field && !field.IsOverridden) Writes.Add(field);
+            // An assignment to an arbitrary l-value could redirect the write index.
+            if (ReachesTextureStores && !TextureWriteCoverage.IsLocalTarget(target))
+                ReachesTextureStores = false;
         }
     }
 }

@@ -58,8 +58,11 @@ public readonly record struct ComputeStageSource(ShaderNode<GpuVoid> Graph, stri
     /// <summary>Opt out of preserving the previous texture only when every output texel reaches its store.</summary>
     public bool WritesEveryTexel { get; init; }
 
-    internal bool PreserveTextureContents =>
-        !WritesEveryTexel || Domain.Boundary.HasValue || Domain.FluidBoundary2D || Region != null;
+    internal bool PreserveTextureContents => MustPreserveTextureContents(false);
+
+    internal bool MustPreserveTextureContents(bool inferredFullWrite) =>
+        Domain.Boundary.HasValue || Domain.FluidBoundary2D || Region != null ||
+        !(WritesEveryTexel || inferredFullWrite);
 
     // The requested amount is a live control. Changing it must not recompile the shader.
     internal int ConsumeLimit { get; init; }

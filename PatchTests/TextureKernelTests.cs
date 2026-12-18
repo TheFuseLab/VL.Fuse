@@ -58,6 +58,7 @@ public class TextureKernelTests
     {
         new DispatchFluidBoundary2D().Update(new ComputeStageSource { WritesEveryTexel = true }, out var source);
         Assert.That(source.PreserveTextureContents, Is.True);
+        Assert.That(source.MustPreserveTextureContents(true), Is.True);
         var domain = source.Domain;
         Assert.That(TextureFields.Plan(domain, new Int3(1024, 1024, 1)), Is.EqualTo(DispatchPlan.Linear(4092)));
         Assert.That(TextureFields.Plan(domain, new Int3(777, 635, 1)), Is.EqualTo(DispatchPlan.Linear(2820)));
@@ -94,6 +95,51 @@ public class TextureKernelTests
         kernel.Update(safe, host, out var ticket, out _, out _, out _, out _);
         kernel.Update(full, host, out var next, out _, out _, out _, out _);
         Assert.That(next, Is.EqualTo(ticket));
+    }
+
+    [Test]
+    public void FullGridInfersStoresOnlyForKnownFallthroughGraphs()
+    {
+        using var app = new ConsoleAppHost(_ => new object(), state => state);
+        using var frame = app.MakeCurrent();
+        var c = new NodeSubContextFactory(NodeContext.CurrentRoot);
+        var field = new TextureAttribute<float>(c.NextSubContext(), "Field", true);
+        var write = new AssignValue<float>(c.NextSubContext(), field, new ConstantValue<float>(1));
+        var source = new ComputeStageSource(write, "Any name", true);
+        var fields = new TextureFields(source);
+        Assert.That(fields.ReachesStores, Is.True);
+        Assert.That(source.MustPreserveTextureContents(fields.ReachesStores), Is.False);
+        Assert.That(source.OnGrid(new Int3(33, 25, 17)).MustPreserveTextureContents(true), Is.False);
+        Assert.That(source.OnBoundary(new Int3(33, 25, 17)).MustPreserveTextureContents(true), Is.True);
+        Assert.That(new TextureFields(source with { WriteAttributes = false }).ReachesStores, Is.False);
+
+        bool FallsThrough(AbstractShaderNode node) => new TextureFields(source with
+        {
+            Graph = new Group(c.NextSubContext(), [node, write])
+        }).ReachesStores;
+        // The epilogue stores the local even when a branch leaves it unchanged.
+        Assert.That(FallsThrough(new Fuse.regions.IfGroup(c.NextSubContext(),
+            new ConstantValue<bool>(false), [write])), Is.True);
+        Assert.That(FallsThrough(new Fuse.regions.IfGroup(c.NextSubContext(),
+            new ConstantValue<bool>(true), [new ReturnVoid(c.NextSubContext())])), Is.False);
+        Assert.That(FallsThrough(new DiscardVoid(c.NextSubContext())), Is.False);
+        Assert.That(FallsThrough(new UnknownExpression(c.NextSubContext())), Is.False);
+        Assert.That(FallsThrough(new AssignValue<Int3>(c.NextSubContext(),
+            new DynamicIndex(c.NextSubContext(), null), new ConstantValue<Int3>(Int3.Zero))), Is.False);
+    }
+
+    private sealed class UnknownExpression(NodeContext context) : ShaderNode<float>(context, "Unknown");
+
+    [Test]
+    public void OnlyTheGeneratedBoundsCheckMayExitTheKernel()
+    {
+        const string prefix = "float helper() { return 1; } override void Compute() { " +
+                              "if (any(streams.DispatchThreadId >= uint3(33, 25, 17))) return;";
+        Assert.That(TextureWriteCoverage.HasNoEarlyExit(prefix + " target[cell] = helper(); }"), Is.True);
+        Assert.That(TextureWriteCoverage.HasNoEarlyExit(prefix + " if (blocked) return; }"), Is.False);
+        Assert.That(TextureWriteCoverage.HasNoEarlyExit(prefix + " discard; }"), Is.False);
+        Assert.That(TextureWriteCoverage.HasNoEarlyExit("#define X return\n" + prefix + " X; }"), Is.False);
+        Assert.That(TextureWriteCoverage.HasNoEarlyExit("override void Compute() { }"), Is.False);
     }
 
     [Test]

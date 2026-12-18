@@ -38,7 +38,7 @@ public sealed class MacCormackDye<T>
         output = _cached;
     }
 
-    private sealed class Correction : ShaderNode<T>
+    private sealed class Correction : ShaderNode<T>, ITextureExpression
     {
         internal readonly ShaderNode<T> Linear;
         internal readonly ShaderNode<float> Forward;

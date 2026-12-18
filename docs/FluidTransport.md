@@ -583,3 +583,46 @@ change should require guaranteed full writes for every affected field,
 including user operators, conditional branches and reset paths. Preserve
 single-buffer snapshots for neighbor reads. The existing per-stage
 **Writes Every Texel** contract is the starting point for that work.
+
+## Automatic texture preservation
+
+Preview `1.1.0-fluid3d.17` makes this decision in the common texture
+kernel. The three stages above qualified in both examples with their
+existing pins. The analysis uses the actual node types and assignment
+targets, independently of stage names. It checks the generated entry
+point once at binding as an additional veto. Rebinding reevaluates that
+check before preparing the new textures.
+
+### Gamma 8 comparison
+
+Use the same RTX 5090, grids and ten pressure iterations as above. In
+the measurement build alternate the previous preservation rule and the
+automatic decision in order A B B A B A A B. Place just two GPU timestamps
+around all fluid texture stages. Use steps 112–335, giving 112 adjacent
+pairs. No field readbacks occur in this interval.
+
+| Example | Previous median ms | Automatic median ms | Paired saving ms | 95% bootstrap interval ms |
+| --- | ---: | ---: | ---: | ---: |
+| Dissolve | 2.063 | 1.606 | 0.370 | 0.207–0.536 |
+| Introduction | 1.699 | 0.943 | 0.797 | 0.662–0.898 |
+
+Savings are the median of within-pair differences. Resample those pairs
+with replacement 2,000 times for the interval. These are GPU timings for
+the fluid step only. They vary with system load.
+
+### Output checks
+
+Independent runs of Introduction can diverge by step 360 even with the
+previous kernel and the same recorded Wanderer path. To isolate the copy
+decision, draw each qualifying stage twice before publishing or swapping
+its output. First draw without preservation. Read the inactive partner,
+then copy the current field to that same partner, repeat the draw with
+unchanged inputs and compare all bytes. Use this check only on these
+side-effect-free double-buffered stages.
+
+At steps 90 and 360 all 28 comparisons matched. Dissolve writes three
+operator fields, one early advection field and two late fields.
+Introduction writes four, two and two respectively. This checks local
+equivalence at those steps. It does not establish deterministic replay
+of the entire simulation. The measurement and duplicate draws are absent
+from the package.

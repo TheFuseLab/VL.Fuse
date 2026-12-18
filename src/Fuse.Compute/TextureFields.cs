@@ -16,6 +16,10 @@ internal sealed class TextureFields
     public void SetIteration(int index) => _analysis.SetIteration(index);
     public StageRenderers Renderers => _analysis.Renderers;
 
+    // The epilogue stores every writable local, including its initial value
+    // on branches that did not assign it. Single-buffer snapshots stay mandatory.
+    internal bool ReachesStores => _source.WriteAttributes && _analysis.ReachesTextureStores;
+
     public TextureFields(ComputeStageSource source)
     {
         _source = source;

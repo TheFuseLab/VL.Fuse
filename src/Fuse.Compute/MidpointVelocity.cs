@@ -37,7 +37,7 @@ public sealed class MidpointVelocity<T>
         output = (ShaderNode<T>)(AbstractShaderNode)_cached;
     }
 
-    private sealed class MidpointSample : ShaderNode<Vector4>
+    private sealed class MidpointSample : ShaderNode<Vector4>, ITextureExpression
     {
         internal readonly TextureFunction<Vector4> Sample;
         internal readonly ShaderNode<float> Forward;

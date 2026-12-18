@@ -123,6 +123,7 @@ public class DispatchDomainTests
         var first = Source(region);
         Assert.That(first.NeedsRebuild(original), Is.True);
         Assert.That(first.PreserveTextureContents, Is.True);
+        Assert.That(first.MustPreserveTextureContents(true), Is.True);
         Assert.That(Source(region).NeedsRebuild(first), Is.False);
         region.Identity = new object();
         var second = Source(region);

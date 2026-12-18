@@ -35,6 +35,7 @@ public sealed class TextureKernel : IDisposable
     private TextureFields _fields;
     private VLComputeEffectShader _effect;
     private string _shader = string.Empty;
+    private bool _fullWrite;
     private int _ticket;
     private long _generation;
     private bool _disposed;
@@ -84,6 +85,7 @@ public sealed class TextureKernel : IDisposable
                 _dispatcher.Groups = plan.Groups;
                 _effect = _dispatcher.Compile(_context, graph, _source.EffectName,
                     plan.Threads, out _shader);
+                _fullWrite = _fields.ReachesStores && TextureWriteCoverage.HasNoEarlyExit(_shader);
             });
             if (_generation != ResourceRegistry.GenerationOf(_host))
                 throw new InvalidOperationException("The texture allocation changed during binding.");
@@ -108,11 +110,10 @@ public sealed class TextureKernel : IDisposable
     private void DispatchOnce(RenderDrawContext context, int iteration)
     {
         // The VL provider can replace its textures without changing the group ticket.
-        var preserve = _source.PreserveTextureContents;
-        if (_generation != ResourceRegistry.GenerationOf(_host) || !_fields.TryPrepare(_host, context.CommandList, preserve))
+        if (_generation != ResourceRegistry.GenerationOf(_host) || !Prepare(context))
         {
             Bind();
-            if (!_fields.TryPrepare(_host, context.CommandList, preserve))
+            if (!Prepare(context))
             {
                 Release();
                 throw new InvalidOperationException("The texture resource changed during binding.");
@@ -126,8 +127,12 @@ public sealed class TextureKernel : IDisposable
         _fields.Renderers.After(context);
     }
 
+    private bool Prepare(RenderDrawContext context) => _fields.TryPrepare(_host, context.CommandList,
+        _source.MustPreserveTextureContents(_fullWrite));
+
     private void Release()
     {
+        _fullWrite = false;
         _effect?.Dispose();
         _effect = null;
         _fields?.Release();

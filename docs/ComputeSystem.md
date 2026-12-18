@@ -20,6 +20,22 @@ frame unless scheduling is external. A changed ticket, changed resource
 allocation or explicit invalidation can trigger a rebuild. A steady graph
 can keep drawing while **Has Changed** is false.
 
+## Full texture writes
+
+The shared `TextureKernel` can skip the copy from a double-buffered
+texture into its inactive partner. With **Writes Every Texel** off, the
+kernel now checks the graph at binding time. For a full grid of known
+nodes it loads each local from the current texture and stores the result
+after the graph. A conditional assignment may leave that local unchanged.
+An early exit can skip the store, so the kernel keeps the copy in that case.
+
+Unknown nodes, renderer hooks and unrecognized shader bodies keep the
+conservative default. Enabling **Writes Every Texel** explicitly still
+promises that every in-bounds thread reaches all its stores. Only make
+that promise for graphs you control. Boundaries and Compute Graph regions
+always retain preservation. Single-buffer neighbor reads still use a snapshot.
+See the [Fluid3D measurements](FluidTransport.md#automatic-texture-preservation).
+
 ## Fluid3D
 
 Open `Fuse.Simulation.Fluid.3D.Fluid3D` to inspect the solver. Its operator and
