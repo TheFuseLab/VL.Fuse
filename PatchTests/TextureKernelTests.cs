@@ -29,6 +29,21 @@ public class TextureKernelTests
         public void SwapTextures(string key) => Swaps.Add(key);
     }
 
+    [TestCase(PixelFormat.R32_SInt, "Texture2D<int>", "RWTexture2D<int>")]
+    [TestCase(PixelFormat.R32_UInt, "Texture2D<uint>", "RWTexture2D<uint>")]
+    [TestCase(PixelFormat.R32G32_SInt, "Texture2D<int2>", "RWTexture2D<int2>")]
+    [TestCase(PixelFormat.R32G32B32A32_UInt, "Texture2D<uint4>", "RWTexture2D<uint4>")]
+    [TestCase(PixelFormat.R32_Float, "Texture2D", "RWTexture2D<float>")]
+    [TestCase(PixelFormat.R8G8B8A8_UNorm, "Texture2D", "RWTexture2D<float4>")]
+    public void IntegerViewsKeepTheirElementTypeInGraphicsAndCompute(
+        PixelFormat format, string graphics, string compute)
+    {
+        Assert.That(TypeHelpers.TextureDeclaration(TextureDimension.Texture2D, 1, format, compute: false),
+            Is.EqualTo(graphics));
+        Assert.That(TypeHelpers.TextureDeclaration(TextureDimension.Texture2D, 1, format, compute: true, writable: true),
+            Is.EqualTo(compute));
+    }
+
     [TestCase(65, 47, 1, 5, 3, 1)]
     [TestCase(33, 25, 17, 5, 4, 5)]
     [TestCase(1, 1, 1, 1, 1, 1)]

@@ -94,6 +94,51 @@ public class TextureHelpTests
         };
     }
 
+    [TestCase("Game of Life", 1)]
+    [TestCase("Write To Texture", 2)]
+    public void TexturePreviewsReadThePublishedResourceAndHaveOpaqueAlpha(string title, int count)
+    {
+        var doc = XElement.Load(Path.Combine(Root, "help/Compute System/Texture", $"HowTo {title}.vl"));
+        var app = doc.Descendants("Node").Single(n => (string)n.Attribute("Name") == "Application").Element("Patch");
+        var nodes = app.Element("Canvas").Elements("Node").ToArray();
+        var source = SourceOf(doc);
+        var previews = nodes.Where(n => Call(n) == "RenderTexture (Fuse)").ToArray();
+        Assert.That(previews, Has.Length.EqualTo(count));
+        var inputs = previews.Select(n => source(n, "Input")).ToArray();
+        foreach (var color in inputs)
+        {
+            Assert.That(Call(color), Is.EqualTo("xyz+w (join)"));
+            Assert.That((float)color.Elements("Pin").Single(p => (string)p.Attribute("Name") == "w")
+                .Attribute("DefaultValue"), Is.EqualTo(1f));
+        }
+
+        var reads = inputs.Select(n => source(n, "xyz")).ToArray();
+        var views = reads.Select(n => source(n, "Texture")).ToArray();
+        Assert.That(views.Select(Call), Is.All.EqualTo("GetTexture"));
+        Assert.That(views.Select(n => source(n, "Resource")),
+            Is.EquivalentTo(nodes.Where(n => Call(n) == "TextureResource")));
+        if (title == "Game of Life")
+        {
+            Assert.That(Call(reads.Single()), Is.EqualTo("TextureGet"));
+            Assert.That(Call(source(views.Single(), "Attribute")), Is.EqualTo("CellData"));
+            return;
+        }
+
+        Assert.That(reads.Select(Call), Is.All.EqualTo("SampleLevel"));
+        var plane = reads.Single(n => Call(source(source(n, "Texture"), "Attribute")) == "NoiseData");
+        Assert.That(Call(source(plane, "Texture Coords")), Is.EqualTo("TexCoord"));
+        var volume = reads.Single(n => Call(source(source(n, "Texture"), "Attribute")) == "NoiseData3D");
+        var coords = source(volume, "Texture Coords");
+        Assert.That(Call(coords), Is.EqualTo("xy+z (join)"));
+        Assert.That(Call(source(coords, "xy")), Is.EqualTo("TexCoord"));
+        var depth = coords.Elements("Pin").Single(p => (string)p.Attribute("Name") == "z");
+        var pad = app.Element("Canvas").Elements("Pad").Single(p => (string)p.Attribute("Comment") == "Z");
+        Assert.That((float)pad.Attribute("Value"), Is.EqualTo(0.5f));
+        Assert.That(app.Elements("Link").Any(w => (string)w.Attribute("Ids") ==
+            $"{pad.Attribute("Id").Value},{depth.Attribute("Id").Value}"), Is.True);
+    }
+
+
     [Test]
     public void LifeSeedsBinaryCellsBeforeCountingNeighbors()
     {

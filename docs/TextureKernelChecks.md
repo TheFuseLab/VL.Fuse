@@ -1,5 +1,25 @@
 # Texture help and Fluid2D checks
 
+## Preview 21
+
+The Game of Life simulation still stores 0 and 1 in an R32_SInt texture.
+The generated pixel shader originally declared a plain Texture2D, which
+defaults to float4. Its read returned black despite valid compute output.
+The graphics declaration now preserves the integer element type, including
+signedness and vector width for the R32 formats supported by Fuse. The
+generated shader for this patch declares Texture2D<int>. Floating-point
+views keep the default graphics declaration.
+
+- In *Game of Life*, check the moving disk and the white cells along its
+  trail. Press Seed and check the new population. TextureGet reads the
+  published cells at texel coordinates and the join supplies alpha 1.
+  The small and large views share one RenderTexture.
+- In *Write To Texture*, turn Run off and change Z from 0.5 to 0.2.
+  Only the right image should change. Set Z back to 0.5 to reproduce
+  the frozen slice, then resume. Both views use SampleLevel with the
+  same UVs. Only the volume receives a third coordinate. Red represents
+  positive noise and negative values appear black.
+
 ## Preview 20
 
 All nine public patches under `help/Compute System/Texture` use the
