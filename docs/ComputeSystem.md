@@ -20,6 +20,30 @@ frame unless scheduling is external. A changed ticket, changed resource
 allocation or explicit invalidation can trigger a rebuild. A steady graph
 can keep drawing while **Has Changed** is false.
 
+## Build a native structured buffer stage
+
+Choose **ComputeStage (StructuredBuffer)** in **Fuse.Compute**. Connect
+**Set** or **Group (GpuVoid)** to **ShaderNode**. Connect the stage and
+**StructuredBufferResource** to **Group (ComputeStage)**. The public VL
+process forwards the pins to the existing adapter. The C# kernel discovers
+the scalar and vector fields used by the graph and runs the stage. A plain
+attribute graph needs at least one structured field.
+
+The four Selection examples separate the list of IDs from the work done
+with that list.
+
+* **Draw Selection Indirect** passes the result of **IndicesSelectStage**
+  to **Indices** on the second **BufferToRenderEntity**.
+* **Select Elements with AppendBuffer** stores positions instead of IDs.
+  **ReadBack** transfers the occupied entries to the CPU for the sphere loop.
+* **Indirect Selection** passes the same list to **IndicesDispatcher** and
+  the second draw. Connect the dispatcher to **Index Provider** on the stage
+  that edits the selected positions and colors. Turning off **Show large hits**
+  leaves that stage running.
+* **Select Indices** clears the list each frame. The selected points
+  accumulate **Age**. **Reset age** enables a separate stage that clears
+  the history for every point.
+
 ## Build a native texture stage
 
 Use **ComputeStage (Texture)** in **Fuse.Compute**. Connect the output of
