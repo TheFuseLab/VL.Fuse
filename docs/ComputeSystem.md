@@ -420,6 +420,20 @@ use the original `ComputeStage` internally.
 
 ## Inspect a particle or model preview
 
+* [Animate Pointcloud](../help/IO/PLY/HowTo%20Animate%20Pointcloud.vl)
+  writes the blended position before integration. The animation flag and
+  particle ID are updated afterwards. Reduce **Period** from 5 to 2 seconds
+  to sweep the band across the tree faster. Restore 5.
+* [Set Probes](../help/Particles/Steering/HowTo%20Set%20Probes.vl)
+  multiplies acceleration by strength and frame duration. Add that change
+  in velocity and the avoidance result to the current velocity before
+  limiting speed. The post-integration graph updates the probe positions.
+* [Wanderer Trails](../help/Particles/Steering/Example%20Wanderer%20Trails.vl)
+  runs `TrailsSimulation` before `LineStripComputeRenderer`. Turn off
+  **Show samples** to see the lines between consecutive followers.
+  **Max Distance** skips segments longer than 0.25 world units. Increase
+  it if the leader travels farther between frames. Restore 0.25 and turn
+  the samples back on.
 * [DrawShader](../help/Particles/Rendering/HowTo%20Render%20Particles%20With%20DrawShader.vl)
   shares 100,000 slots across six draw modes. Choose 1 for sprites or 5
   for boxes. The second switch selects the sprite image.

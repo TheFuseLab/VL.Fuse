@@ -87,6 +87,82 @@ public class ComputeHelpMigrationTests
         return doc.Descendants().Single(n => (string)n.Attribute("Id") == edge[0]);
     }
 
+    private static XElement Application(string relative) => XDocument.Load(Path.Combine(Help, relative + ".vl"))
+        .Descendants("Node").Single(n => (string)n.Attribute("Name") == "Application")
+        .Element("Patch").Element("Canvas");
+
+    [Test]
+    public void AnimatedPointCloudWritesPositionBeforeIntegrationAndFlagsAfterIt()
+    {
+        var canvas = Application("IO/PLY/HowTo Animate Pointcloud");
+        var stage = canvas.Elements("Node").Single(n => Call(n) == "IntegrationStage");
+        Assert.That((string)stage.Elements("Pin").Single(p => (string)p.Attribute("Name") == "Integration Mode")
+            .Attribute("DefaultValue"), Is.EqualTo("DirectVelocity"));
+        var band = canvas.Elements("Node").Single(n => Call(n) == "Distance");
+        var height = Source(band, "Input1").Parent;
+        Assert.That(Call(height), Is.EqualTo("y"));
+        Assert.That(Call(Source(height, "Input").Parent), Is.EqualTo("PLYPosition3"));
+        Assert.That(Call(Source(band, "Input2").Parent), Is.EqualTo("LFO (MinMax)"));
+        var position = Source(stage, "Pre Integration").Parent;
+        Assert.That(Call(Source(position, "The Target").Parent), Is.EqualTo("Position (Particle)"));
+        var post = Source(stage, "Post Integration").Parent;
+        Assert.That(Call(post), Is.EqualTo("Group (GpuVoid)"));
+        Assert.That(Call(Source(Source(post, "Input 2").Parent, "The Target").Parent), Is.EqualTo("Id (Particle)"));
+        var recycler = canvas.Elements("Node").Single(n => Call(n) == "ProbabilityRecycler");
+        var group = canvas.Elements("Node").Single(n => Call(n) == "Group (ComputeStage)" &&
+            Source(n, "Compute Stage 2").Parent == stage);
+        Assert.That(Source(group, "Compute Stage").Parent, Is.SameAs(recycler));
+    }
+
+    [Test]
+    public void ProbesCombineAccelerationAndAvoidanceBeforeLimitingVelocity()
+    {
+        var canvas = Application("Particles/Steering/HowTo Set Probes");
+        var stage = canvas.Elements("Node").Single(n => Call(n) == "IntegrationStage");
+        var velocity = Source(stage, "Pre Integration").Parent;
+        Assert.That(Call(Source(velocity, "The Target").Parent), Is.EqualTo("Velocity (Particle)"));
+        var limit = Source(velocity, "The Source").Parent;
+        Assert.That(Call(limit), Is.EqualTo("Limit"));
+        var sum = Source(limit, "Input").Parent;
+        Assert.That(Call(sum), Is.EqualTo("+"));
+        var terms = new[] { "Input", "Input 2", "Input 3" }.Select(pin => Source(sum, pin).Parent).ToArray();
+        Assert.That(terms.Select(Call), Is.EquivalentTo(new[] { "Velocity (Particle)", "ObstacleAvoidance", "* (Scalar)" }));
+        var acceleration = terms.Single(n => Call(n) == "* (Scalar)");
+        Assert.That(Call(Source(acceleration, "Scalar").Parent), Is.EqualTo("DeltaTime (Global)"));
+        Assert.That(Call(Source(acceleration, "Input").Parent), Is.EqualTo("* (Scalar)"));
+        Assert.That(Call(Source(Source(stage, "Post Integration").Parent, "Input 4").Parent), Is.EqualTo("SetProbes"));
+    }
+
+    [TestCase("Particles/Trails/Reference Trails")]
+    [TestCase("Particles/Steering/Example Wanderer Trails")]
+    public void TrailsUseThePackageSimulationAndItsOwnResources(string relative)
+    {
+        var canvas = Application(relative);
+        var nodes = canvas.Elements("Node").ToArray();
+        var sim = nodes.Single(n => Call(n) == "TrailsSimulation");
+        var reference = sim.Element(Property + "NodeReference");
+        Assert.That((string)reference.Attribute("LastCategoryFullName"), Is.EqualTo("Fuse.Particles"));
+        Assert.That((string)reference.Attribute("LastDependency"), Is.EqualTo("VL.Fuse.vl"));
+        Assert.That(Call(Source(sim, "Follow Emission").Parent), Is.EqualTo("Region (1->1)"));
+        var system = nodes.Single(n => Call(n) == "ComputeSystem");
+        Assert.That(Source(system, "Compute Stage").Parent, Is.SameAs(sim));
+        var lines = nodes.Single(n => Call(n) == "LineStripComputeRenderer");
+        Assert.That(Source(lines, "Resource").Parent, Is.SameAs(sim));
+        var views = nodes.Where(n => Call(n) is "BufferToRenderEntityGroup" or "BufferToRenderEntity")
+            .Select(n => Source(n, "Resource")).ToArray();
+        Assert.That(views.All(v => v.Parent == sim), Is.True);
+        Assert.That(views.Select(v => (string)v.Attribute("Name")), Is.EquivalentTo(new[] { "Lead Resource", "FollowResource" }));
+        if (relative.EndsWith("Wanderer Trails", StringComparison.Ordinal))
+        {
+            Assert.That(Source(system, "Compute Stage 2").Parent, Is.SameAs(lines));
+            Assert.That((float)Source(lines, "Max Distance").Attribute("Value"), Is.EqualTo(0.25f));
+            var samples = views.Single(v => (string)v.Attribute("Name") == "FollowResource");
+            var sampleView = nodes.Single(n => Call(n) == "BufferToRenderEntityGroup" &&
+                Source(n, "Resource") == samples);
+            Assert.That((string)Source(sampleView, "Enabled").Attribute("Value"), Is.EqualTo("True"));
+        }
+    }
+
     [Test]
     public void DebugViewLimitsBothReadbacksAndDrawsTheActualPositionAtAnIdBasedLocation()
     {
