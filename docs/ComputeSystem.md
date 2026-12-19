@@ -40,6 +40,16 @@ In [Seek And Flee](../help/Particles/Steering/HowTo%20Seek%20And%20Flee.vl),
 `SeekPursuit` needs the time multiplier when its result is added directly
 to velocity. `FleeEvade` already includes it.
 
+The steering examples use `IntegrationStage` with **DirectVelocity**. The
+pre-integration graph updates velocity and applies any speed limit. Leave
+**Force** open to keep that velocity. Position advances by velocity times
+the step duration. The existing modes keep their saved indices 0 through
+2. **DirectVelocity** is index 3. **EulerAccel** remains the default.
+
+For mass-based integration, a non-positive, non-finite or subnormal mass
+makes the contribution from division by mass zero. A particle that already
+has velocity can still move.
+
 ## Build a native structured buffer stage
 
 Choose **ComputeStage (StructuredBuffer)** in **Fuse.Compute**. Connect
@@ -168,7 +178,9 @@ continuous field with the dots. Both compute paths keep running.
 Start with `Reference VoronoiTracking`. The ID buffer reserves one slot per
 possible directed edge. Its group count follows the node count and its group
 size comes from `GetMaxNeighbors`. Node IDs and positions are written before
-the search. The edge renderer skips empty slots.
+the search. The edge renderer skips empty slots. When the effective width
+or the number of nodes changes, the lists start empty. Set **RandomSamples**
+above zero to find neighbors again.
 
 In `HowTo Follow Networks`, the first stage initializes the edge IDs, the
 second group builds the network and the last group moves the walkers.
@@ -388,13 +400,31 @@ use the original `ComputeStage` internally.
 * [One Loop Emission](../help/Particles/Emission/Reference%20One%20Loop%20Emission.vl)
   keeps the simulation editable. Open `OneLoopEmissionIntegration` to see
   emission and integration feed one structured pass. In this example
-  the local process passes **Resource** on Update.
+  the local process passes **Resource** on Update. The package process
+  retains its existing Create pin and stores the provider for subsequent
+  updates. Its **GetComputeStage** operation returns the stage held by
+  that provider.
 * [Debug Buffers](../help/Particles/General/HowTo%20Debug%20Buffers.vl)
   compares particle positions with a five-record readback. The two
   inspection fields below it display the stage's error and shader source.
 * [Density Follow](../help/Particles/Steering/HowTo%20Set%20Density%20Follow.vl)
   combines a texture stage in its own resource group with a particle
   simulation.
+
+## Which stage should I use inside a process?
+
+For particle attributes in one structured buffer, build the calculation
+from visible nodes and pass it to **ComputeStage (StructuredBuffer)**.
+Its output implements `IComputeStageProvider`. Feed it to **Group
+(ComputeStage)** or call **GetComputeStage** if an operation needs the
+stage itself. An existing public output inferred as the concrete VL
+`ComputeStage` has a different type. Check its consumers before changing it.
+
+`TrailsSimulation` uses one reset pass per particle buffer. Both set age
+to lifetime. `VoronoiTracking` and `NetworkTrails (NeighborHood)` retain
+their separate buffers for neighbor data. A structured pass reads and
+updates a record in place. If a shader needs the previous values of other
+records, supply a separate snapshot before dispatch.
 
 ## Regression checks
 
@@ -403,11 +433,12 @@ Set `VVVV_EXE` to the executable if using a custom installation.
 
 ```powershell
 dotnet test PatchTests -c Release
-dotnet test VLTests -c Release --filter TestCategory=ComputeSystem
+dotnet test VLTests -c Release --filter "TestCategory=ComputeSystem|TestCategory=Library"
 ```
 
-The second command checks compilation of help patches that reference
-`ComputeSystem`. For a rendering check, open the packaged Fluid3D examples
+The second command compiles the library documents and the help patches
+that reference `ComputeSystem`. It includes processes that the examples
+do not instantiate. For a rendering check, open the packaged Fluid3D examples
 and verify that the fields evolve and that each preview responds to reset.
 In the Node Browser, check that the package exposes one default
 `ComputeSystem` and one default `ComputeStage` under `Fuse.Compute`.
