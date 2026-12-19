@@ -596,6 +596,45 @@ Start with the white lines on the bundled video. Compare the next two examples o
 | Steer existing particles with video motion | [Example Steer Particles with Optical Flow](../help/Particles/Simulation/Example%20Steer%20Particles%20with%20Optical%20Flow.vl) | `Steer Particles with Optical Flow` | Set Strength on Texture2DVectorField from 500 to 0. Particles still appear but stop following the moving edges. Restore 500 and compare their paths. |
 | Compare two ways to advect optical flow | [Example Use Optical Flow](../help/Compute/Texture/Example%20Use%20Optical%20Flow.vl) | `Use Optical Flow` | Turn on Additive. Compare the trails in the Advection window with the current flow. Watch the particles respond to the same selection, then turn Additive off. |
 
+## Rendering particles and instances
+
+For the coordinate chain, start with [Patching a draw shader](#project-a-point-in-a-draw-shader). To choose a shape, compare the two six-way switches. Both use the same order from 0 to 5. The examples below separate the source of the positions from the method used to draw them.
+
+### From points to shaded spheres
+
+| Task | Help patch | Search in Learn | Try this |
+| --- | --- | --- | --- |
+| Draw spheres from mesh vertices | [HowTo Draw sphere imposters](../help/Geometry/HowTo%20Draw%20sphere%20imposters.vl) | `Draw sphere imposters` | Lower Count on RandomMesh from 3000 to 300. Look at the outline and highlights of one sphere. Restore 3000. |
+| Render a buffer as spheres with shadows | [HowTo Render Sphere Imposters](../help/Compute%20System/Rendering/HowTo%20Render%20Sphere%20Imposters.vl) | `Render Sphere Imposters` | Turn off Is Shadow Caster. Compare the ground below the cluster with the highlights on the spheres. Turn the shadows back on. |
+| Compare sprites and compute quads | [Reference PointQuadComputeRenderer](../help/Compute/Draw/Reference%20PointQuadComputeRenderer.vl) | `PointQuadComputeRenderer` | Turn off Show quads. Leave Show sprites on to see the small marks. Turn Show quads back on and change Orientation from 0 to 0.125, then restore 0. |
+
+### From one shape to several materials
+
+| Task | Help patch | Search in Learn | Try this |
+| --- | --- | --- | --- |
+| Switch between six particle draw shaders | [HowTo Render Particles With DrawShader](../help/Particles/Rendering/HowTo%20Render%20Particles%20With%20DrawShader.vl) | `Particles With DrawShader` | Change Technique from 1 to 5 to replace sprites with boxes. Try 0 for points. Restore 1 and change Sprite image from 2 to 0 and back. |
+| Switch between particle material extensions | [HowTo Render Particles With Material](../help/Particles/Rendering/HowTo%20Render%20Particles%20With%20Material.vl) | `Particles With Material` | Set Change Technique from 5 to 2. Compare the round silhouettes and the shadows with the boxes. Restore 5. |
+| Draw several shapes at once from one particle buffer | [HowTo Render Particles With Multiple Materials](../help/Particles/Rendering/HowTo%20Render%20Particles%20With%20Multiple%20Materials.vl) | `Particles With Multiple Materials` | Reduce Width on LineFromToWidth from 0.01 to 0.001. Look for pairs of spheres in the outer shell. Restore 0.01. |
+| Align boxes with particle velocity | [HowTo Render Boxes](../help/Particles/Rendering/HowTo%20Render%20Boxes.vl) | `Render Boxes` | Set Direction from (0.45, 0, 0) to (0, 0.45, 0). Watch new boxes travel upwards. Restore (0.45, 0, 0). |
+| Rotate and stretch a moving sprite | [HowTo Rotate and Scale Sprite](../help/Particles/Rendering/HowTo%20Rotate%20and%20Scale%20Sprite.vl) | `Rotate and Scale Sprite` | Change Stretch from 100 to 0. The triangles still turn, but no longer stretch along their path. Restore 100. |
+
+### From repeated meshes to moving instances
+
+| Task | Help patch | Search in Learn | Try this |
+| --- | --- | --- | --- |
+| Place many copies of one mesh | [HowTo Use Instanced Renderer](../help/Compute%20System/Rendering/HowTo%20Use%20Instanced%20Renderer.vl) | `Use Instanced Renderer` | Reduce Count from 10000 to 1000 to see individual rings. Change the seed from 3 to 4, then restore 3 and 10000. |
+| Instance a mesh on moving particles | [HowTo Use InstancedRenderer](../help/Particles/Rendering/HowTo%20Use%20InstancedRenderer.vl) | `Use InstancedRenderer` | Change Scale from (0.12, 0.12, 0.12) to (0.04, 0.2, 0.04). Compare the silhouettes, then restore the three values to 0.12. |
+| Bounce sphere imposters off a surface | [HowTo Use Imposter Renderer](../help/Particles/Rendering/HowTo%20Use%20Imposter%20Renderer.vl) | `Use Imposter Renderer` | Raise Bounce from 0.1 to 0.8. Watch how high the spheres rebound, then restore 0.1. |
+
+### From surfaces to accumulated images
+
+| Task | Help patch | Search in Learn | Try this |
+| --- | --- | --- | --- |
+| Raymarch an opaque shape for each particle | [HowTo Raymarch Particles](../help/Particles/Rendering/HowTo%20Raymarch%20Particles.vl) | `Raymarch Particles` | Reduce Count from 20000 to 2000 to separate the surfaces. Follow the changing outline of one sprite, then restore 20000. |
+| Compare layers inside transparent particles | [HowTo Raymarch Particles Transparent](../help/Particles/Rendering/HowTo%20Raymarch%20Particles%20Transparent.vl) | `Raymarch Particles Transparent` | Set Max Layers from 40 to 1 to isolate the first layer. Restore 40 and compare overlapping surfaces. |
+| Accumulate particle colour in a texture | [Reference Use TextureRenderer](../help/Compute%20System/Rendering/Reference%20Use%20TextureRenderer.vl) | `Use TextureRenderer` | Change Light from 0.83 to 0.45. Compare the brightness of fresh particles while the pattern moves. Restore 0.83. |
+| Fade particle trails in a feedback texture | [HowTo TextureTrails](../help/Particles/Rendering/HowTo%20TextureTrails.vl) | `TextureTrails` | Turn off Show Red Debug Particles. Lower History Decay from 0.98 to 0.8 and watch the trails shorten. Restore 0.98 and turn the red marks back on. |
+
 ## Continue into rendering and simulation
 
 These are follow-up examples. Start with the small graph before exploring the larger scenes. For simulations, compare new events after restoring a control. Earlier state can persist.
