@@ -153,6 +153,26 @@ public class ParticleIntegrationTests
         Input(process, target, pin).Parent;
 
     [Test]
+    public void SeekAndFleeAppliesBothSteeringVectorsToVelocity()
+    {
+        var path = Path.Combine(TestContext.CurrentContext.TestDirectory, "../../../../help/Particles/Steering/HowTo Seek And Flee.vl");
+        var patch = XDocument.Load(path).Descendants("Node").Single(n => (string)n.Attribute("Name") == "Application").Element("Patch");
+        var stage = patch.Element("Canvas").Elements("Node").Single(n => Call(n) == "SimulationStage");
+        var group = Source(patch, stage, "Input");
+        var set = Source(patch, group, "Input");
+        Assert.That(Call(set), Is.EqualTo("Set"));
+        Assert.That(Call(Source(patch, set, "The Target")), Is.EqualTo("Velocity (Particle)"));
+
+        var sum = Source(patch, set, "The Source");
+        Assert.That(Call(sum), Is.EqualTo("+"));
+        var terms = sum.Elements("Pin")
+            .Select(pin => (string)pin.Attribute("Name"))
+            .Where(name => name.StartsWith("Input", StringComparison.Ordinal))
+            .Select(name => Call(Source(patch, sum, name)));
+        Assert.That(terms, Is.EquivalentTo(new[] { "Velocity (Particle)", "SeekPursuit", "FleeEvade" }));
+    }
+
+    [Test]
     public void ReferenceIntegrationAdvancesAgeOnceAfterTheMotionSwitch()
     {
         var path = Path.Combine(TestContext.CurrentContext.TestDirectory, "../../../../help/Particles/Simulation/Reference Integration.vl");

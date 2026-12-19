@@ -549,6 +549,42 @@ Start with **Simulation Stage** to see where a force enters the update. Compare 
 
 **Which integration node?** IntegrationStage runs the update. IntegrationStage (Region) can sample a field more than once in a step. Reference Integration builds a ComputeStage from individual operations. All four paths share one IntegrateAge after Switch. At Index 3, keep Step Size Age on Integrate at 0 so particles live for the same five seconds as at indices 0 to 2.
 
+## Particle steering, fields and trails
+
+Start with **Reference Wander** for one steering rule. Follow the three paths below to compare vector sources, sensor feedback and trails. For the motion step itself, see [particle integration](#particle-forces-integration-and-collisions).
+
+### From targets to fields
+
+Compare a target with a field. In **2D VectorFields** the field supplies velocity directly. **FlowFieldFollow** steers toward a field vector. The ocean example reads a texture and **Use Jumpflood** finds targets from a mask.
+
+| Task | Help patch | Search in Learn | Try this |
+| --- | --- | --- | --- |
+| Steer a wandering particle with radius and jitter | [Reference Wander](../help/Particles/Steering/Reference%20Wander.vl) | `Reference Wander` | Raise Wander Radius from 0.32 to 0.8. Watch the circle grow. Restore 0.32, then change Wander Jitter from 0.05 to 0.2 to move the target faster. Restore 0.05. |
+| Pursue a moving target and flee at close range | [HowTo Seek And Flee](../help/Particles/Steering/HowTo%20Seek%20And%20Flee.vl) | `Seek And Flee` | Change Prediction from 45 to 0. The red sphere moves inside the larger sphere. Restore 45. Compare Min Distance on FleeEvade (1.08) with the value on SeekPursuit (1.18). |
+| Move particles with a 2D noise vector field | [Example 2D VectorFields](../help/Particles/Templates/Example%202D%20VectorFields.vl) | `2D VectorFields` | Set both Frequency values from 2.55 to 0. All positions sample the same vector. Wait five seconds for the old particles to expire, then restore 2.55 on both axes. |
+| Follow a flow field and avoid a moving target | [HowTo FlowFieldFollow](../help/Particles/Steering/HowTo%20FlowFieldFollow.vl) | `FlowFieldFollow` | Set Strength on FlowFieldFollow from 0.3 to 0. New particles still avoid the target. Restore 0.3 and compare the paths away from the target. |
+| Read ocean currents from a vector texture | [HowTo Use Textures as VectorField](../help/Particles/Simulation/HowTo%20Use%20Textures%20as%20VectorField.vl) | `Textures as VectorField` | Set Strength from 0.5 to 0. Wait five seconds and compare the remaining motion with the current map. Restore 0.5. Keep Normalized Texture Data on. |
+| Steer particles toward a mask with jump flooding | [HowTo Use Jumpflood](../help/Particles/Simulation/HowTo%20Use%20Jumpflood.vl) | `Use Jumpflood` | Change Index from 2 to 0. Compare direct position updates with drag at 2. Restore 2. To study the distance lookup on its own, open Reference Jumpflood. |
+
+### From sensors to feedback
+
+Start with the sensor geometry. In **Set Density Follow** the particles read a separate volume. In **SlimeMold** they write the next field themselves. For the occupancy grid alone, see [Reference Presence Texture](../help/Particles/General/Reference%20Presence%20Texture.vl).
+
+| Task | Help patch | Search in Learn | Try this |
+| --- | --- | --- | --- |
+| Place particle probes for obstacle avoidance | [HowTo Set Probes](../help/Particles/Steering/HowTo%20Set%20Probes.vl) | `Set Probes` | Increase Side Range from 0.25 to 0.5. Look for a wider spread around each particle. Restore 0.25. Toggle Enabled at DebugProbes off and on to isolate the obstacle. |
+| Use a density texture to steer particles | [HowTo Set Density Follow](../help/Particles/Steering/HowTo%20Set%20Density%20Follow.vl) | `Density Follow` | Turn Invert on DensityFollow off. Compare where particles gather relative to the visible volume. Turn Invert back on. See HowTo Set Probes for the sensor geometry. |
+| Create slime mold patterns with particle feedback | [Example SlimeMold](../help/Particles/Steering/Example%20SlimeMold.vl) | `SlimeMold` | Raise Side Range from 0.12 to 0.25. Watch how the paths branch as the sensors sample farther apart. Restore 0.12. Compare with HowTo Set Density Follow, which uses a separate noise field. |
+
+### From leaders to trails
+
+The small Wanderer example uses Trails and two buffers. Use TrailsSimulation in **Reference Trails** to change the motion of the followers separately. Its follower buffer has 700,000 entries.
+
+| Task | Help patch | Search in Learn | Try this |
+| --- | --- | --- | --- |
+| Draw trails behind wandering particles | [Example Wanderer Trails](../help/Particles/Steering/Example%20Wanderer%20Trails.vl) | `Wanderer Trails` | Turn off Show leaders. Follow the remaining lines, then turn the leaders back on. Raise Wander Jitter from 0.06 to 0.2 to change the turns. Restore 0.06. |
+| Simulate lead and follower particles in separate buffers | [Reference Trails](../help/Particles/Trails/Reference%20Trails.vl) | `Reference Trails` | Turn Wide lines off to compare the two line renderers, then turn it back on. Toggle Show points to see the sampled positions. Leave Show points off. |
+
 ## Continue into rendering and simulation
 
 These are follow-up examples. Start with the small graph before exploring the larger scenes. For simulations, compare new events after restoring a control. Earlier state can persist.
