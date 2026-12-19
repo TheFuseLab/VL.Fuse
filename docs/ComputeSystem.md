@@ -659,3 +659,65 @@ Use RK2 or RK4 Accel for higher accuracy with velocity-dependent forces.
 The tests allow for Float32 roundoff and method-specific truncation error.
 They do not cover the separate history-based `Verlet` node outside the
 region, physical GPU drivers or long-term energy drift.
+
+### Long runs and GPU cost
+
+Use Verlet or Leapfrog for long spring motion with a fixed step when two
+force evaluations fit the budget. RK4 gives much smaller phase errors in
+this test. Prefer it when the timing of the motion matters. Explicit
+midpoint (RK2) injects energy into the undamped oscillator. Smaller steps
+reduce this effect. A one-second accuracy check can miss it.
+
+`IntegrationLongRun` advances the same spring for 300 simulated seconds
+on D3D11 WARP. With unit mass and 30 uniform steps per second, the table
+reports the signed change in energy, the largest absolute deviation at
+any step and the final phase error. Positive angles mean a lead.
+
+| Region mode | Final energy change | Peak deviation | Phase error |
+| --- | ---: | ---: | ---: |
+| EulerAccel | +3.36% | 5.26% | +0.420 rad |
+| RungeKutta2Accel | +25.23% | 25.23% | +1.496 rad |
+| RungeKutta4Accel | −0.0112% | 0.0112% | −0.00065 rad |
+| VerletAccel | −0.227% | 0.251% | +0.376 rad |
+| LeapFrogAccel | −0.227% | 0.251% | +0.376 rad |
+
+For unit mass, RK2 gained 2.85% at 60 Hz. Alternating half and
+one-and-a-half steps at the same mean rate raised the gain to 7.47%.
+At 30 Hz the uniform-step gain ranged from 1.42% at mass 4 to 146% at
+mass 0.5. The relevant step size for this spring is `dt * sqrt(9 / mass)`.
+For circular velocity fields the two Forward modes measure squared radius
+instead of mechanical energy. The 224 scenarios cover all four masses,
+all four rates and both step schedules. Tests check the predicted
+amplification, including known growth. Passing does not imply stability
+for arbitrary fields or step sizes.
+
+#### Timing the integrator alone
+
+Run the explicit hardware benchmark with
+`dotnet test PatchTests -c Release --filter "Name~IntegrationGpuTimings"`.
+The two sizes use 32 bytes per particle. Each measurement averages eight
+dispatches after a buffer reset and one untimed step. A readback of the
+first particle checks the complete batch against WARP before timing.
+GPU timestamps exclude rendering, shader compilation, setup and readback.
+
+Median microseconds per dispatch on an RTX 5090 using the Gamma 8 preview
+.46 shader bodies. Each entry uses 31 interleaved measurements. The linear
+field is a spring for acceleration modes and a rotation for Forward modes.
+The last two columns use a synthetic field with 16 trigonometric terms.
+
+| Mode | Linear, 1,048,576 | Linear, 4,194,304 | Trig, 1,048,576 | Trig, 4,194,304 |
+| --- | ---: | ---: | ---: | ---: |
+| EulerAccel | 26.29 | 173.97 | 15.68 | 174.18 |
+| RungeKutta2Accel | 26.37 | 173.83 | 28.23 | 175.20 |
+| RungeKutta4Accel | 26.60 | 173.87 | 54.16 | 317.27 |
+| VerletAccel | 26.86 | 173.69 | 28.25 | 172.93 |
+| LeapFrogAccel | 26.62 | 174.22 | 28.20 | 172.80 |
+| RungeKutta2Forward | 26.27 | 173.80 | 27.88 | 173.98 |
+| RungeKutta4Forward | 26.04 | 174.14 | 53.38 | 253.54 |
+
+The linear results were close. With the larger field, four evaluations
+cost about twice as much as two at the smaller particle count. Sample
+count alone is a poor predictor of runtime. Other applications shared
+the GPU. In the larger RK4 Accel trig case the 10th and 90th percentiles
+were 212 and 463 microseconds. Recheck the actual field and buffer layout
+on target hardware before choosing a performance budget.
