@@ -501,3 +501,39 @@ the process used 18 MB less after 119 seconds. The four structured stages
 kept the same effect instances. The allocation rate reported by
 `dotnet-counters` dropped from 327 to 7 MB/s. This rate includes temporary
 objects. Use the trend after startup and stable stage tickets for comparison.
+
+### Audit forced caches
+
+Run `python "R&D/Fuse.Compute/AuditCaches.py"` from the repository root.
+The CSV lists each forced region once, including local definitions. The
+summary on stderr counts all library documents, including the HDE and
+compatibility patches. Help patches are consumers and are outside this scan.
+A literal true pad or an unwired true default forces evaluation whenever
+the enclosing process runs. The script follows routing points and leaves
+computed triggers, slots and event inputs unclassified.
+
+For the Gamma 8 preview, 94 of 859 library caches still have literal triggers
+(86 pads and eight defaults). Of those, 15 have incoming links outside
+the top borders and two contain slot pads. Inspect those dependencies first.
+For example, `March (Voxel)` reads a GPU input directly, and `Collision`
+passes `This` to a local operation. Also check for side effects such as
+`TextureIn (Fuse)` calling `SetValue` and mutable resource queries such as
+`GetElementCount`. A stable object identity alone cannot signal these changes.
+
+The `fuse_operations` column flags calls to operations in `Fuse.dll` within
+the region. Before the fixes this found `Integrate`, `ProjectPointOnSDF`
+and `March (Volume)`. It does not expand other VL processes. Follow those
+calls separately if the effects or pipeline states keep changing.
+
+| Gamma 8 help patch | .NET allocation before → after | Observation with fixed wiring |
+| --- | --- | --- |
+| HowTo Project Position On SDF | 41.7 → 7.5 MB/s | Runtime ticket held at 2, the structured kernel kept its effect and 42 pipeline states were observed repeatedly. |
+| Example Glowing Fluid | 48.1 → 12.7 MB/s | Compute ticket 19 was stable even before the fix. Pipeline state counts previously grew from 998 to 3,666. Repeated settled samples showed 40 with both sources still moving. |
+| HowTo Set Probes | 7.8 MB/s before | Runtime ticket held at 13. No change made to this process. |
+
+These are short local comparisons of packages `1.1.0-fluid3d.38` and
+`.39`, with about 30 seconds of allocation counters per run. Counts are
+managed heap observations and can include objects awaiting collection.
+They do not measure retained GPU memory. For volume rendering check the
+render pipeline as well as compute tickets. The blue-noise texture input
+now crosses the cache border so replacing it invalidates the sampled graph.
