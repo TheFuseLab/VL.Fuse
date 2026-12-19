@@ -22,6 +22,8 @@ public class BufferHelpTests
     [TestCase("General/HowTo Move to target", "Period", "10", "200000")]
     [TestCase("General/Example Dynamically Blend Shapes", "Period", "10", "1000000")]
     [TestCase("Math/HowTo  Use Spline", "Scatter radius", "0.17", "10000")]
+    [TestCase("SDF/HowTo Find Closest Position On SDF", "Field", "2", "128")]
+    [TestCase("SDF/HowTo Project Position On SDF", "Blue Center", "0, 1.09, 0", "24")]
     public void StructuredBufferExamplesKeepTheirGraphAndExperiment(
         string path, string control, string initial, string count)
     {
@@ -51,7 +53,8 @@ public class BufferHelpTests
         Assert.That(Call(Source(stage, "ShaderNode")), Is.AnyOf("Set", "Group (GpuVoid)"));
         Assert.That(Source(Node("HelpWindow (3D View)"), "Camera"), Is.SameAs(Node("OrbitCamera")));
         var visual = nodes.SingleOrDefault(n => (string)n.Attribute("Name") == "Visual");
-        var renderer = Node(visual == null ? "BufferToRenderEntity" : "BufferToEntity");
+        var renderer = Node(control is "Field" or "Blue Center" ? "BufferToRenderEntityGroup"
+            : visual == null ? "BufferToRenderEntity" : "BufferToEntity");
         var shared = Source(renderer, "Resource");
         if (visual == null)
             Assert.That(shared, Is.SameAs(resource));
@@ -78,6 +81,61 @@ public class BufferHelpTests
         Assert.That(Source(stage, "Resource"), Is.SameAs(shared));
         switch (control)
         {
+            case "Field":
+            case "Blue Center":
+                var closest = control == "Field";
+                var solver = Node(closest ? "ClosestPointOnSDF (3D)" : "ProjectPointOnSDF");
+                var field = Source(solver, "~SDF");
+                Assert.That(Source(Node("RayMarch (Basic)"), "~SDF"), Is.SameAs(field));
+                var writes = Source(stage, "ShaderNode");
+                XElement Write(string input, string attribute)
+                {
+                    var set = Source(writes, input);
+                    Assert.That(Call(set), Is.EqualTo("Set"));
+                    Assert.That(Call(Source(set, "The Target")), Is.EqualTo(attribute));
+                    return Source(set, "The Source");
+                }
+                var sample = Write("Input", "Position (Particle)");
+                Assert.That(sample, Is.SameAs(Node("SphereRandom (Compute)")));
+                Assert.That(Write("Input 2", closest ? "Target (Particle)" : "FromRed"), Is.SameAs(solver));
+                var segment = Source(renderer, "Input 3");
+                Assert.That(Call(segment), Is.EqualTo("LineFromTo (Effect)"));
+                Assert.That(Call(Source(segment, "Position")), Is.EqualTo("Position (Particle)"));
+                Assert.That(Call(Source(segment, "Target")), Is.EqualTo(closest ? "Target (Particle)" : "FromRed"));
+                if (closest)
+                {
+                    Assert.That(Source(field, "Index"), Is.SameAs(knob));
+                    Assert.That(Source(solver, "Position"), Is.SameAs(sample));
+                    Assert.That(Source(Source(renderer, "Input"), "Color"),
+                        Is.Not.SameAs(Source(Source(renderer, "Input 2"), "Color")));
+                    break;
+                }
+                Assert.That(Call(Source(solver, "Ray Origin")), Is.EqualTo("Position (Particle)"));
+                XElement Direction(XElement vector)
+                {
+                    Assert.That(Call(vector), Is.EqualTo("Normalize"));
+                    var delta = Source(vector, "Input");
+                    Assert.That(Call(delta), Is.EqualTo("-"));
+                    return delta;
+                }
+                var ray = Direction(Source(solver, "Ray Direction"));
+                Assert.That((string)Source(ray, "Input").Attribute("Comment"), Is.EqualTo("Red Center"));
+                Assert.That(Source(ray, "Input 2"), Is.SameAs(sample));
+                var endpoint = Write("Input 3", "ToBlue");
+                Assert.That(Call(endpoint), Is.EqualTo("+"));
+                var hit = Source(endpoint, "Input");
+                Assert.That(Call(hit), Is.EqualTo("FromRed"));
+                var step = Source(endpoint, "Input 2");
+                Assert.That(Call(step), Is.EqualTo("* (Scalar)"));
+                var away = Direction(Source(step, "Input"));
+                Assert.That(Source(away, "Input"), Is.SameAs(hit));
+                Assert.That(Source(away, "Input 2"), Is.SameAs(knob));
+                var length = Source(step, "Scalar");
+                Assert.That(Call(length), Is.EqualTo("Distance"));
+                Assert.That(Source(length, "Input1"), Is.SameAs(sample));
+                Assert.That(Source(length, "Input2"), Is.SameAs(solver));
+                Assert.That(Call(Source(Source(renderer, "Input 7"), "Target")), Is.EqualTo("ToBlue"));
+                break;
             case "Scatter radius":
                 var spline = Node("Spline");
                 var points = new[] { "Start", "Anchor 1", "Anchor 2", "End" }

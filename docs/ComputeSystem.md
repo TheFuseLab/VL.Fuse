@@ -90,6 +90,23 @@ row. **StripBlend** is that offset divided by the strip length.
 uses four points per curve. The same parameter **t** drives position and
 hue. Set **Scatter radius** to zero to see the curves, then restore 0.17.
 
+## Compare two surface queries
+
+[Find Closest Position On SDF](../help/Compute%20System/SDF/HowTo%20Find%20Closest%20Position%20On%20SDF.vl)
+uses the field gradient to estimate a nearby surface point. Change **Field**
+from 2 to 0 and follow the cyan targets as the slab rotates. Restore 2.
+The solver and **RayMarch** share the output of **Switch**.
+
+[Project Position On SDF](../help/Compute%20System/SDF/HowTo%20Project%20Position%20On%20SDF.vl)
+casts a ray from each white sample towards **Red Center**. The first two
+writes store the sample and the red hit. The third moves away from **Blue
+Center** by the sample-to-hit distance. Set **Blue Center** Y to -0.52
+to bring the blue endpoints back towards the samples. Restore 1.09.
+
+Both examples use one **ComputeStage (StructuredBuffer)**. The visible
+**Group (GpuVoid)** orders the writes. **BufferToRenderEntityGroup** reads
+the same resource for the point and line passes.
+
 ## Select the elements to draw
 
 The four Selection examples separate the list of IDs from the work done
