@@ -24,7 +24,7 @@
               <p:stringtype p:Assembly="VL.Core" p:Type="VL.Core.StringType">Comment</p:stringtype>
             </p:ValueBoxSettings>
           </Pad>
-          <Pad Id="zftwcfXgrSwH60nevwgeAT" Bounds="62,-64,430,105" ShowValueBox="true" isIOBox="true" Value="The larger sphere marks the moving target. The small red sphere marks its predicted position. SeekPursuit and FleeEvade add steering to Velocity before Drag slows the particles.">
+          <Pad Id="zftwcfXgrSwH60nevwgeAT" Bounds="62,-64,430,105" ShowValueBox="true" isIOBox="true" Value="The red sphere predicts the moving target. SeekPursuit weakens inside Arrive. FleeEvade pushes back inside Min Distance. Multiply only SeekPursuit by DeltaTime. FleeEvade already includes it.">
             <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
               <Choice Kind="TypeFlag" Name="String" />
             </p:TypeAnnotation>
@@ -33,7 +33,7 @@
               <p:stringtype p:Assembly="VL.Core" p:Type="VL.Core.StringType">Comment</p:stringtype>
             </p:ValueBoxSettings>
           </Pad>
-          <Pad Id="OVhIlpgbjhmTWHijj2FzFR" Bounds="524,-64,430,105" ShowValueBox="true" isIOBox="true" Value="Change Prediction from 45 to 0. The red sphere moves inside the larger sphere. Restore 45. Compare Min Distance on FleeEvade (1.08) with the value on SeekPursuit (1.18).">
+          <Pad Id="OVhIlpgbjhmTWHijj2FzFR" Bounds="524,-64,430,105" ShowValueBox="true" isIOBox="true" Value="Set Min Distance on FleeEvade from 1.08 to 0. Watch the particles close in on the red sphere. Restore 1.08. Change Prediction from 45 to 0 to bring the two targets together, then restore 45.">
             <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
               <Choice Kind="TypeFlag" Name="String" />
             </p:TypeAnnotation>
@@ -391,6 +391,24 @@
               <Choice Kind="TypeFlag" Name="Float32" />
             </p:TypeAnnotation>
           </Pad>
+          <Node Bounds="1089,375,85,19" Id="k7jYt6zqPSPpSWeBceMLqG">
+            <p:NodeReference LastCategoryFullName="Fuse.Compute.Attribute" LastDependency="Fuse.Compute.vl">
+              <Choice Kind="NodeFlag" Name="Node" Fixed="true" />
+              <Choice Kind="ProcessAppFlag" Name="DeltaTime (Global)" />
+            </p:NodeReference>
+            <Pin Id="Hhbyyu8ZcFtU61VE3rxMwu" Name="Node Context" Kind="InputPin" IsHidden="true" />
+            <Pin Id="rZE1fJv5urRTJgeORDqLLI" Name="graph" Kind="OutputPin" />
+          </Node>
+          <Node Bounds="1069,406,25,19" Id="TemwLUT3QQbcGSrRIfpfZS">
+            <p:NodeReference LastCategoryFullName="Fuse.Math" LastDependency="Fuse.Core.vl">
+              <Choice Kind="NodeFlag" Name="Node" Fixed="true" />
+              <Choice Kind="ProcessAppFlag" Name="* (Scalar)" />
+            </p:NodeReference>
+            <Pin Id="WuJ6xfdiLlWu1Y3iDZj4RX" Name="Node Context" Kind="InputPin" IsHidden="true" />
+            <Pin Id="vX91VfbtsgaBv8JSU1n8Qm" Name="Input" Kind="InputPin" />
+            <Pin Id="yrKZmBrbfpbEBH0SO9kCbw" Name="Scalar" Kind="InputPin" />
+            <Pin Id="cJYGRtuO0lFi7rmJbCYYSS" Name="Output" Kind="OutputPin" />
+          </Node>
           <Node Bounds="1069,332,125,19" Id="TRtGv2Q57yFQK5b04mfoqm">
             <p:NodeReference LastCategoryFullName="Fuse.Particles.Steering" LastDependency="VL.Fuse.vl">
               <Choice Kind="NodeFlag" Name="Node" Fixed="true" />
@@ -524,7 +542,7 @@
               <p:buttonmode p:Assembly="VL.UI.Forms" p:Type="VL.HDE.PatchEditor.Editors.ButtonModeEnum">Toggle</p:buttonmode>
             </p:ValueBoxSettings>
           </Pad>
-          <Pad Id="AFJM3gzy6c1NNjrQEm3hFq" Comment="Min Distance" Bounds="1150,227,35,15" ShowValueBox="true" isIOBox="true" Value="1.18">
+          <Pad Id="AFJM3gzy6c1NNjrQEm3hFq" Comment="Arrive" Bounds="1131,227,35,15" ShowValueBox="true" isIOBox="true" Value="1.18">
             <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
               <Choice Kind="TypeFlag" Name="Float32" />
             </p:TypeAnnotation>
@@ -686,7 +704,9 @@
           <Fragment Id="QfpU3p3X5teQXV2VEk9bvX" Patch="Vh5zF5zZLlWNMNF0eEz2p1" Enabled="true" />
           <Fragment Id="GBNIIBCPIXIQWXCnzZ6ntO" Patch="TE7f66CesXYNYDA3tBIeZ9" Enabled="true" />
         </ProcessDefinition>
-        <Link Id="zMpxwCcT22RPiADGjOwTKQ" Ids="BrbzypO4uvqNbtCVnor208,fG5IcJP2dtA1JTeuo3sKIX" />
+        <Link Id="pJpmvy5s5XBIdM8HYbIiBo" Ids="rZE1fJv5urRTJgeORDqLLI,yrKZmBrbfpbEBH0SO9kCbw" />
+        <Link Id="MtGxpQWfVDKp1hPOnb90ZP" Ids="BrbzypO4uvqNbtCVnor208,vX91VfbtsgaBv8JSU1n8Qm" />
+        <Link Id="zMpxwCcT22RPiADGjOwTKQ" Ids="cJYGRtuO0lFi7rmJbCYYSS,fG5IcJP2dtA1JTeuo3sKIX" />
         <Link Id="VNYnkWNBjNNPU5ale0a6ch" Ids="Hujy8YSIuj2N82iLhIhuBJ,MjK7LfimAxgMvvmKM5ZvBB" />
         <Link Id="GSE1PybwTcGNsca2QZzgmG" Ids="HEC47JMOkHTLKrrZCAZh10,CCNj2wesDTcLcYzItD4aIQ" />
         <Link Id="LbUWLU1eAG6MIiheXlVB0L" Ids="Ca2gvYjnvHaLUFMRjWP5ya,CrPx7qTsMaAQLqeTnDh8ln" />
@@ -724,7 +744,7 @@
         <Link Id="UD4F6w1BpJ1NlUser6e1C9" Ids="H0lxs2F2gBxQc880aWf1uF,Lbhot1fGwI5LvgQfdOTYIq" />
         <Link Id="DwoCOnmFyG2MRQbLcr5LM0" Ids="J31F1zE0SUoMP8rweh9Hwm,PFjdADKu4ZENmVV7lB3aZN" />
         <Link Id="AOsjb8hXRo6Nip3KdW7ICx" Ids="Tszr52fj4KdPoraZNvVHXG,Nf3eJIRtnkKNRGqRyEQe9e" />
-        <Link Id="BxB0Cg7EMlWLwH0kLe3Cub" Ids="AFJM3gzy6c1NNjrQEm3hFq,G2YtE96hCgMLRGljjDPbcq" />
+        <Link Id="BxB0Cg7EMlWLwH0kLe3Cub" Ids="AFJM3gzy6c1NNjrQEm3hFq,JLwfnVbFS9KNv2SnewMQtp" />
         <Link Id="OnNM9zCHo9ZOQEB5Az5KFb" Ids="VymUSF2InsAMs2nsQfuSLC,RfyyGs6fNB0NE9aELWg5yB" />
         <Link Id="VUFD4puNYALMsRFJ1jKb50" Ids="Gbnig2BsIuMMorHP8D0uUz,BTOuCSn1kfvQTZvpDvTpC0" />
         <Slot Id="PRIn0HNajVMQP3DJ4b0bZ2" Name="target Pos" />

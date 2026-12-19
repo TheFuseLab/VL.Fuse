@@ -153,6 +153,26 @@ public class ParticleIntegrationTests
         Input(process, target, pin).Parent;
 
     [Test]
+    public void ComputeStagePublishesTheFrameDeltaOnEveryUpdate()
+    {
+        var path = Path.Combine(TestContext.CurrentContext.TestDirectory, "../../../../vl/Fuse.Compute.vl");
+        var stage = XDocument.Load(path).Descendants("Node")
+            .Single(n => (string)n.Attribute("Name") == "ComputeStage").Element("Patch");
+        var nodes = stage.Element("Canvas").Elements("Node").ToArray();
+        var publish = nodes.Single(n => Call(n) == "Set" && Call(Source(stage, n, "The Target")) == "DeltaTime (Global)");
+        var slot = (string)Input(stage, publish, "The Source").Attribute("SlotId");
+        Assert.That(slot, Is.Not.Null);
+        var write = nodes.Single(n => Call(n) == "SetValue" && (string)Input(stage, n, "Input")?.Attribute("SlotId") == slot);
+        var clock = Source(stage, write, "Value");
+        Assert.That(Call(clock), Is.EqualTo("TimeDifference (Float32)"));
+
+        // The write has no consumers of its own. It must participate even when the graph is cached.
+        var update = stage.Elements("Patch").Single(p => (string)p.Attribute("Name") == "Update");
+        var participants = ((string)update.Attribute("ParticipatingElements") ?? "").Split(',');
+        Assert.That(participants, Does.Contain((string)write.Attribute("Id")));
+    }
+
+    [Test]
     public void SeekAndFleeAppliesBothSteeringVectorsToVelocity()
     {
         var path = Path.Combine(TestContext.CurrentContext.TestDirectory, "../../../../help/Particles/Steering/HowTo Seek And Flee.vl");
@@ -168,8 +188,50 @@ public class ParticleIntegrationTests
         var terms = sum.Elements("Pin")
             .Select(pin => (string)pin.Attribute("Name"))
             .Where(name => name.StartsWith("Input", StringComparison.Ordinal))
-            .Select(name => Call(Source(patch, sum, name)));
-        Assert.That(terms, Is.EquivalentTo(new[] { "Velocity (Particle)", "SeekPursuit", "FleeEvade" }));
+            .Select(name => Source(patch, sum, name)).ToArray();
+        Assert.That(terms.Select(Call), Is.EquivalentTo(new[] { "Velocity (Particle)", "* (Scalar)", "FleeEvade" }));
+
+        var scaled = terms.Single(n => Call(n) == "* (Scalar)");
+        var seek = Source(patch, scaled, "Input");
+        Assert.That(Call(seek), Is.EqualTo("SeekPursuit"));
+        Assert.That(Call(Source(patch, scaled, "Scalar")), Is.EqualTo("DeltaTime (Global)"));
+        Assert.That(Input(patch, seek, "Min Distance"), Is.Null, "Pursuit must work from outside the flee radius");
+        Assert.That((string)Input(patch, seek, "Arrive")?.Attribute("Value"), Is.EqualTo("1.18"));
+        var flee = terms.Single(n => Call(n) == "FleeEvade");
+        Assert.That((string)Input(patch, flee, "Min Distance")?.Attribute("Value"), Is.EqualTo("1.08"));
+    }
+
+    [TestCase("SeekPursuit")]
+    [TestCase("FleeEvade")]
+    public void SteeringUsesFiniteDirectionsAndKeepsTheOriginalTimeConvention(string name)
+    {
+        var process = Process(name);
+        var nodes = process.Descendants("Node").ToArray();
+        var direction = nodes.Single(n => Call(n) == "Normalize");
+        var scale = nodes.Single(n => Call(n) == "* (Scalar)" && Input(process, n, "Input")?.Parent == direction);
+        Assert.That((string)Input(process, scale, "Input").Attribute("Name"), Is.EqualTo("NanSafe"));
+        var timeFactors = nodes.Where(n => Call(n) == "* (Scalar)" &&
+            Input(process, n, "Scalar")?.Parent is { } source && Call(source) == "DeltaTime (Global)").ToArray();
+        Assert.That(timeFactors, Has.Length.EqualTo(name == "FleeEvade" ? 1 : 0));
+        if (timeFactors.Length == 1)
+            Assert.That(Source(process, timeFactors[0], "Input"), Is.SameAs(scale));
+    }
+
+    [Test]
+    public void SeekArrivalDividesDistanceByRadiusOnlyInsideTheArrivalZone()
+    {
+        var process = Process("SeekPursuit");
+        var divide = process.Descendants("Node").Single(n => Call(n) == "/");
+        var condition = divide.Ancestors("Node").First(n => Call(n) == "If (Fuse)");
+        var inside = Source(process, condition, "Condition");
+        Assert.That(Call(inside), Is.EqualTo("<"));
+        var distance = Input(process, inside, "x");
+        var radius = Input(process, inside, "y");
+        Assert.That(Call(distance.Parent), Is.EqualTo("Length"));
+        Assert.That((string)LinkedSource(process, (string)radius.Attribute("Id")).Attribute("Name"), Is.EqualTo("Arrive"));
+        // Length is nonnegative, so the strict comparison also excludes a zero divisor.
+        Assert.That(Input(process, divide, "Input"), Is.SameAs(distance));
+        Assert.That(Input(process, divide, "Input 2"), Is.SameAs(radius));
     }
 
     [Test]
