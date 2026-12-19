@@ -512,7 +512,7 @@ A literal true pad or an unwired true default forces evaluation whenever
 the enclosing process runs. The script follows routing points and leaves
 computed triggers, slots and event inputs unclassified.
 
-For the Gamma 8 preview, 93 of 860 library caches still have literal triggers
+For the Gamma 8 preview, 93 of 871 library caches still have literal triggers
 (85 pads and eight defaults). Of those, 15 have incoming links outside
 the top borders and two contain slot pads. Inspect those dependencies first.
 For example, `March (Voxel)` reads a GPU input directly, and `Collision`
@@ -573,3 +573,42 @@ measured. The geometry and Sprite examples showed no growing
 pipeline count, so their cache triggers remain in place. Before changing
 them, account for the quad arrays supplied through slots, the line vertex
 count and the local Sprite operations on the current instance.
+
+### Multi-sample particle integration
+
+Use a temporary copy of **HowTo Use Runge Kutta2 Integrator**. Leave the
+region's own mode at its default and change **Integration Mode** on the
+stage. Gamma 8 first calls the region directly and then calls it again
+through the stage. With RK4 on the stage, the trace showed one sample
+followed by four samples on each frame. A single shared force body
+alternated between positions and rebuilt the Noise shader graph.
+
+The region and the stage now use separate instances of the internal
+`IntegrationPass`. Each pass resets its sample cursor before invoking the
+selected integrator. It creates at most four force bodies on demand and
+keeps them until disposal. Every active sample still evaluates its VL
+body on each update. Stateful nodes inside the body now have independent
+state per sample and pass. Put a clock or other shared state outside the
+region when all samples should see the same value. The guarded mass
+division caches its shader node on both inputs. Time and the force
+evaluation stay outside that cache.
+
+| Stage mode | Noise calls in the active shader | Guarded mass divisions |
+| --- | ---: | ---: |
+| RungeKutta2Forward | 2 | 0 |
+| RungeKutta4Forward | 4 | 0 |
+| RungeKutta2Accel | 2 | 0 |
+| RungeKutta4Accel | 4 | 4 |
+| VerletAccel, LeapFrogAccel | 2 | 2 |
+
+These counts came from switching modes in Gamma 8. The stage ticket
+settled in each mode. RK2 Accel still consumes acceleration directly.
+Check the units before feeding the same field to a mass-dependent mode.
+
+With RK4 Accel, managed allocations averaged 178.1 MB/s in preview .41
+and 7.4 MB/s in .45 over 24-second samples. The active graph still had
+89 nodes. To check live values, switch back to RK2 Forward and set all
+three **Frequency** components from 0.69 to 0 and back. The trails
+straightened and spread out again while the stage ticket stayed at 19.
+These checks cover graph reuse and live input changes. They do not
+measure long-term GPU memory retention or numerical integration error.

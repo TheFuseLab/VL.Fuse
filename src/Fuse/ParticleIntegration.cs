@@ -6,6 +6,50 @@ namespace Fuse.Particles;
 
 public static class ParticleIntegration
 {
+    // A VL region body owns its shader graph. Reusing the same body at different
+    // positions within a step invalidates its graph on every call, even on the
+    // next frame. Keep one body per sample, scoped to this region instance.
+    public static IntegrationSamples<T> CreateSamples<T>(System.Func<T> factory) => new(factory);
+
+    public static void BeginSamples<T>(IntegrationSamples<T> samples) => samples.Begin();
+
+    public static T NextSample<T>(IntegrationSamples<T> samples) => samples.Next();
+
+    public sealed class IntegrationSamples<T> : System.IDisposable
+    {
+        private System.Func<T> factory;
+        private readonly T[] samples = new T[4];
+        private int count;
+        private int index;
+
+        internal IntegrationSamples(System.Func<T> factory) =>
+            this.factory = factory ?? throw new System.ArgumentNullException(nameof(factory));
+
+        internal void Begin() => index = 0;
+
+        internal T Next()
+        {
+            System.ObjectDisposedException.ThrowIf(factory is null, this);
+            if (index == samples.Length)
+                throw new System.InvalidOperationException("A particle integration step supports at most four force samples.");
+            if (index == count)
+            {
+                samples[index] = factory();
+                count++;
+            }
+            return samples[index++];
+        }
+
+        public void Dispose()
+        {
+            factory = null;
+            for (int i = 0; i < count; i++)
+                (samples[i] as System.IDisposable)?.Dispose();
+            System.Array.Clear(samples);
+            count = 0;
+        }
+    }
+
     /// <summary>
     /// Divide a force or scalar coefficient by the particle mass. A slot without
     /// a positive, normal, finite mass contributes nothing to the update.

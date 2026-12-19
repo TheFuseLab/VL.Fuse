@@ -33,6 +33,81 @@ public class ParticleIntegrationTests
         host.Dispose();
     }
 
+    private sealed class SampleBody : IDisposable
+    {
+        public int Disposals { get; private set; }
+        public void Dispose() => Disposals++;
+    }
+
+    [Test]
+    public void IntegrationSamplesReuseDistinctBodiesAcrossModeChanges()
+    {
+        int calls = 0;
+        var samples = ParticleIntegration.CreateSamples(() =>
+        {
+            calls++;
+            return new SampleBody();
+        });
+
+        SampleBody[] Step(int count)
+        {
+            ParticleIntegration.BeginSamples(samples);
+            return Enumerable.Range(0, count).Select(_ => ParticleIntegration.NextSample(samples)).ToArray();
+        }
+
+        var pair = Step(2);
+        Assert.That(calls, Is.EqualTo(2));
+        var four = Step(4);
+        Assert.That(four.Distinct().Count(), Is.EqualTo(4));
+        Assert.That(four.Take(2), Is.EqualTo(pair));
+        Assert.Throws<InvalidOperationException>(() => ParticleIntegration.NextSample(samples));
+        Assert.That(Step(1).Single(), Is.SameAs(pair[0]));
+        Assert.That(Step(4), Is.EqualTo(four));
+        Assert.That(calls, Is.EqualTo(4));
+        samples.Dispose();
+        samples.Dispose();
+        Assert.That(four.Select(body => body.Disposals), Is.All.EqualTo(1));
+        Assert.Throws<ObjectDisposedException>(() => ParticleIntegration.NextSample(samples));
+    }
+
+    [Test]
+    public void RegionAndStageHaveIndependentPassesAndKeepTheClockLive()
+    {
+        var region = Process("Integrate (Region)");
+        var passes = region.Element("Canvas").Elements("Node").Where(n => Call(n) == "IntegrationPass").ToArray();
+        Assert.That(passes, Has.Length.EqualTo(2));
+        Assert.That(passes.Select(p => (string)Source(region, p, "Integration Mode").Attribute("Name")),
+            Is.EquivalentTo(new[] { "Update", "UpdateStage" }));
+        Assert.That(Process("IntegrationStage (Region)").Element("Canvas").Elements("Node").Select(Call),
+            Does.Contain("UpdateStage"));
+
+        var process = Process("IntegrationPass");
+        var nodes = process.Element("Canvas").Elements("Node").ToArray();
+        var update = nodes.Single(n => Call(n) == "Update");
+        Assert.That(Call(Source(process, update, "~Force")), Is.EqualTo("Begin"));
+        Assert.That(Call(Source(process, update, "Input")), Is.EqualTo("Switch"));
+        Assert.That(Call(Source(process, nodes.Single(n => Call(n) == "GPUIn"), "Input")),
+            Is.EqualTo("TimeDifference (Float32)"));
+        var group = nodes.Single(n => Call(n) == "Group (GpuVoid)");
+        Assert.That(Source(process, group, "Input"), Is.SameAs(update));
+        Assert.That(Call(Source(process, group, "Input 2")), Is.EqualTo("IntegrateAge"));
+    }
+
+    [TestCase("RungeKutta2Forward", 2)]
+    [TestCase("RungeKutta4Forward", 4)]
+    [TestCase("RungeKutta2Accel", 2)]
+    [TestCase("RungeKutta4Accel", 4)]
+    [TestCase("VerletAccel", 2)]
+    [TestCase("LeapFrogAccel", 2)]
+    public void RegionEvaluatesEveryForceSampleOutsideTheCaches(string name, int count)
+    {
+        var process = Process(name + " (Region)");
+        var calls = process.Element("Canvas").Elements("Node").Where(n => Call(n) == "Integrate").ToArray();
+        Assert.That(calls, Has.Length.EqualTo(count));
+        foreach (var call in calls)
+            Assert.That(Input(process, call, "Position"), Is.Not.Null);
+    }
+
     [Test]
     public void InvalidMassContributesZeroAndValidMassRetainsItsScale()
     {
@@ -502,6 +577,22 @@ public class ParticleIntegrationTests
         Assert.That(divisions, Has.Length.EqualTo(count));
         if (name == "ConformToSDF") return; // Optional Mass pin instead of the particle attribute.
         foreach (var division in divisions)
-            Assert.That(Call(Source(process, division, "Mass")), Is.EqualTo("Mass (Particle)"));
+        {
+            var mass = Input(process, division, "Mass");
+            if (name is "EulerForward" or "EulerAccel" or "Verlet" or "RungeKutta4Accel (Region)"
+                or "VerletAccel (Region)" or "LeapFrogAccel (Region)")
+            {
+                var cache = division.Ancestors("Node").First();
+                Assert.That(Call(cache), Is.EqualTo("Cache"));
+                AssertUnforced(process, cache);
+                Assert.That(mass.Parent, Is.SameAs(cache));
+                mass = LinkedSource(process, (string)mass.Attribute("Id"));
+                var force = Input(process, division, "Input");
+                Assert.That(force.Parent, Is.SameAs(cache));
+                if (name.EndsWith("(Region)", StringComparison.Ordinal))
+                    Assert.That(Call(LinkedSource(process, (string)force.Attribute("Id")).Parent), Is.EqualTo("Integrate"));
+            }
+            Assert.That(Call(mass.Parent), Is.EqualTo("Mass (Particle)"));
+        }
     }
 }
