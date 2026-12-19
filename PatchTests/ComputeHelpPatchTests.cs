@@ -81,6 +81,50 @@ public class ComputeHelpPatchTests
     }
 
     [Test]
+    public void CylinderProjectsAnglesIntoThePerspectiveAtlasWithAtLeastThreeViews()
+    {
+        var patch = Patch("Rendering/Projection/Reference CylindricalSliceRenderer");
+        var nodes = patch.Element("Canvas").Elements("Node").ToArray();
+        XElement Source(XElement node, string pin, string expected)
+        {
+            var value = Input(patch, node, pin);
+            // Named intermediate values are pads on the wire.
+            if (value.Name == "Pad")
+            {
+                var link = patch.Elements("Link").Select(l => ((string)l.Attribute("Ids")).Split(','))
+                    .Single(pair => pair.Last() == (string)value.Attribute("Id"));
+                value = patch.Descendants("Pin").Single(p => (string)p.Attribute("Id") == link.First());
+            }
+            Assert.That(Call(value.Parent), Is.EqualTo(expected), pin);
+            return value.Parent;
+        }
+
+        var sample = nodes.Single(n => Call(n) == "SampleLevel");
+        var uv = Source(sample, "Texture Coords", "x+y (join)");
+        Assert.That((string)Input(patch, uv, "y").Attribute("Name"), Is.EqualTo("y"));
+        var wrap = Source(uv, "x", "Frac");
+        var atlas = Source(wrap, "Input", "/");
+        var views = Source(atlas, "Input 2", "ToFloat32");
+        var minimum = Source(views, "Input", "Max");
+        Assert.That((string)minimum.Elements("Pin").Single(p => (string)p.Attribute("Name") == "Input 2")
+            .Attribute("DefaultValue"), Is.EqualTo("3"));
+        var repeat = nodes.Single(n => Call(n) == "Repeat");
+        var camera = repeat.Descendants("Node").Single(n => Call(n) == "CreateCylindricalSliceMatrix2");
+        Assert.That(Input(patch, repeat, "Iteration Count").Parent, Is.SameAs(minimum));
+        Assert.That(Input(patch, camera, "Number Of Cameras").Parent, Is.SameAs(minimum));
+
+        var offset = Source(atlas, "Input", "+");
+        Source(offset, "Input", "Floor");
+        var local = Source(offset, "Input 2", "MinusOneOneToZeroOne");
+        var ratio = Source(local, "Input", "/");
+        var angle = Source(Source(ratio, "Input", "Tan"), "Input", "Lerp");
+        var half = Source(ratio, "Input 2", "Tan");
+        Assert.That(Input(patch, angle, "Input2"), Is.SameAs(Input(patch, half, "Input")));
+        var negative = Source(angle, "Input1", "- (Negate)");
+        Assert.That(Input(patch, negative, "Input"), Is.SameAs(Input(patch, half, "Input")));
+    }
+
+    [Test]
     public void RepeatedPointCloudUsesTheSceneCameraInTheApplicationPatch()
     {
         var patch = Patch("IO/PLY/HowTo Render a PLY Pointcloud Multiple Times");

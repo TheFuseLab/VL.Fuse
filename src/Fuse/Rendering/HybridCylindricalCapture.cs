@@ -6,14 +6,11 @@ namespace Fuse.Rendering;
 public static class HybridCylindricalCaptureV2
 {
     /// <summary>
-    ///     Creates a partial-perspective (perspective in X, orthographic in Y)
-    ///     ViewProjection matrix for the i-th slice around the Y-axis.
-    ///     - numberOfCameras: total slices around 360°
-    ///     - cameraIndex: which slice (0..n-1)
-    ///     - cylinderHeight: total vertical extent for orthographic coverage in Y
-    ///     - nearPlane, farPlane: camera clipping range
-    ///     Each slice is oriented so that it faces outward at angle = cameraIndex * (360/n).
-    ///     The horizontal FOV = 360°/n, while Y is fixed in [-cylHeight/2, +cylHeight/2].
+    ///     Creates view and projection matrices for one perspective slice around the Y-axis.
+    ///     Use at least three cameras to keep the horizontal field of view below 180°.
+    ///     Each slice spans 360° / numberOfCameras and faces outwards at cameraIndex times that angle.
+    ///     Both axes share the perspective divide by Z. Cylinder height gives the total
+    ///     visible height at unit view-space depth.
     /// </summary>
     public static void CreateCylindricalSliceMatrix2(
         int numberOfCameras,
@@ -38,12 +35,11 @@ public static class HybridCylindricalCaptureV2
         var left = -nearPlane * MathF.Tan(halfWedge);
         var right = +nearPlane * MathF.Tan(halfWedge);
 
-        // 4) Orthographic in Y => top/bottom are fixed at ±(cylHeight/2), 
-        //    independent of Z distance
+        // 4) M34 = 1 and M44 = 0 give NDC Y = 2 * y / (cylinderHeight * z).
         var top = cylinderHeight * 0.5f;
         var bottom = -top;
 
-        // 5) Build the partial-perspective projection (D3D style, z in [0..1])
+        // 5) Build the perspective projection (D3D style, z in [0..1])
         projection = new Matrix
         (
             // M11
@@ -58,7 +54,7 @@ public static class HybridCylindricalCaptureV2
             // M21
             0f,
             // M22
-            2f / (top - bottom), // no nearPlane in Y => orthographic
+            2f / (top - bottom),
             // M23
             0f,
             // M24

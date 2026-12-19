@@ -665,6 +665,8 @@ For six images on a sphere, start with Cubemap. For a live capture, use SceneCub
 
 ### From cubemap to panoramic slice
 
+For a display wrapped around a column, follow **CylindricalSliceRenderer** from the camera atlas to the cylinder. Try 3 and 6 views. Each camera renders a perspective image. The patch converts the angle around the column to a horizontal texture coordinate with `Tan`. It leaves the vertical texture coordinate unchanged. Height at unit depth sets the visible height one unit in front of each camera.
+
 If the left sphere in **Validation** is black, first check the UV seam. In **EquirectangularSliceRenderer**, set both rotations to 0 and UV offset to (0.5, 0). The purple box should appear on both outer spheres. The middle sphere compares their red channels. Red alone marks a contribution from the cubemap, green alone from the slice. The shared area can appear yellow.
 
 | Task | Help patch | Search in Learn | Try this |
