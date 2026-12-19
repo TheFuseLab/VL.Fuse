@@ -182,6 +182,13 @@ the search. The edge renderer skips empty slots. When the effective width
 or the number of nodes changes, the lists start empty. Set **RandomSamples**
 above zero to find neighbors again.
 
+`IDBuffer` stores a draw index, group and lane as a padded Int3. With
+more than one group and a positive width, the element count is **Groups ×
+Group Size**. Otherwise **Size** supplies the count. A nonpositive width
+maps group and lane to zero. The sizing helper checks both the count
+and the 16-byte stride before narrowing to a signed buffer size.
+A negative or unrepresentable size yields no work.
+
 In `HowTo Follow Networks`, the first stage initializes the edge IDs, the
 second group builds the network and the last group moves the walkers.
 Toggle the two layers independently. `Reference Network Trails` reads the
@@ -410,6 +417,20 @@ use the original `ComputeStage` internally.
 * [Density Follow](../help/Particles/Steering/HowTo%20Set%20Density%20Follow.vl)
   combines a texture stage in its own resource group with a particle
   simulation.
+
+## Inspect a particle or model preview
+
+* [DrawShader](../help/Particles/Rendering/HowTo%20Render%20Particles%20With%20DrawShader.vl)
+  shares 100,000 slots across six draw modes. Choose 1 for sprites or 5
+  for boxes. The second switch selects the sprite image.
+* [Spawn Particles](../help/IO/Alembic/Example%20Spawn%20Particles.vl)
+  samples a moving mesh. Reduce **Motion threshold** from 0.04 to 0.
+  Emission spreads to slower parts of the figure. Restore 0.04.
+* [OctreePly BoxGrid](../help/IO/PLY/Reference%20OctreePly%20BoxGrid.vl)
+  shares projection and spherical warp with the projected point renderer.
+  Both culling paths use the same viewport height. Once loading finishes,
+  turn **Use BoxGrid culling** off and compare the selected points with
+  the projection. Turn it back on to restore the tree crown.
 
 ## Which stage should I use inside a process?
 

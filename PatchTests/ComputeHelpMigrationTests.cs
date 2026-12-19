@@ -122,4 +122,55 @@ public class ComputeHelpMigrationTests
         Assert.That(Call(Source(draw, "Depth Stencil State").Parent), Is.EqualTo("None"));
         Assert.That(Call(Source(draw, "Blend State").Parent), Is.EqualTo("AlphaBlend"));
     }
+
+    [TestCase("IO/Alembic/Example Connect Surface Points")]
+    [TestCase("IO/Alembic/Example Spawn Boxes")]
+    [TestCase("IO/Alembic/Example Spawn Hair")]
+    [TestCase("IO/Alembic/Example Spawn Particles")]
+    [TestCase("IO/PLY/HowTo Render a PLY Pointcloud Multiple Times")]
+    public void ModelPreviewUsesTheCameraInTheApplicationCanvas(string file)
+    {
+        var doc = XDocument.Load(Path.Combine(Help, file + ".vl"));
+        var canvas = doc.Descendants("Node").Single(n => (string)n.Attribute("Name") == "Application")
+            .Element("Patch").Element("Canvas");
+        var window = canvas.Elements("Node").Single(n => Call(n) == "HelpWindow (3D View)");
+        var camera = Source(window, "Camera").Parent;
+        Assert.That(Call(camera), Is.EqualTo("OrbitCamera"));
+        Assert.That(camera.Parent, Is.SameAs(canvas));
+    }
+
+    [Test]
+    public void BoxGridCullingSharesTheProjectionWarpAndViewportWithTheRenderer()
+    {
+        var doc = XDocument.Load(Path.Combine(Help, "IO/PLY/Reference OctreePly BoxGrid.vl"));
+        var canvas = doc.Descendants("Node").Single(n => (string)n.Attribute("Name") == "Application")
+            .Element("Patch").Element("Canvas");
+        XElement Node(string name) => canvas.Elements("Node").Single(n => Call(n) == name);
+        // A second SceneWindow sharing this camera and root would draw a duplicate view.
+        var scene = Node("SceneWindow");
+        var projection = Node("TextureWindow");
+        var tree = Source(scene, "Input").Parent;
+        var atlas = Source(projection, "Input").Parent;
+        var points = Source(atlas, "Input").Parent;
+        Assert.That(Call(tree), Is.EqualTo("RootScene"));
+        Assert.That(Call(atlas), Is.EqualTo("ProjectionTexture (360 To BoxGrid)"));
+        Assert.That(Call(points), Is.EqualTo("RootScene"));
+        Assert.That(points, Is.Not.SameAs(tree));
+        Assert.That(Call(Source(points, "Child").Parent), Is.EqualTo("BufferToRenderEntityGroup"));
+        Assert.That(Source(Node("WindowState"), "Input").Parent, Is.SameAs(scene));
+        var grid = Node("OctreePlyCullBoxGrid");
+        var frustum = Node("OctreePlyCull");
+        var project = Node("ProjectPointWithSize");
+        foreach (var (pin, other, otherPin) in new[]
+        {
+            ("Projection", project, "Projection"),
+            ("View Warp", project, "ViewWarp"),
+            ("Viewport Height", frustum, "Viewport Height")
+        })
+        {
+            var slot = (string)Source(other, otherPin).Attribute("SlotId");
+            Assert.That(slot, Is.Not.Null);
+            Assert.That((string)Source(grid, pin).Attribute("SlotId"), Is.EqualTo(slot));
+        }
+    }
 }
