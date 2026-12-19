@@ -119,8 +119,14 @@ internal sealed class StagePreparation(ReadOnlySpan<ComputeStageSource> sources)
 
 internal readonly record struct DispatchDomain(int Offset = 0, int Stride = 0, Int3? Grid = null,
     IndexSelection Selection = null, Buffer AppendBuffer = null, GridBoundary? Boundary = null, FreeSlots Pool = null,
-    IIndexProvider IndexProvider = null, StageDispatchInfo DispatchInfo = null, bool FluidBoundary2D = false)
+    IIndexProvider IndexProvider = null, StageDispatchInfo DispatchInfo = null, bool FluidBoundary2D = false,
+    int SelectionThreads = 0)
 {
+    // Keep an unmapped domain equal to default(DispatchDomain) for the classic VL adapter.
+    // The producer's own width needs no override, including when accessed via OnSelection.
+    public static DispatchDomain Selected(IndicesDispatcher.SelectionIndex reader) =>
+        new(Selection: reader.Selection, SelectionThreads: reader.Threads == DispatchPlan.LinearThreads ? 0 : reader.Threads);
+
     public bool SameShader(DispatchDomain other) =>
         IndexProvider is OffsetDispatcher.OffsetIndex current && other.IndexProvider is OffsetDispatcher.OffsetIndex previous
             ? current.Threads == previous.Threads
@@ -140,8 +146,8 @@ internal readonly record struct DispatchDomain(int Offset = 0, int Stride = 0, I
         if (Boundary.HasValue) return Boundary.Value.Resolve(capacity);
         if (Grid.HasValue) return DispatchPlan.Grid(capacity, Grid.Value);
         if (AppendBuffer != null) capacity = System.Math.Min(capacity, AppendBuffer.ElementCount);
-        // Indirect selections encode the thread width in their producer's header.
-        if (Selection != null && Pool == null) threads = DispatchPlan.LinearThreads;
+        if (Selection != null && Pool == null)
+            threads = SelectionThreads == 0 ? DispatchPlan.LinearThreads : SelectionThreads;
         return DispatchPlan.Linear(capacity, Offset, Stride == 0 ? 1 : Stride, threads);
     }
 }
@@ -247,7 +253,7 @@ public sealed class CreateStageSource
             Resource = resource, Recompile = _revision, Diagnostics = _diagnostics,
             Region = computeGraph, RegionIdentity = identity,
             Domain = indexProvider is IndicesDispatcher.SelectionIndex selected
-                ? new DispatchDomain(Selection: selected.Selection)
+                ? DispatchDomain.Selected(selected)
                 : new DispatchDomain(IndexProvider: indexProvider, DispatchInfo: dispatchInfo),
             WriteAttributes = writeAttributes, IterationCount = System.Math.Max(0, iterationCount),
             ProfilingName = string.IsNullOrWhiteSpace(profilingName) ? null : profilingName,

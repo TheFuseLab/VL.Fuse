@@ -22,6 +22,18 @@ public class SelectionHelpTests
     private static string[][] Wires(XElement patch) =>
         patch.Elements("Link").Select(w => w.Attribute("Ids").Value.Split(',')).ToArray();
 
+    [TestCase("Fuse.Compute.vl", "IndicesDispatchInfo", "UpdateDispatchArgsBuffer")]
+    [TestCase("Fuse.Core.vl", "UpdateDispatchArgsBuffer (Internal)", "CalcDispatchArgs1D")]
+    public void DispatchArgumentsResolveToThePackagedHelpers(string file, string owner, string helper)
+    {
+        var definition = XElement.Load(Path.Combine(Root, "vl", file)).Descendants("Node")
+            .Single(n => (string)n.Attribute("Name") == owner);
+        var reference = definition.Descendants("Node").Single(n => Call(n) == helper)
+            .Element(Property + "NodeReference");
+        Assert.That((string)reference.Attribute("LastCategoryFullName"), Is.EqualTo("Fuse.Compute"));
+        Assert.That((string)reference.Attribute("LastDependency"), Is.EqualTo("Fuse.Core.vl"));
+    }
+
     [Test]
     public void StructuredStageForwardsTheAdapterContract()
     {

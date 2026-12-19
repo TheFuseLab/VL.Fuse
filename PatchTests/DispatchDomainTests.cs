@@ -217,8 +217,24 @@ public class DispatchDomainTests
         var code = new StructuredFields(graph).Bind(c.NextSubContext(), buffer, 1000,
             pass => pass.BuildSourceCode(), source.Domain);
         Assert.That(code.Split(selection.Indices.ID + "["), Has.Length.EqualTo(2));
+        // The layout and the stage deliberately share the same Age attribute instance.
+        int load = code.IndexOf(" = " + buffer.ID + "[", StringComparison.Ordinal);
+        int read = code.IndexOf(".Age;", StringComparison.Ordinal);
+        Assert.That(load, Is.GreaterThanOrEqualTo(0).And.LessThan(read), code);
         Assert.That(code, Does.Contain("int3(elementIndex").And.Contain(selection.Header.ID + "[3]"));
-        Assert.Throws<ArgumentOutOfRangeException>(() => dispatcher.Update(selection, out _, out _, 128));
+        foreach (var width in new[] { 1, 64, 128, 512, 1024, 256 })
+        {
+            dispatcher.Update(selection, out var resized, out var resizedIndex, width);
+            dispatcher.Update(selection, out var same, out var sameIndex, width);
+            Assert.That(same, Is.SameAs(resized));
+            Assert.That(sameIndex, Is.SameAs(resizedIndex));
+            node.Update(resized, null, null, graph, out var consumer, out _, out _);
+            Assert.That(consumer.NeedsRebuild(source), Is.EqualTo(width != 256));
+            Assert.That(consumer.Domain.Resolve(1000, 32).Threads.X, Is.EqualTo(width));
+            Assert.That(source.Domain.Resolve(1000, 32).Threads.X, Is.EqualTo(256));
+        }
+        Assert.Throws<ArgumentOutOfRangeException>(() => dispatcher.Update(selection, out _, out _, 0));
+        Assert.Throws<ArgumentOutOfRangeException>(() => dispatcher.Update(selection, out _, out _, 1025));
         dispatcher.Update(null, out var missing, out _);
         node.Update(missing, null, null, graph, out var detached, out _, out _);
         Assert.That(detached.Graph, Is.Null);
@@ -298,6 +314,8 @@ public class DispatchDomainTests
         using var producer = new SelectIndices(c.NextSubContext());
         producer.Update(new ConstantValue<bool>(true), out var source, out var selection);
         Assert.That(Code(new DispatchDomain(Selection: selection)), Does.Contain("DispatchThreadId.y * (uint)16776960"));
+        Assert.That(Code(new DispatchDomain(Selection: selection, SelectionThreads: 64)),
+            Does.Contain("DispatchThreadId.y * (uint)4194240"));
         Assert.That(source.Graph.BuildSourceCode(), Does.Contain(selection.Header.ID + "[1], 1)").And.Contain("groupIndex % 65535"));
     }
 

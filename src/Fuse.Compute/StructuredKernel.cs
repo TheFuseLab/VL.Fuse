@@ -53,6 +53,7 @@ public sealed class StructuredKernel : IDisposable
     private float _frameDelta;
     private StructuredFields _fields;
     private ConsumeBinding _consume;
+    private SelectionArguments _selectionArguments;
     private VLComputeEffectShader _effect;
     private string _shader = string.Empty;
     private int _ticket;
@@ -93,7 +94,7 @@ public sealed class StructuredKernel : IDisposable
         ticket = _ticket;
         enabled = source.Enabled && source.Graph != null;
         name = source.Name ?? string.Empty;
-        lastError = _effect?.LastError ?? string.Empty;
+        lastError = _selectionArguments?.LastError ?? _effect?.LastError ?? string.Empty;
         shaderCode = _shader;
         if (source.Diagnostics is { } diagnostics)
         {
@@ -158,8 +159,15 @@ public sealed class StructuredKernel : IDisposable
                     if (_source.Domain.Pool != null)
                         _window = new ValueInput<Int2>(_context, "EmissionWindow");
                     else
+                    {
                         _dispatcher.IndirectArguments = selection.Arguments
                             ?? throw new InvalidOperationException("The selection has no indirect arguments.");
+                        if (_plan.Threads.X != DispatchPlan.LinearThreads)
+                        {
+                            _selectionArguments = new SelectionArguments();
+                            _dispatcher.IndirectArguments = _selectionArguments.Bind(_context, selection, _plan.Threads.X);
+                        }
+                    }
                 }
                 if (_source.Domain.AppendBuffer is { } appendBuffer)
                 {
@@ -193,7 +201,7 @@ public sealed class StructuredKernel : IDisposable
         for (var i = 0; i < _source.IterationCount; ++i)
         {
             DispatchOnce(context, i);
-            if (!string.IsNullOrEmpty(_effect?.LastError)) break;
+            if (_selectionArguments?.LastError != null || !string.IsNullOrEmpty(_effect?.LastError)) break;
         }
     }
 
@@ -227,6 +235,7 @@ public sealed class StructuredKernel : IDisposable
         }
         if (selection != null && !selection.Lifetime.CanRead(_selectionVersion, view.Buffer, view.Count, view.Generation))
             return;
+        if (_selectionArguments != null && !_selectionArguments.Prepare(context)) return;
         if (_consume != null)
         {
             ObjectDisposedException.ThrowIf(_source.Domain.AppendBuffer.IsDisposed, _source.Domain.AppendBuffer);
@@ -283,6 +292,8 @@ public sealed class StructuredKernel : IDisposable
         _dispatcher.IndirectArguments = null;
         _effect?.Dispose();
         _effect = null;
+        _selectionArguments?.Dispose();
+        _selectionArguments = null;
         _consume?.Dispose();
         _consume = null;
         _window = null;

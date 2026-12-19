@@ -118,6 +118,14 @@ ${structMembers}
 
     public int Stride { get; private set; }
 
+    public override void BuildChildrenSource(StringBuilder source, HashSet<AbstractShaderNode> visited, string prepend)
+    {
+        // A buffer layout describes types. Its fields can be bound to reads from that very buffer.
+        // Emitting them here would read the element before BufferGet declares it. Value tuples
+        // still need their input expressions before the member assignments below.
+        if (_memberNames != null) base.BuildChildrenSource(source, visited, prepend);
+    }
+
     protected override string SourceTemplate()
     {
         if (_memberNames == null) return "";

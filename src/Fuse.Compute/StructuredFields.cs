@@ -159,7 +159,7 @@ internal sealed class StructuredFields
             $"int {ID} = {Ins[0].ID}.x;\nif ({ID} < 0 || {ID} >= {_capacity}) return;";
     }
 
-    private sealed class CheckedIndex : ShaderNode<int>
+    internal sealed class CheckedIndex : ShaderNode<int>
     {
         private readonly ShaderNode<int> _count;
         private readonly DispatchPlan _plan;

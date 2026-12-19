@@ -224,6 +224,32 @@ with that list.
   accumulate **Age**. **Reset age** enables a separate stage that clears
   the history for every point.
 
+### Share a selection between stages
+
+Keep the predicate, the producer and the order of the consuming stages visible
+in the patch. In **Indirect Selection**, turn off **Walk** to hold the center
+still. Change **Thread Group Size** on **IndicesDispatcher** from 256 to 64.
+The same particles should move and the second draw should still use the
+same IDs. Restore 256 and turn **Walk** back on. The width changes how the
+work is grouped. The predicate determines membership.
+
+The public VL **IndicesDispatcher** takes the existing **Indices** type.
+Its **IndicesDispatchInfo** supplies the pre-render command, the dispatcher
+and the range guard to the structured stage. Keep these together. A guard
+must reject a padded lane before it fetches an index. The kernel checks the
+mapped element against the current buffer before accessing its attributes.
+**SelectStage** defaults to 64 threads and the standalone dispatcher to 256.
+
+Internally, the experimental **SelectIndices** producer owns an
+`IndexSelection` tied to one resource generation. Its readers share the list
+within one execution. Each native dispatcher accepts 1–1024 threads. At 256
+it uses the producer's indirect arguments directly. Other widths use a
+single GPU thread to build private arguments from the live count. No CPU
+readback is needed. A second reader can choose another width without
+overwriting the first reader's arguments. Changing the resource invalidates
+the old list until the producer publishes again. An append consumer removes
+entries and must use its own counter snapshot.
+
 ## Build a native texture stage
 
 Use **ComputeStage (Texture)** in **Fuse.Compute**. Connect the output of

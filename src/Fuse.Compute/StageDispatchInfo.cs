@@ -94,12 +94,11 @@ public sealed class IndicesDispatcher
     public void Update(IndexSelection indices, out IIndexProvider output, [Pin(Name = "index")] out ShaderNode<int> index,
         int threadGroupSize = DispatchPlan.LinearThreads)
     {
-        if (threadGroupSize != DispatchPlan.LinearThreads)
-            throw new ArgumentOutOfRangeException(nameof(threadGroupSize), "SelectIndices builds indirect arguments for 256 threads.");
-        if (_provider == null || !ReferenceEquals(_provider.Selection, indices))
+        if (threadGroupSize is < 1 or > 1024) throw new ArgumentOutOfRangeException(nameof(threadGroupSize));
+        if (_provider == null || !ReferenceEquals(_provider.Selection, indices) || _provider.Threads != threadGroupSize)
         {
             var contexts = new NodeSubContextFactory(_context);
-            _provider = new SelectionIndex(indices);
+            _provider = new SelectionIndex(indices, threadGroupSize);
             // The stage replaces DynamicIndex with its checked address. Do not fetch a second list entry.
             _index = new IndexX(contexts.NextSubContext(), new DynamicIndex(contexts.NextSubContext(), _provider));
         }
@@ -107,7 +106,7 @@ public sealed class IndicesDispatcher
         index = _index;
     }
 
-    internal sealed record SelectionIndex(IndexSelection Selection) : IIndexProvider
+    internal sealed record SelectionIndex(IndexSelection Selection, int Threads) : IIndexProvider
     {
         public void Index(NodeContext nodeContext, out ShaderNode<Int3> theReadIndex, out ShaderNode<Int3> theWriteIndex) =>
             theReadIndex = theWriteIndex = Selection == null
