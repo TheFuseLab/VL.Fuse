@@ -42,6 +42,28 @@ Each pair of vertices shares an angle. The last pair repeats the first,
 so nine pairs produce eight sides. **TriangleStrip** joins the rims and
 **CullNone** lets you see the inside. The two rims stay open.
 
+## Render the updated buffer
+
+The [rendering examples](../help/Compute%20System/Rendering) keep the
+renderer visible in VL. They use **ComputeStage (StructuredBuffer)** for
+the attribute writes or particle integration.
+
+* **HowTo Use Instanced Renderer** draws one torus per element. Reduce
+  **Instance count** from 10000 to 1000 to see the gaps between rings.
+* **HowTo Render Sphere Imposters** passes the size attribute to
+  **SphereImposter**. Double **Max size** from 0.03 to 0.06 and compare
+  the overlaps. **Jitter radius** changes the distribution of centers.
+* **Reference Use TextureRenderer** recycles particles, integrates their
+  motion and writes the image in that order. Compare **Resolution scale**
+  at 1 and 0.25 with the same million particles. The quad still fills
+  the window.
+* **Example Slice 360 with TextureRenderer** runs two texture stages on
+  that same buffer. One projects the slice onto the sphere and the other
+  draws the background. Move **Horizontal Rotation** from 0.50 to 0.38
+  and back to center the slice again.
+
+## Select the elements to draw
+
 The four Selection examples separate the list of IDs from the work done
 with that list.
 
