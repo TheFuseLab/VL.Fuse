@@ -107,6 +107,27 @@ Both examples use one **ComputeStage (StructuredBuffer)**. The visible
 **Group (GpuVoid)** orders the writes. **BufferToRenderEntityGroup** reads
 the same resource for the point and line passes.
 
+## Read and reuse buffer attributes
+
+[RandomBoxSurface](../help/Compute%20System/Math/Reference%20RandomBoxSurface.vl)
+stores the sampled position plus a random offset in **Position** and the inward
+face normal in **Target**. Raise **Radius** from 0 to 0.27 to scatter the white dots.
+Each red line still ends at **Position + Target**. Restore 0.
+
+[Copy Resource](../help/Compute%20System/Util/Reference%20Copy%20Resource.vl)
+fills one buffer before the **ForEach** copies run. **Source count × Copies**
+sets the target capacity. Copy i starts at **i × Source count**. At the defaults
+the last copy uses records 18,000 through 19,999. Change **Spread size** from
+(10.89, 10.89) to (3, 3) to bring the clouds together, then restore both values.
+
+[IDW](../help/Compute%20System/Util/Reference%20IDW.vl) uses inverse distance
+weighting to interpolate color and size from seven moving points. The sample
+group sets positions before **IDW (Buffer)** adds attributes. Drawing waits for
+matching, positive strides. **IDW (Texture)** reads the same reference points
+on a 192 × 192 × 8 grid. Keep the depth above one so **SampleTexture3DBox**
+receives a volume. Toggle **Show volume** and **Show samples** to compare the
+continuous field with the dots. Both compute paths keep running.
+
 ## Select the elements to draw
 
 The four Selection examples separate the list of IDs from the work done
