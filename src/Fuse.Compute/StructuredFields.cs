@@ -14,6 +14,7 @@ internal sealed class StructuredFields
 
     public void SetDispatchGlobals(int index, float frameDelta) => _analysis.SetDispatchGlobals(index, frameDelta);
     public StageRenderers Renderers => _analysis.Renderers;
+    internal IndexCounters Counters { get; private set; }
 
     public StructuredFields(ShaderNode<GpuVoid> graph, string stageName = null)
     {
@@ -52,6 +53,7 @@ internal sealed class StructuredFields
 
         var contexts = new NodeSubContextFactory(context);
         var plan = domain.Resolve(count, threads);
+        Counters = consume == null ? null : new IndexCounters(consume.Indices);
         ShaderNode<int> readIndex, writeIndex;
         ShaderNode<Int3> readCell = null, writeCell = null;
         if (domain.IndexProvider is OffsetDispatcher.OffsetIndex)
@@ -66,6 +68,8 @@ internal sealed class StructuredFields
             domain.IndexProvider.Index(contexts.NextSubContext(), out readCell, out writeCell);
             if (readCell == null || !ReferenceEquals(readCell, writeCell))
                 throw new NotSupportedException("A structured VL dispatcher must use one shared read/write address.");
+            var inputs = readCell.ChildrenOfType<IBufferInputIdentity>();
+            if (inputs.Count != 0) Counters = new IndexCounters(inputs.ToArray());
             readIndex = writeIndex = new ProviderAddress(contexts.NextSubContext(), readCell, count);
         }
         else if (domain.Boundary is { } boundary)

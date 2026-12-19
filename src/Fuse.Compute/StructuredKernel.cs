@@ -244,18 +244,7 @@ public sealed class StructuredKernel : IDisposable
             _dispatcher.Groups = DispatchPlan.Linear(limit, 0, 1, _plan.Threads.X).Groups;
             _fields.Renderers.Before(context);
             _consume.Snapshot(context.CommandList, limit);
-            // The producer may request a reset on its next UAV bind. Never reset on consumption.
-            var buffer = _source.Domain.AppendBuffer;
-            var initialOffset = buffer.InitialCounterOffset;
-            try
-            {
-                buffer.InitialCounterOffset = -1;
-                _effect.Draw(context);
-            }
-            finally
-            {
-                buffer.InitialCounterOffset = initialOffset;
-            }
+            DrawEffect(context);
             if (string.IsNullOrEmpty(_effect.LastError)) _fields.Renderers.After(context);
             return;
         }
@@ -275,7 +264,7 @@ public sealed class StructuredKernel : IDisposable
         if (target != null && (target.Queued == null || pool.Initialize.Value != 0))
             target.Reset(_owner, context.CommandList);
         _source.Domain.DispatchInfo?.PreRenderCommand?.Draw(context);
-        _effect.Draw(context);
+        DrawEffect(context);
         if (!string.IsNullOrEmpty(_effect.LastError)) return;
         if (target != null)
         {
@@ -283,6 +272,20 @@ public sealed class StructuredKernel : IDisposable
             pool?.Commit(view.Buffer, view.Generation);
         }
         _fields.Renderers.After(context);
+    }
+
+    private void DrawEffect(RenderDrawContext context)
+    {
+        var counters = _fields.Counters;
+        try
+        {
+            counters?.Preserve();
+            _effect.Draw(context);
+        }
+        finally
+        {
+            counters?.Restore();
+        }
     }
 
     private void ResetEffect()

@@ -250,6 +250,45 @@ overwriting the first reader's arguments. Changing the resource invalidates
 the old list until the producer publishes again. An append consumer removes
 entries and must use its own counter snapshot.
 
+### Choose a dispatcher
+
+The public dispatchers stay editable in VL. Their **Index** operations return
+the same address for reads and writes. The structured kernel evaluates that
+address once per active lane.
+
+* **OffsetDispatcher** maps lane `i` to `Offset + i * Dispatch Count`.
+  **Dispatch Count** is the stride (default 1). **Element Count** limits how
+  many lanes to run. The VL process skips negative offsets, nonpositive
+  strides and empty ranges. It clips the lane count before the multiplication
+  can overflow. The kernel still checks the mapped index against the resource.
+  For a 10,000-element buffer, offset 5, stride 7 and 1,430 requested lanes
+  reach 1,428 elements, from 5 through 9,994.
+* **RandomDispatcher** samples with replacement. Keep **Constant Random** on
+  to repeat the same addresses with unchanged settings. Turn it off to advance
+  the random input on **Update**, even while the kernel stays bound. Multiple
+  lanes may hit the same element. Use a unique index list if concurrent writes
+  to one address would race.
+* **AppendBufferDispatcher** consumes up to **Element Count** entries from
+  **Input**. Each consumer takes a fresh count before dispatch. With 248
+  entries and a request for 33, the next consumer sees 215. Parallel appends
+  can change the order of IDs between frames. Use **IndicesDispatcher** to
+  visit the same entries again without removing them.
+
+### When the indirect count changes
+
+For **HowTo Indirect Selection**, inspect the argument buffer connected to
+the mesh. The live append count and the draw arguments have different lifetimes.
+
+1. **AppendBuffer (FrameReset)** requests a reset before the producing stage.
+   The GPU applies it when binding the writer's unordered access view. The
+   old count can still be visible before that bind.
+2. After the writer finishes, **UpdateCount** copies the new count into the
+   indirect draw arguments for this frame, including zero for an empty selection.
+3. When binding an index buffer for a reader, the structured kernel temporarily
+   preserves the live counter, then restores the producer's reset setting.
+   Reading IDs leaves the count intact. Consuming IDs decreases the live count.
+   A previously copied draw count remains a snapshot until another copy.
+
 ## Build a native texture stage
 
 Use **ComputeStage (Texture)** in **Fuse.Compute**. Connect the output of

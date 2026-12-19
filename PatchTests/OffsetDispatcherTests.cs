@@ -30,6 +30,50 @@ public class OffsetDispatcherTests
             .ToDictionary(ids => ids[^1], ids => items[ids[0]]);
     }
 
+    [TestCase("OffsetDispatcher", "Offset,Dispatch Count,Element Count,Thread Group Size")]
+    [TestCase("RandomDispatcher", "Constant Random,Element Count,Thread Group Size")]
+    [TestCase("AppendBufferDispatcher", "Input,Element Count")]
+    public void DispatcherProcessesKeepTheirVlInputs(string name, string expected)
+    {
+        var patch = Patch("vl/Fuse.Compute.vl", name);
+        var update = patch.Elements("Patch").Single(q => (string)q.Attribute("Name") == "Update");
+        Assert.That(update.Elements("Pin").Select(q => (string)q.Attribute("Name")), Is.EqualTo(expected.Split(',')));
+    }
+
+    [Test]
+    public void OffsetGuardsTheLaneCountBeforeDispatch()
+    {
+        var patch = Patch("vl/Fuse.Compute.vl", "OffsetDispatcher");
+        var inputs = Inputs(patch);
+        var guard = Node(patch, "OffsetLaneCount");
+        var info = Node(patch, "Buffer1DDispatchInfo");
+        Assert.That(inputs[Id(Pin(info, "Element Count"))], Is.SameAs(Pin(guard, "Lane Count")));
+        foreach (var key in new[] { "Element Count", "Offset", "Stride" })
+        {
+            var control = inputs[Id(Pin(guard, key))];
+            Assert.That((string)inputs[Id(control)].Attribute("Name"), Is.EqualTo(key == "Stride" ? "Dispatch Count" : key));
+        }
+    }
+
+    [Test]
+    public void RandomUpdatesOnceAndSharesOneAddressForReadsAndWrites()
+    {
+        var patch = Patch("vl/Fuse.Compute.vl", "RandomDispatcher");
+        var inputs = Inputs(patch);
+        var update = patch.Elements("Patch").Single(q => (string)q.Attribute("Name") == "Update");
+        var index = patch.Elements("Patch").Single(q => (string)q.Attribute("Name") == "Index");
+        var constant = inputs[Id(Pin(Node(patch, "Random"), "Constant"))];
+        Assert.That(inputs[Id(constant)], Is.SameAs(Pin(update, "Constant Random")));
+        var write = patch.Elements("Link").Single(l => Id(l) == (string)update.Attribute("ParticipatingElements"));
+        var target = ((string)write.Attribute("Ids")).Split(',').Last();
+        var pad = patch.Descendants("Pad").Single(p => Id(p) == target);
+        Assert.That(inputs[target].Parent, Is.SameAs(Node(patch, "x+y+z (join)(int)")));
+        XElement Address(string pin) => inputs[Id(inputs[Id(Pin(index, pin))])];
+        var read = Address("The Read Index");
+        Assert.That(Address("The Write Index"), Is.SameAs(read));
+        Assert.That((string)read.Attribute("SlotId"), Is.Not.Null.And.EqualTo((string)pad.Attribute("SlotId")));
+    }
+
     [TestCase("Reference OctreePly")]
     [TestCase("Reference OctreePly BoxGrid")]
     public void FullBufferPassStartsAtZero(string example)

@@ -13,6 +13,21 @@ namespace PatchTests;
 [Apartment(ApartmentState.STA)]
 public class DispatchDomainTests
 {
+    [TestCase(0, 5, 7, 0)]
+    [TestCase(1, -1, 1, 0)]
+    [TestCase(10, 0, 0, 0)]
+    [TestCase(10, 0, -1, 0)]
+    [TestCase(9, 5, 1073741825, 2)]
+    [TestCase(4, int.MaxValue - 1, 1, 1)]
+    [TestCase(4, int.MaxValue, 1, 0)]
+    [TestCase(int.MaxValue, 0, 1, int.MaxValue)]
+    public void VlOffsetStopsBeforeSignedAddressesWrap(int count, int offset, int stride, int expected)
+    {
+        Fuse.Compute.ResourceIndexSourceUtil.OffsetLaneCount(count, offset, stride, out var lanes);
+        Assert.That(lanes, Is.EqualTo(expected));
+    }
+
+    [TestCase(int.MaxValue, 5, 1073741825, 9, 2, 1)]
     [TestCase(10000, 5, 7, 5000, 1428, 23)]
     [TestCase(10000, 0, 1, 71, 71, 2)]
     [TestCase(10000, 10000, 1, 71, 0, 0)]
@@ -185,6 +200,52 @@ public class DispatchDomainTests
     private sealed class LaneGuard(NodeContext context) : ShaderNode<GpuVoid>(context, "guard")
     {
         protected override string SourceTemplate() => "if (streams.DispatchThreadId.x >= 7) return;";
+    }
+
+    private sealed class AppendProvider(BufferInput<Int3> input) : IIndexProvider
+    {
+        public void Index(NodeContext context, out ShaderNode<Int3> read, out ShaderNode<Int3> write) =>
+            read = write = new BufferConsume<Int3>(context, input, null);
+    }
+
+    [Test]
+    public void BorrowedAppendProviderPreservesTheCurrentBufferOnlyDuringItsDraw()
+    {
+        using var app = new ConsoleAppHost(_ => new object(), state => state);
+        using var frame = app.MakeCurrent();
+        using var device = Stride.Graphics.GraphicsDevice.New();
+        const Stride.Graphics.BufferFlags flags = Stride.Graphics.BufferFlags.StructuredAppendBuffer
+            | Stride.Graphics.BufferFlags.ShaderResource;
+        using var first = Stride.Graphics.Buffer.New(device, 120, 12, flags);
+        using var second = Stride.Graphics.Buffer.New(device, 120, 12, flags);
+        var c = new NodeSubContextFactory(NodeContext.CurrentRoot);
+        var input = new BufferInput<Int3>(c.NextSubContext(), new BufferTypeTracker<Int3>(null), null);
+        var age = new StructuredBufferAttribute<float>(c.NextSubContext(), "Age");
+        var layout = new DynamicStruct<GpuStruct>(c.NextSubContext(), [age], "Particle", new GpuStruct());
+        var buffer = new BufferInput<GpuStruct>(c.NextSubContext(), new BufferTypeTracker<GpuStruct>(layout), layout);
+        var fields = new StructuredFields(new Group(c.NextSubContext(), [age]));
+        new BindDispatchInfo().Update(null, new KernelDispatcher(), new Int3(64, 1, 1),
+            new LaneGuard(c.NextSubContext()), 1, out var info);
+        fields.Bind(c.NextSubContext(), buffer, 10, x => x.BuildSourceCode(),
+            new DispatchDomain(IndexProvider: new AppendProvider(input), DispatchInfo: info));
+
+        first.InitialCounterOffset = 0;
+        second.InitialCounterOffset = 3;
+        input.Value = first;
+        fields.Counters.Preserve();
+        Assert.That(first.InitialCounterOffset, Is.EqualTo(-1));
+        input.Value = second;
+        fields.Counters.Restore();
+        Assert.That(first.InitialCounterOffset, Is.Zero);
+        fields.Counters.Preserve();
+        Assert.That(first.InitialCounterOffset, Is.Zero);
+        Assert.That(second.InitialCounterOffset, Is.EqualTo(-1));
+        fields.Counters.Restore();
+        Assert.That(second.InitialCounterOffset, Is.EqualTo(3));
+
+        fields.Bind(c.NextSubContext(), buffer, 10, x => x.BuildSourceCode(),
+            new DispatchDomain(IndexProvider: new LinearProvider(), DispatchInfo: info));
+        Assert.That(fields.Counters, Is.Null);
     }
 
     private sealed class LinearProvider : IIndexProvider

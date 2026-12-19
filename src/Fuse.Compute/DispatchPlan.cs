@@ -68,8 +68,7 @@ public readonly record struct DispatchPlan
         ArgumentOutOfRangeException.ThrowIfNegative(offset);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(stride);
         ArgumentOutOfRangeException.ThrowIfNegative(limit);
-        int slots = offset >= capacity ? 0 : 1 + (capacity - 1 - offset) / stride;
-        slots = System.Math.Min(slots, limit);
+        global::Fuse.Compute.ResourceIndexSourceUtil.OffsetLaneCount(limit, offset, stride, out var slots, capacity);
         return new DispatchPlan(new Int3(slots, 1, 1), new Int3(threads, 1, 1), offset, stride, false);
     }
 

@@ -17,6 +17,43 @@ public sealed class DispatchConsume
         output = appendBuffer == null ? default : source.OnConsume(appendBuffer, amount);
 }
 
+/// <summary>Scope UAV resets to the producer, including when VL supplies the index graph.</summary>
+internal sealed class IndexCounters
+{
+    private readonly IBufferInputIdentity[] _inputs;
+    private readonly (Buffer Buffer, int Offset)[] _saved;
+    private int _count;
+
+    internal IndexCounters(params IBufferInputIdentity[] inputs)
+    {
+        _inputs = inputs;
+        _saved = new (Buffer, int)[inputs.Length];
+    }
+
+    // BufferIn can change its handle between draws. Capture each live handle at draw time.
+    internal void Preserve()
+    {
+        foreach (var input in _inputs)
+        {
+            var buffer = input.BufferValue;
+            if (buffer == null || buffer.IsDisposed || !buffer.Flags.HasFlag(BufferFlags.StructuredAppendBuffer) ||
+                buffer.InitialCounterOffset == -1) continue;
+            _saved[_count++] = (buffer, buffer.InitialCounterOffset);
+            buffer.InitialCounterOffset = -1;
+        }
+    }
+
+    internal void Restore()
+    {
+        while (_count > 0)
+        {
+            var (buffer, offset) = _saved[--_count];
+            _saved[_count] = default;
+            if (!buffer.IsDisposed) buffer.InitialCounterOffset = offset;
+        }
+    }
+}
+
 /// <summary>One counter snapshot per consumer. Only the snapshot belongs to this kernel.</summary>
 internal sealed class ConsumeBinding : IDisposable
 {
