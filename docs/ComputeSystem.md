@@ -512,7 +512,7 @@ A literal true pad or an unwired true default forces evaluation whenever
 the enclosing process runs. The script follows routing points and leaves
 computed triggers, slots and event inputs unclassified.
 
-For the Gamma 8 preview, 93 of 871 library caches still have literal triggers
+For the Gamma 8 preview, 93 of 873 library caches still have literal triggers
 (85 pads and eight defaults). Of those, 15 have incoming links outside
 the top borders and two contain slot pads. Inspect those dependencies first.
 For example, `March (Voxel)` reads a GPU input directly, and `Collision`
@@ -597,13 +597,12 @@ evaluation stay outside that cache.
 | --- | ---: | ---: |
 | RungeKutta2Forward | 2 | 0 |
 | RungeKutta4Forward | 4 | 0 |
-| RungeKutta2Accel | 2 | 0 |
+| RungeKutta2Accel | 2 | 2 |
 | RungeKutta4Accel | 4 | 4 |
 | VerletAccel, LeapFrogAccel | 2 | 2 |
 
-These counts came from switching modes in Gamma 8. The stage ticket
-settled in each mode. RK2 Accel still consumes acceleration directly.
-Check the units before feeding the same field to a mass-dependent mode.
+The table reflects preview .46. The stage ticket settled in each mode
+during the Gamma 8 switching check on .45, which predates the RK2 mass fix.
 
 With RK4 Accel, managed allocations averaged 178.1 MB/s in preview .41
 and 7.4 MB/s in .45 over 24-second samples. The active graph still had
@@ -612,3 +611,51 @@ three **Frequency** components from 0.69 to 0 and back. The trails
 straightened and spread out again while the stage ticket stayed at 19.
 These checks cover graph reuse and live input changes. They do not
 measure long-term GPU memory retention or numerical integration error.
+
+### Numerical checks for particle integration
+
+**Compatibility change in preview .46.** The `Force` output inside
+`RungeKutta2Accel` now supplies a force, as in RK4 Accel, Verlet Accel and
+LeapFrog Accel. Both midpoint samples use the existing guarded mass
+division. If a custom RK2 body already divides by mass, remove that
+division. For a prescribed acceleration independent of mass, return
+`mass * acceleration` for particles with positive mass. The two Forward
+Runge-Kutta modes consume velocity fields and ignore mass.
+
+In both acceleration Runge-Kutta graphs, keep the next position in a
+local `DeclareValue` until the velocity update completes. The shader emits
+the inputs to each `Set` when it first needs them. Writing the particle
+position first let the final force sample read a mixture of the old
+and new states.
+
+`ParticleIntegrationTests.IntegrationNumerics` follows the VL links,
+rebuilds the corresponding Fuse operators and executes their HLSL using
+Direct3D 11 WARP. Each thread simulates one second. Use masses 0.5, 1, 2
+and 4 at 15, 30, 60 and 120 Hz. At the three higher rates also alternate
+between half and one and a half frame intervals for the six region modes
+under test. With the uniform symplectic Euler control this gives 312 cases.
+For .46 the same checks also ran separately on the shader bodies from
+the Gamma 8 export, with a test force inlay and local particle variables.
+
+For the spring `F = -9x`, start at `x = 1` with zero velocity. At one
+second the exact position is `cos(3 / sqrt(mass))`. The table shows
+absolute position errors at unit mass and uniform steps. The earlier
+values use the VL links from .45. The corrected values use the .46 export.
+
+| Mode | 15 Hz | 30 Hz | 60 Hz |
+| --- | ---: | ---: | ---: |
+| RK2 Accel before | 0.264 | 0.143 | 0.0745 |
+| RK2 Accel corrected | 0.00558 | 0.00106 | 0.000222 |
+| RK4 Accel before | 0.0497 | 0.0254 | 0.0128 |
+| RK4 Accel corrected | 0.0000120 | 0.000000534 | < 0.0000001 |
+| Velocity Verlet | 0.000696 | 0.000176 | 0.0000441 |
+| Leapfrog | 0.000696 | 0.000176 | 0.0000441 |
+
+The remaining components exercise constant force, a force ramp proportional
+to time, and linear drag. For `F = -2v`, the current Verlet and leapfrog
+implementations sample the old and half-step velocities respectively.
+Their drag error decreases approximately linearly with the step size.
+Use RK2 or RK4 Accel for higher accuracy with velocity-dependent forces.
+The tests allow for Float32 roundoff and method-specific truncation error.
+They do not cover the separate history-based `Verlet` node outside the
+region, physical GPU drivers or long-term energy drift.

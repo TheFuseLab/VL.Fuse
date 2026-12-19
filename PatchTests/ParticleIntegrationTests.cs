@@ -14,7 +14,7 @@ using VL.Core;
 namespace PatchTests;
 
 [TestFixture]
-public class ParticleIntegrationTests
+public partial class ParticleIntegrationTests
 {
     private ConsoleAppHost host;
     private IDisposable scope;
@@ -563,6 +563,7 @@ public class ParticleIntegrationTests
     [TestCase("Verlet", 1)]
     [TestCase("EulerRelative", 1)]
     [TestCase("EulerDamped", 1)]
+    [TestCase("RungeKutta2Accel (Region)", 2)]
     [TestCase("RungeKutta4Accel (Region)", 4)]
     [TestCase("VerletAccel (Region)", 2)]
     [TestCase("LeapFrogAccel (Region)", 2)]
@@ -579,7 +580,8 @@ public class ParticleIntegrationTests
         foreach (var division in divisions)
         {
             var mass = Input(process, division, "Mass");
-            if (name is "EulerForward" or "EulerAccel" or "Verlet" or "RungeKutta4Accel (Region)"
+            if (name is "EulerForward" or "EulerAccel" or "Verlet"
+                or "RungeKutta2Accel (Region)" or "RungeKutta4Accel (Region)"
                 or "VerletAccel (Region)" or "LeapFrogAccel (Region)")
             {
                 var cache = division.Ancestors("Node").First();
