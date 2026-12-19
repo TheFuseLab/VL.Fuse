@@ -1,0 +1,37 @@
+shader FuseCommonParticlesDragIntegration
+{
+    // dv/dt = acceleration - drag * v, with constant acceleration over the step.
+    void IntegrateExponentialDrag(inout float3 position, inout float3 velocity,
+                                  float3 acceleration, float drag, float dt)
+    {
+        float x = drag * dt;
+        float decay = exp(-x);
+        float velocityTime;
+        float accelerationTimeSquared;
+        bool small = abs(x) <= 0.25f;
+        // Keep the denominator valid even if the shader flattens the branch.
+        float safeDrag = small ? 1.0f : drag;
+        if (small)
+        {
+            // phi2 = (exp(-x) - 1 + x) / x^2. The series also gives the
+            // exact zero-drag limit. At |x| <= 1/4 the first omitted term
+            // is at most (1/4)^7 / 9!, below single-precision roundoff.
+            float phi2 = 1.0f / 40320.0f;
+            phi2 = 1.0f / 5040.0f - x * phi2;
+            phi2 = 1.0f / 720.0f - x * phi2;
+            phi2 = 1.0f / 120.0f - x * phi2;
+            phi2 = 1.0f / 24.0f - x * phi2;
+            phi2 = 1.0f / 6.0f - x * phi2;
+            phi2 = 0.5f - x * phi2;
+            velocityTime = dt * (1.0f - x * phi2);
+            accelerationTimeSquared = dt * dt * phi2;
+        }
+        else
+        {
+            velocityTime = (1.0f - decay) / safeDrag;
+            accelerationTimeSquared = (dt - velocityTime) / safeDrag;
+        }
+        position += velocity * velocityTime + acceleration * accelerationTimeSquared;
+        velocity = velocity * decay + acceleration * velocityTime;
+    }
+};
