@@ -165,6 +165,36 @@ public class ParticleIntegrationTests
         Assert.That(outputs.Select(p => (string)p.Attribute("Name")), Is.EqualTo(new[] { "NanSafe" }));
     }
 
+    [Test]
+    public void IntegrateCachesTheShaderGraphWhileTheFrameClockKeepsUpdating()
+    {
+        var process = Process("Integrate");
+        var nodes = process.Element("Canvas").Elements("Node").ToArray();
+        var cache = nodes.Single(n => Call(n) == "Cache");
+        // Forcing this region every frame recreates the mass/velocity nodes and
+        // changes the ticket of the entire ComputeSystem, even with fixed inputs.
+        Assert.That(Input(process, cache, "Force"), Is.Null);
+        Assert.That((string)cache.Elements("Pin").Single(p => (string)p.Attribute("Name") == "Force")
+            .Attribute("DefaultValue"), Is.Null.Or.EqualTo("False").IgnoreCase);
+
+        // The operation pin may connect through its own control point.
+        string InputName(XElement border)
+        {
+            var source = LinkedSource(process, (string)border.Attribute("Id"));
+            if (source?.Name == "ControlPoint")
+                source = LinkedSource(process, (string)source.Attribute("Id"));
+            return (string)source?.Attribute("Name");
+        }
+
+        var inputs = cache.Elements("ControlPoint").Where(p => (string)p.Attribute("Alignment") == "Top")
+            .Select(InputName);
+        Assert.That(inputs, Is.EquivalentTo(new[] { "Force", "Step Size", "Step Size Age", "Integration Mode" }));
+        var clock = nodes.Single(n => Call(n) == "GPUIn");
+        Assert.That(Call(Source(process, clock, "Input")), Is.EqualTo("TimeDifference (Float32)"));
+        Assert.That(cache.Descendants("Node").Any(n => Call(n) == "CheckDefault (ShaderNode)" &&
+            Input(process, n, "Default")?.Parent == clock), Is.True);
+    }
+
     [TestCase("Reference Wander", 1, true)]
     [TestCase("HowTo FlowFieldFollow", 1, false)]
     [TestCase("HowTo Seek And Flee", 1, false)]
