@@ -6,6 +6,17 @@ In gamma 8, press **F1**, select **Learn** and enter the words in the search col
 
 Help on a selected node can lead to several examples. For instance, RectangleSDF also appears in the gallery of 2D shapes. To get straight to the outline example, search for `Stroke` in Learn.
 
+### Find a starting point
+
+| I want to | Start here |
+| --- | --- |
+| Understand the graph | [First shader](#first-image-and-first-shader) · [Inspect a result](#inspect-a-result) · [Control flow](#decisions-and-loops) · [Functions](#functions-and-delegates) |
+| Design a pattern | [Color](#color-mixing-and-tone-mapping) · [Noise](#noise) · [Applications](#apply-noise) · [2D shapes](#work-with-2d-distance-fields) |
+| Build a scene | [3D shapes](#choose-a-3d-distance-field) · [Transforms](#transform-points-directions-and-normals) · [Raymarching](#raymarch-surfaces-and-volumes) · [Materials](#materials-mapping-and-lighting) |
+| Move data on the GPU | [Buffers](#work-with-buffers-and-compute-resources) · [ComputeSystem](#follow-data-through-computesystem) · [Neighbors](#explore-neighborhoods-and-paths) · [Textures](#explore-compute-textures-and-feedback) |
+| Animate particles | [Emission](#emit-and-observe-particles) · [Forces](#particle-forces-integration-and-collisions) · [Steering](#particle-steering-fields-and-trails) · [Video motion](#optical-flow-and-particle-motion) · [Fluids](#explore-3d-fluids-and-particle-coupling) |
+| Draw or import data | [Rendering](#rendering-particles-and-instances) · [Text](#fonts-glyphs-and-gpu-labels) · [Projection](#cubemaps-panoramic-slices-and-box-projections) · [Animated models](#animated-meshes-from-alembic-and-fbx) · [Point clouds](#point-clouds-and-gaussian-splatting) |
+
 ## First image and first shader
 
 For a first shader, open **ShaderNode** and then **Feeding values**. Continue with **Value Input** below to compare input types, or skip to **Basic workflow** to see a single expression move and shade a mesh. Save the wave and fluid scenes for later.
@@ -620,6 +631,8 @@ For the coordinate chain, start with [Patching a draw shader](#project-a-point-i
 
 ### From repeated meshes to moving instances
 
+For instances that face their direction of travel, compare **Render Boxes** with **Use InstancedRenderer**. The first builds three axes with `OrientAlongVelocity`. The second connects particle velocity through `Normalize` to the `Direction` input of `InstancedRenderer`. For a stationary mesh, choose an explicit direction before normalizing.
+
 | Task | Help patch | Search in Learn | Try this |
 | --- | --- | --- | --- |
 | Place many copies of one mesh | [HowTo Use Instanced Renderer](../help/Compute%20System/Rendering/HowTo%20Use%20Instanced%20Renderer.vl) | `Use Instanced Renderer` | Reduce Count from 10000 to 1000 to see individual rings. Change the seed from 3 to 4, then restore 3 and 10000. |
@@ -634,6 +647,103 @@ For the coordinate chain, start with [Patching a draw shader](#project-a-point-i
 | Compare layers inside transparent particles | [HowTo Raymarch Particles Transparent](../help/Particles/Rendering/HowTo%20Raymarch%20Particles%20Transparent.vl) | `Raymarch Particles Transparent` | Set Max Layers from 40 to 1 to isolate the first layer. Restore 40 and compare overlapping surfaces. |
 | Accumulate particle colour in a texture | [Reference Use TextureRenderer](../help/Compute%20System/Rendering/Reference%20Use%20TextureRenderer.vl) | `Use TextureRenderer` | Change Light from 0.83 to 0.45. Compare the brightness of fresh particles while the pattern moves. Restore 0.83. |
 | Fade particle trails in a feedback texture | [HowTo TextureTrails](../help/Particles/Rendering/HowTo%20TextureTrails.vl) | `TextureTrails` | Turn off Show Red Debug Particles. Lower History Decay from 0.98 to 0.8 and watch the trails shorten. Restore 0.98 and turn the red marks back on. |
+
+## Fonts, glyphs and GPU labels
+
+For a fixed grid, start with ShaderToyFontAtlas. For text with variable character widths, follow the MSDF examples from the atlas to one label per position and then to rotated text. The PNG and its JSON metrics must travel together.
+
+| Task | Help patch | Search in Learn | Try this |
+| --- | --- | --- | --- |
+| Sample one cell of a font texture | [HowTo Use ShaderToyFontAtlas](../help/Rendering/Font/HowTo%20Use%20ShaderToyFontAtlas.vl) | `ShaderToyFontAtlas` | Set ID on the first FlipBookUV from 53 to 54. The selected digit changes from 5 to 6. Restore 53, then replace WE with GO and back. |
+| Read a multi-channel distance field font | [HowTo Use MSDF FontAtlas](../help/Rendering/Font/HowTo%20Use%20MSDF%20FontAtlas.vl) | `MSDF FontAtlas` | Change the first Text input from WE to GO. Check the first mask preview and the output window. Restore WE. |
+| Label positions with words and numbers | [HowTo Use MSDF Font with ComputeSystem](../help/Rendering/Font/HowTo%20Use%20MSDF%20Font%20with%20ComputeSystem.vl) | `MSDF Font with ComputeSystem` | Change Word on AddText_String from 0 to 1. Look for ARE instead of WE, then restore 0. Try Frac Digits at 0 to round the decimal label, then restore 3. |
+| Arrange text along circular paths | [HowTo Use MSDF Font with ComputeSystem Rotated](../help/Rendering/Font/HowTo%20Use%20MSDF%20Font%20with%20ComputeSystem%20Rotated.vl) | `ComputeSystem Rotated` | Change the shared Radius of the numeric labels from 6 to 3. Watch the numbers move inward while the other rings keep their radius. Restore 6. |
+
+## Cubemaps, panoramic slices and box projections
+
+For six images on a sphere, start with Cubemap. For a live capture, use SceneCubemap. For a numbered flat atlas, start with BoxGrid_Atlas. The panoramic examples compare the original scene with a second view of its projection.
+
+### From cubemap to panoramic slice
+
+If the left sphere in **Validation** is black, first check the UV seam. In **EquirectangularSliceRenderer**, set both rotations to 0 and UV offset to (0.5, 0). The purple box should appear on both outer spheres. The middle sphere compares their red channels. Red alone marks a contribution from the cubemap, green alone from the slice. The shared area can appear yellow.
+
+| Task | Help patch | Search in Learn | Try this |
+| --- | --- | --- | --- |
+| Sample a cubemap from six image files | [Reference Cubemap](../help/Rendering/Reference%20Cubemap.vl) | `Reference Cubemap` | Turn off Use FilePath to switch from the gallery to the basilica. Orbit the sphere and inspect the edges between faces. Turn Use FilePath back on. |
+| Capture a scene as a cubemap | [Reference SceneCubemap](../help/Rendering/Reference%20SceneCubemap.vl) | `SceneCubemap` | Move Eye Position along X from -0.11 to 0.6. Compare the coloured objects on the sphere and their position in the scene. Restore -0.11. |
+| Check an equirectangular panorama against a scene | [Reference EquirectangularSliceRenderer](../help/Rendering/Projection/Reference%20EquirectangularSliceRenderer.vl) | `EquirectangularSliceRenderer` | Change Horizontal Rotation from 0 to 0.125. Follow the purple box towards the edge of the slice. Restore 0. Set UV offset to (0, 0) to see the opposite hemisphere, then restore (0.5, 0). |
+| Wrap a three-view atlas around a cylinder | [Reference CylindricalSliceRenderer](../help/Rendering/Projection/Reference%20CylindricalSliceRenderer.vl) | `CylindricalSliceRenderer` | Change the middle value of Atlas rotation from -0.148 to 0. Track a coloured box in the atlas and on the cylinder. Restore -0.148. Horizontal Rotation affects the spheres separately. |
+| Project computed particle colours into a panoramic slice | [Example Slice 360 with TextureRenderer](../help/Compute%20System/Rendering/Example%20Slice%20360%20with%20TextureRenderer.vl) | `Slice 360 with TextureRenderer` | Change Horizontal Rotation from -0.29 to -0.04 and follow the colour bands. Restore -0.29. The noise keeps changing while the camera turns. |
+
+### From an atlas to a projected box
+
+| Task | Help patch | Search in Learn | Try this |
+| --- | --- | --- | --- |
+| Identify face order and orientation in a box atlas | [Reference BoxGrid_Atlas](../help/Rendering/Projection/Reference%20BoxGrid_Atlas.vl) | `BoxGrid_Atlas` | Turn on Enable Helper to inspect the face boundaries. Find tile 5 and check its arrow in the other views. Turn Enable Helper off again. |
+| Project world positions onto a box from a viewpoint | [Reference 360 To BoxGrid](../help/Rendering/Projection/Reference%20360%20To%20BoxGrid.vl) | `360 To BoxGrid` | Move View Position along X from 0 to 2. Compare the projected points with the helper grid. Return X to 0. |
+| Build a grid from repeated line masks | [Reference Liner](../help/Rendering/Reference%20Liner.vl) | `Reference Liner` | Set Brightness on the second Liner from 0.46 to 0. Compare its preview with the combined grid. Restore 0.46. |
+| Compare full and cropped box projections | [Overview 360 To BoxGrid](../help/Rendering/Projection/Overview%20360%20To%20BoxGrid.vl) | `Overview 360 To BoxGrid` | Turn on Exclude Faces. Compare the remaining points in the full and cropped views. Turn it off again before moving the camera. |
+| Cull projected points before drawing them | [Reference 360 To BoxGrid Cull](../help/Rendering/Projection/Reference%20360%20To%20BoxGrid%20Cull.vl) | `360 To BoxGrid Cull` | Change UV Margin from 0.01 to 0.1. Move the view slightly and inspect the boundary of the visible points. Restore 0.01. |
+
+### From individual points to coverage
+
+| Task | Help patch | Search in Learn | Try this |
+| --- | --- | --- | --- |
+| Place points on a box with an orthogonal projection | [Reference orthogonal To BoxGrid](../help/Rendering/Projection/Reference%20orthogonal%20To%20BoxGrid.vl) | `orthogonal To BoxGrid` | Lower Element Count from 400000 to 40000. Compare the gaps between projected points, then restore 400000. |
+| Render a point density texture on a box | [Reference orthogonal render To BoxGrid](../help/Rendering/Projection/Reference%20orthogonal%20render%20To%20BoxGrid.vl) | `orthogonal render To BoxGrid` | Raise Element Count from 40000 to 100000. Compare the density in both views, then restore 40000. |
+| Fill gaps in a projected atlas with nearby seeds | [Reference 360 Jumpflood](../help/Rendering/Projection/Reference%20360%20Jumpflood.vl) | `360 Jumpflood` | Change View Position along X from 0 to 1. Follow one boundary between two colours in the projected texture and the filled result. Restore X to 0. |
+
+## Animated meshes from Alembic and FBX
+
+Use the bundled files first. The five Alembic examples select the mesh at index 1 in Wave.abc. Index 0 is a transform. When changing the file, check the scene hierarchy before sampling. The two FBX patches use the fish in Reef.fbx, first for colour and then for skeletal animation.
+
+### Sample an animated Alembic surface
+
+| Task | Help patch | Search in Learn | Try this |
+| --- | --- | --- | --- |
+| Align boxes with an animated Alembic surface | [Example Spawn Boxes](../help/IO/Alembic/Example%20Spawn%20Boxes.vl) | `Spawn Boxes` | Turn on Show mesh to compare the boxes with the original surface. Turn Show mesh back off and raise the middle Size value from 0.01 to 0.08. Restore 0.01. |
+| Connect pairs of points on an Alembic mesh | [Example Connect Surface Points](../help/IO/Alembic/Example%20Connect%20Surface%20Points.vl) | `Connect Surface Points` | Raise Line width from 0.001 to 0.005. Compare the connecting lines with the endpoint markers, then restore 0.001. |
+| Grow strands from an animated mesh | [Example Spawn Hair](../help/IO/Alembic/Example%20Spawn%20Hair.vl) | `Spawn Hair` | Reduce Strand length from 0.15 to 0.03. Look at the outline of the raised hand and the underlying mesh. Restore 0.15. |
+| Emit particles from an Alembic mesh | [Example Spawn Particles](../help/IO/Alembic/Example%20Spawn%20Particles.vl) | `Spawn Particles` | Change Motion threshold from 0.04 to 0. Watch where new particles appear on the figure. Restore 0.04 and let the older particles fade. |
+| Turn an animated mesh into a distance field | [Example SDF Avatar](../help/IO/Alembic/Example%20SDF%20Avatar.vl) | `SDF Avatar` | Change Resolution from (128, 128, 128) to (64, 64, 64). Inspect the fingers and the gap between the legs. Restore all three values to 128. |
+
+### Sample and animate an FBX model
+
+| Task | Help patch | Search in Learn | Try this |
+| --- | --- | --- | --- |
+| Sample a textured FBX mesh as points | [Reference Pointcloud from FBX Model on GPU](../help/IO/FBX/Reference%20Pointcloud%20from%20FBX%20Model%20on%20GPU.vl) | `Pointcloud from FBX` | Reduce Point count from 300000 to 30000 to separate the samples. Inspect a fin and the colour boundary, then restore 300000. |
+| Animate several FBX instances on the GPU | [Reference Instanced Animation From FBX Model on GPU](../help/IO/FBX/Reference%20Instanced%20Animation%20From%20FBX%20Model%20on%20GPU.vl) | `Instanced Animation From FBX` | Change the second Clip Index from 2 to 0. Compare the silhouettes across the row. Restore 2 to blend two different clips again. |
+
+## Point clouds and Gaussian splatting
+
+Start with Tree.ply to see position and colour as individual points. The octree examples limit the points sent to the renderer. For oriented splats, use Knot.ply or generate the attributes in a compute stage.
+
+### From PLY points to animation
+
+| Task | Help patch | Search in Learn | Try this |
+| --- | --- | --- | --- |
+| Draw points from a PLY file | [HowTo Render a PLY Pointcloud](../help/IO/PLY/HowTo%20Render%20a%20PLY%20Pointcloud.vl) | `Render a PLY Pointcloud` | Change Colour divisor from 255 to 100. Look for brighter leaves inside the same frame. Restore 255 and orbit around the tree. |
+| Twist a PLY point cloud | [HowTo Transform a PLY Pointcloud](../help/IO/PLY/HowTo%20Transform%20a%20PLY%20Pointcloud.vl) | `Transform a PLY Pointcloud` | Set Angle from 0.004 to 0. Compare the trunk and the outer branches. Try 0.01 for a larger twist, then restore 0.004. |
+| Draw several copies of a PLY mesh | [HowTo Render a PLY Pointcloud Multiple Times](../help/IO/PLY/HowTo%20Render%20a%20PLY%20Pointcloud%20Multiple%20Times.vl) | `Pointcloud Multiple Times` | Some trees overlap at first. Orbit to separate the copies. Change Count from 5 to 1, then to 8. Check the placement of the trees and return to 5. |
+| Animate a point cloud with particles | [HowTo Animate Pointcloud](../help/IO/PLY/HowTo%20Animate%20Pointcloud.vl) | `Animate Pointcloud` | Reduce Period from 5 to 2. Watch how quickly the moving band crosses the tree. Restore 5. |
+
+### Select visible points
+
+Use **OctreePly BoxGrid** for groups of points in a PLY file. **360 To BoxGrid Cull** tests individual points. When comparing the two octree paths, match the viewport height and pass the same view warp to the projected culling and drawing nodes. Compare the projected images first. The selected cells in the outside view can differ.
+
+| Task | Help patch | Search in Learn | Try this |
+| --- | --- | --- | --- |
+| Inspect the visible cells of a point cloud | [Reference OctreePly](../help/IO/PLY/Reference%20OctreePly.vl) | `Reference OctreePly` | Turn on Show octree cells and orbit around the tree. Move closer and compare the size of the cells on the trunk and in the crown. Turn the cells off again. |
+| Compare two ways of culling for a BoxGrid | [Reference OctreePly BoxGrid](../help/IO/PLY/Reference%20OctreePly%20BoxGrid.vl) | `OctreePly BoxGrid` | Wait for Is Completed. Toggle Use BoxGrid culling. Compare the projected texture first. The outside views show the selected points in space. Turn on Show octree cells to inspect the selection. Restore culling on and cells off. |
+
+### From stored to procedural splats
+
+| Task | Help patch | Search in Learn | Try this |
+| --- | --- | --- | --- |
+| Inspect the shape of a Gaussian splat | [Reference Gaussian Splatting](../help/IO/Gaussian%20Splatting/Reference%20Gaussian%20Splatting.vl) | `Reference Gaussian Splatting` | Set Colour mode to 2. Raise Mix from 0 to 1 to see the sprites. Zoom in to compare their outlines. Restore Mix and Colour mode to 0. |
+| Compare an animated splat with its source | [Example Gaussian Splatting Animation](../help/IO/Gaussian%20Splatting/Example%20Gaussian%20Splatting%20Animation.vl) | `Gaussian Splatting Animation` | Set all three Amplitude values from 0.8 to 0. Watch the left knot settle and compare it with the right one. Restore 0.8 on all three axes. |
+| Colour displaced splats with a noise mask | [Example Gaussian Splatting Noise](../help/IO/Gaussian%20Splatting/Example%20Gaussian%20Splatting%20Noise.vl) | `Gaussian Splatting Noise` | Set all three Amplitude values from 1.2 to 0. Compare the red region and the outline of the knot, then restore 1.2 on all axes. |
+| Build Gaussian splats without a PLY file | [Example Procedural Gaussian Splatting](../help/IO/Gaussian%20Splatting/Example%20Procedural%20Gaussian%20Splatting.vl) | `Procedural Gaussian Splatting` | Reduce Count from 1000000 to 100000. Zoom in to see individual splats in the ring. Return to 1000000. |
 
 ## Continue into rendering and simulation
 
