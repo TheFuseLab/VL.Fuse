@@ -128,6 +128,25 @@ on a 192 × 192 × 8 grid. Keep the depth above one so **SampleTexture3DBox**
 receives a volume. Toggle **Show volume** and **Show samples** to compare the
 continuous field with the dots. Both compute paths keep running.
 
+## Follow a network
+
+Start with `Reference VoronoiTracking`. The ID buffer reserves one slot per
+possible directed edge. Its group count follows the node count and its group
+size comes from `GetMaxNeighbors`. Node IDs and positions are written before
+the search. The edge renderer skips empty slots.
+
+In `HowTo Follow Networks`, the first stage initializes the edge IDs, the
+second group builds the network and the last group moves the walkers.
+Toggle the two layers independently. `Reference Network Trails` reads the
+accumulated **float** weight per edge for its hue. The integer deposit
+counter inside the process is a different buffer. `HowTo Search Paths`
+updates distances to the goal before integration. Enable Target lines to
+inspect the next hop.
+
+Open the local process in `Example Network Signals` to follow a burst from
+emission through integration and the endpoint writes to the fade pass.
+Set Burst size to zero to let the current signals die out.
+
 ## Select the elements to draw
 
 The four Selection examples separate the list of IDs from the work done
