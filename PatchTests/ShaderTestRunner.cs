@@ -16,8 +16,12 @@ internal static class ShaderTestRunner
     public static float[] RunInt32Input(string shader, int count, int[] input)
         => Run(shader, count, input, sizeof(int), 1, []);
 
+    public static float[] RunInt32Inputs(string shader, int count, int[] first,
+        (int[] Values, int Stride)[] additionalInputs, params (int Elements, int Stride)[] scratch)
+        => Run(shader, count, first, sizeof(int), 1, scratch, additionalInputs);
+
     private static float[] Run<T>(string shader, int count, T[] input, int strideBytes, int groups,
-        (int Elements, int Stride)[] scratch) where T : unmanaged
+        (int Elements, int Stride)[] scratch, (int[] Values, int Stride)[] additionalInputs = null) where T : unmanaged
     {
         using var compiled = ShaderBytecode.Compile(shader, "main", "cs_5_0", ShaderFlags.WarningsAreErrors);
         using var device = new Device(DriverType.Warp);
@@ -44,6 +48,14 @@ internal static class ShaderTestRunner
             context.ComputeShader.SetUnorderedAccessView(i + 1, resources.Collect(new UnorderedAccessView(device, storage)));
         }
         if (inputView != null) context.ComputeShader.SetShaderResource(0, inputView);
+        // The extra SRVs may have different element widths, e.g. int glyphs and int2 ranges.
+        for (int i = 0; i < (additionalInputs?.Length ?? 0); i++)
+        {
+            var (values, stride) = additionalInputs[i];
+            var storage = resources.Collect(Buffer.Create(device, BindFlags.ShaderResource, values, 0,
+                ResourceUsage.Default, CpuAccessFlags.None, ResourceOptionFlags.BufferStructured, stride));
+            context.ComputeShader.SetShaderResource(i + 1, resources.Collect(new ShaderResourceView(device, storage)));
+        }
         context.Dispatch(groups, 1, 1);
         context.CopyResource(output, staging);
         var actual = new float[count * 4];
