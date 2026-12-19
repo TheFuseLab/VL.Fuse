@@ -53,8 +53,19 @@ public sealed class VertexIdMesh : IDisposable
             return null;
         var meshes = PerOwner.GetOrCreateValue(owner);
         var key = (topology, drawArgs);
-        if (!meshes.TryGetValue(key, out var mesh))
+        if (!meshes.TryGetValue(key, out var mesh) || drawArgs is { IsDisposed: true })
+        {
+            // Resizing a selection can replace its arguments without replacing the resource.
+            // Retire only dead lists. Other readers of the same owner may still draw this frame.
+            foreach (var entry in meshes)
+            {
+                if (entry.Key.Item2 is not { IsDisposed: true }) continue;
+                entry.Value.Dispose();
+                meshes.Remove(entry.Key);
+            }
+            if (drawArgs is { IsDisposed: true }) return null;
             meshes[key] = mesh = new VertexIdMesh();
+        }
         return mesh.Update(graphicsDevice, vertexCount, topology, boundingBox, extraDeclaration, drawArgs);
     }
 

@@ -63,9 +63,10 @@ public class Operator<T> : ResultNode<T> where T : struct
     }
 }
 
-public class AssignOperator<T> : ShaderNode<T> where T : struct
+public class AssignOperator<T> : ShaderNode<T>, IShaderWrite where T : struct
 {
     private readonly AbstractShaderNode _inputA;
+    AbstractShaderNode IShaderWrite.Target => _inputA;
     private readonly AbstractShaderNode _inputB;
 
     private readonly string _operator;

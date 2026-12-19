@@ -1,0 +1,252 @@
+<?xml version="1.0"?>
+<doc>
+    <assembly>
+        <name>Fuse.Compute</name>
+    </assembly>
+    <members>
+        <member name="T:Fuse.compute.CenteredDivergence">
+            <summary>Measure the velocity components retained by Project3D at walls.</summary>
+        </member>
+        <member name="T:Fuse.compute.CenteredPressure">
+            <summary>One damped Jacobi step for the centered Fluid3D divergence and gradient.</summary>
+        </member>
+        <member name="T:Fuse.compute.IStageBindings">
+            <summary>Adapter for a VL stage group. Each operation forwards to the connected group.</summary>
+        </member>
+        <member name="T:Fuse.compute.IStageRevision">
+            <summary>Optional change tracking for mutable groups. Read the current ticket without consuming it.</summary>
+        </member>
+        <member name="T:Fuse.compute.IResourceBinding">
+            <summary>One borrowed VL resource. Its provider retains ownership of its GPU allocation.</summary>
+        </member>
+        <member name="T:Fuse.compute.IResourceGeneration">
+            <summary>Optional allocation revision for hosts or adapters that reuse a resource wrapper.
+            Increment on allocation or layout replacement, never on a content update or texture swap.</summary>
+        </member>
+        <member name="T:Fuse.compute.ResourceRegistry">
+            <summary>Per-system collection of active resources in first-use order.</summary>
+        </member>
+        <member name="T:Fuse.compute.ComputeRuntime">
+            <summary>Rebuilds resource bindings on topology changes and schedules the group each active frame.</summary>
+        </member>
+        <member name="T:Fuse.compute.IComputeGraphRegion">
+            <summary>VL owns the region and its invocation state. Invoke wraps the bound read, stage and write commands.</summary>
+        </member>
+        <member name="T:Fuse.compute.ComputeStageSource">
+            <summary>
+            A graph and its live controls for one VL ComputeStage. The producer owns the
+            graph. VL resolves its attributes against the group's resources at dispatch.
+            </summary>
+        </member>
+        <member name="M:Fuse.compute.ComputeStageSource.#ctor(Fuse.ShaderNode{Fuse.compute.GpuVoid},System.String,System.Boolean)">
+            <summary>
+            A graph and its live controls for one VL ComputeStage. The producer owns the
+            graph. VL resolves its attributes against the group's resources at dispatch.
+            </summary>
+        </member>
+        <member name="P:Fuse.compute.ComputeStageSource.WritesEveryTexel">
+            <summary>Opt out of preserving the previous texture only when every output texel reaches its store.</summary>
+        </member>
+        <member name="M:Fuse.compute.ComputeStageSource.OnConsume(Stride.Graphics.Buffer,System.Int32)">
+            <summary>Consume unique 32-bit indices from a producer-owned append buffer.</summary>
+        </member>
+        <member name="T:Fuse.compute.DispatchRange">
+            <summary>Visit offset, offset + stride and so on up to the end of the buffer.</summary>
+        </member>
+        <member name="T:Fuse.compute.DispatchGrid">
+            <summary>Visit a rectangular region of a structured buffer with X varying fastest.</summary>
+        </member>
+        <member name="T:Fuse.compute.CreateStageSource">
+            <summary>Use an editable VL shader graph as a buffer or texture stage.</summary>
+        </member>
+        <member name="T:Fuse.compute.SplitStageSource">
+            <summary>Exposes a C# stage to the existing VL ComputeStage pins.</summary>
+        </member>
+        <member name="T:Fuse.compute.DispatchConsume">
+            <summary>Take at most Amount indices from an existing append buffer. The producer owns its counter.</summary>
+        </member>
+        <member name="T:Fuse.compute.IndexCounters">
+            <summary>Scope UAV resets to the producer, including when VL supplies the index graph.</summary>
+        </member>
+        <member name="T:Fuse.compute.ConsumeBinding">
+            <summary>One counter snapshot per consumer. Only the snapshot belongs to this kernel.</summary>
+        </member>
+        <member name="T:Fuse.compute.DispatchPlan">
+            <summary>Logical work and physical thread groups for one structured buffer.</summary>
+        </member>
+        <member name="T:Fuse.compute.ConditionalEmitter">
+            <summary>Try up to Max Emitted Particles Count free slots. Only run On Emit where Condition is true.
+            Rejected slots are available to the pool again on the next step.</summary>
+        </member>
+        <member name="T:Fuse.compute.ProbabilityEmitter">
+            <summary>Try free slots where the supplied zero-to-one Random Sample is below Probability.
+            Connect Random (Fuse.Compute.Random) to control the seed and frame in VL. Default probability is 0.001.</summary>
+        </member>
+        <member name="T:Fuse.compute.FluidVelocityBasis">
+            <summary>Maps the XYZ channels of Fluid3D velocity to world units per second.</summary>
+        </member>
+        <member name="T:Fuse.compute.DispatchBoundary">
+            <summary>Visit a one-cell boundary once, reading the nearest interior cell.</summary>
+        </member>
+        <member name="T:Fuse.compute.DispatchFluidBoundary2D">
+            <summary>Visit the bound texture's perimeter. Read one axial neighbour with the Fluid2D corner order.</summary>
+        </member>
+        <member name="T:Fuse.compute.GridBoundary">
+            <summary>Boundary of an X-fastest grid. Z = 1 denotes a plane.</summary>
+        </member>
+        <member name="T:Fuse.compute.GridCoordinates">
+            <summary>World centers of the current read and write cells in a regular affine grid.</summary>
+        </member>
+        <member name="T:Fuse.compute.GridLookup">
+            <summary>Look up a world position on the GPU. Outside the grid Cell is (-1, -1, -1).</summary>
+        </member>
+        <member name="T:Fuse.compute.GridProvider">
+            <summary>Convert the VL provider's current values to a checked native grid for GridLookup.</summary>
+        </member>
+        <member name="T:Fuse.compute.GridBox">
+            <summary>GridBounds (3D) keeps the signed diagonal used by VL's ScaleVector.</summary>
+        </member>
+        <member name="T:Fuse.compute.GridPlane">
+            <summary>GridBounds (2D) returns the selected cell counts in VL's axis order.</summary>
+        </member>
+        <member name="T:Fuse.compute.GridSpace3D">
+            <summary>Regular affine grid with X as the fastest varying axis.</summary>
+        </member>
+        <member name="P:Fuse.compute.GridSpace3D.WorldBounds">
+            <summary>Axis-aligned enclosure of the transformed unit cube, including reflection and shear.</summary>
+        </member>
+        <member name="M:Fuse.compute.GridSpace3D.UVWToPosition(Stride.Core.Mathematics.Vector3,Stride.Core.Mathematics.Vector3)">
+            <summary>Blend offsets the center along the local axes after the grid's Y reflection.</summary>
+        </member>
+        <member name="T:Fuse.compute.IndexSelection">
+            <summary>Reusable GPU selection. Its producer owns the buffers and must run first.</summary>
+        </member>
+        <member name="T:Fuse.compute.SelectIndices">
+            <summary>Emit each matching source index once. The result can feed several later stages.</summary>
+        </member>
+        <member name="T:Fuse.compute.DispatchSelected">
+            <summary>Apply a structured pass to an earlier selection without consuming it.</summary>
+        </member>
+        <member name="T:Fuse.compute.MacCormackDye`1">
+            <summary>Correct a Fluid3D linear tracer sample before dissipation and reset.</summary>
+        </member>
+        <member name="T:Fuse.compute.MidpointVelocity`1">
+            <summary>Trace the self-advection of Fluid3D velocity with an explicit midpoint step.</summary>
+        </member>
+        <member name="T:Fuse.compute.FreeSlots">
+            <summary>Free indices for this execution. Each emitter takes a disjoint window.
+            The GPU clips it to the actual count. The CPU only knows the capacity.</summary>
+        </member>
+        <member name="T:Fuse.compute.ObjectPool">
+            <summary>Rebuild the free list from the current records. Keep Alive protects live records.
+            On Reset clears each free record, including every slot on first use, resize or Reset.</summary>
+        </member>
+        <member name="T:Fuse.compute.PersistentObjectPool">
+            <summary>Keep a GPU stack of free indices across steps. On Reset runs on initialization
+            and when a record returns to the stack. Only pool emitters may activate free records.</summary>
+        </member>
+        <member name="T:Fuse.compute.EmissionStage">
+            <summary>Run On Emit once per reserved free slot. The graph must mark the record alive.
+            Amount is per execution. An earlier ObjectPool source must use the same storage.</summary>
+        </member>
+        <member name="T:Fuse.compute.ParticleBirth">
+            <summary>Keep the birth graph independent of the pool owned by the receiving EmissionStage.</summary>
+        </member>
+        <member name="M:Fuse.compute.ParticleBirth.#ctor(Fuse.ShaderNode{System.Single},Fuse.ShaderNode{Fuse.compute.GpuVoid},System.Int32,System.Boolean)">
+            <summary>Keep the birth graph independent of the pool owned by the receiving EmissionStage.</summary>
+        </member>
+        <member name="T:Fuse.compute.BindParticleEmission">
+            <summary>Collect once, then try the emitters in pin order on disjoint windows of free slots.</summary>
+        </member>
+        <member name="T:Fuse.compute.SelectionArguments">
+            <summary>Per-reader indirect arguments for widths other than the producer's built-in width.</summary>
+        </member>
+        <member name="T:Fuse.compute.SelectionLifetime">
+            <summary>One producer binding, any number of readers in the same execution.</summary>
+        </member>
+        <member name="T:Fuse.compute.SplitFluidAdvection">
+            <summary>Separate passive Fluid3D transport at entity boundaries, before texture binding.</summary>
+        </member>
+        <member name="T:Fuse.compute.StageAnalysis`1">
+            <summary>Field access and indices reachable from one stage root, before resource binding.</summary>
+        </member>
+        <member name="T:Fuse.compute.StageRenderers">
+            <summary>Borrowed graph renderers, once per phase in first traversal order.</summary>
+        </member>
+        <member name="T:Fuse.compute.StageBindingScope">
+            <summary>Temporary substitutions while compiling a stage. The authored graph can feed other passes.</summary>
+        </member>
+        <member name="T:Fuse.compute.StageDispatchInfo">
+            <summary>Borrowed outputs of VL IDispatchInfo.Split. The provider owns the renderer and dispatcher.</summary>
+        </member>
+        <member name="T:Fuse.compute.BindDispatchInfo">
+            <summary>Keep the dispatch description stable while the VL provider updates its GPU inputs.</summary>
+        </member>
+        <member name="T:Fuse.compute.OffsetDispatcher">
+            <summary>Dispatch Count is the distance between two elements. Element Count limits the number of lanes.</summary>
+        </member>
+        <member name="T:Fuse.compute.IndicesDispatcher">
+            <summary>Visit the live indices of a native SelectIndices producer without consuming them.</summary>
+        </member>
+        <member name="T:Fuse.compute.IComputeStageInput">
+            <summary>A group or an individual compute stage with its own resource.</summary>
+        </member>
+        <member name="T:Fuse.compute.StructuredBufferBindings">
+            <summary>Bind the ordered source pins to a single native storage declaration cycle.
+            The group owns the compiled kernels. The storage node owns the data.</summary>
+        </member>
+        <member name="T:Fuse.compute.StructuredBufferMesh">
+            <summary>Draw one point per record. Connect Instance to the vertex shader's attribute
+            nodes or connect Vertex Setup to Sprite (Effect) to populate ordinary attribute
+            streams before the vertex and geometry graphs. No record copy is needed.</summary>
+        </member>
+        <member name="T:Fuse.compute.StructuredBufferRenderView">
+            <summary>Select the explicit mesh, direct draw graph or copied vertex view for BufferToRenderEntity.
+            A direct graph needs both Resource and Compute System. Invoke it only when Invoke Graph is true.</summary>
+        </member>
+        <member name="T:Fuse.compute.StructuredBufferStorage">
+            <summary>Owns one structured GPU buffer. A binding declares the layout before allocation.
+            Only the owner releases the buffer. Its readers borrow the current generation.</summary>
+        </member>
+        <member name="T:Fuse.compute.StructuredFields">
+            <summary>Share field reads across the graph and preserve untouched destination fields.</summary>
+        </member>
+        <member name="T:Fuse.compute.IStructuredStageHost">
+            <summary>Access to the enclosing VL group's ticket sequence and shared resource.</summary>
+        </member>
+        <member name="T:Fuse.compute.IStructuredDispatchHost">
+            <summary>Optional dispatch width of the current resource. Older hosts use the default width.</summary>
+        </member>
+        <member name="T:Fuse.compute.StructuredKernel">
+            <summary>Runs a structured buffer stage through Stride's compute effect.</summary>
+        </member>
+        <member name="T:Fuse.compute.ITextureStageHost">
+            <summary>VL owns the named textures and the group's ticket sequence.</summary>
+        </member>
+        <member name="M:Fuse.compute.ITextureStageHost.GetTexturePartner(System.String,Stride.Graphics.Texture@)">
+            <summary>Read the inactive side of a double-buffered field without publishing it.</summary>
+        </member>
+        <member name="T:Fuse.compute.TextureKernel">
+            <summary>Execute an editable graph on the texture resource supplied by a VL stage group.</summary>
+        </member>
+        <member name="T:Fuse.compute.TextureResolution">
+            <summary>Internal adapter for Resolution (Attribute). Keep the attribute reachable even
+            when its size is the only thing the shader reads.</summary>
+        </member>
+        <member name="T:Fuse.compute.ITextureExpression">
+            <summary>Internal shader expression whose control flow always rejoins the enclosing kernel.</summary>
+        </member>
+        <member name="T:Fuse.compute.VelocityDamping">
+            <summary>Applies exponential drag to the shared particle Velocity attribute.</summary>
+        </member>
+        <member name="M:Fuse.compute.VelocityDamping.Update(System.Single,System.Single,System.Boolean,Fuse.compute.ComputeStageSource@)">
+            <param name="rate">Damping coefficient in inverse seconds.</param>
+            <param name="deltaTime">Elapsed simulation time in seconds.</param>
+            <param name="enabled">Enable this dispatch.</param>
+            <param name="source">Connect to the VL stage adapter.</param>
+        </member>
+        <member name="T:Fuse.compute.VelocitySourceInputs">
+            <summary>Converts a world-space jet and an SDF weight for ComposeFluidValue.</summary>
+        </member>
+    </members>
+</doc>

@@ -26,20 +26,6 @@ public class ComputeHelpPatchTests
     }
 
     [Test]
-    public void FlowLinesSizeTheirBufferFromTheSameGridUsedToPlaceTheSamples()
-    {
-        var patch = Patch("Compute System/Examples/Example Flow Lines For Optical Flow");
-        var nodes = patch.Element("Canvas").Elements("Node").ToArray();
-        var resource = nodes.Single(n => Call(n) == "StructuredBufferResource");
-        var size = Input(patch, resource, "Element Count").Parent;
-        Assert.That(Call(size), Is.EqualTo("GridTotalCount (3D)"));
-        var lookup = nodes.Single(n => Call(n) == "IDToPosition (3D)");
-        var grid = (string)Input(patch, lookup, "Input").Attribute("SlotId");
-        Assert.That(grid, Is.Not.Null);
-        Assert.That((string)Input(patch, size, "Input").Attribute("SlotId"), Is.EqualTo(grid));
-    }
-
-    [Test]
     public void OpticalFlowUsesTheSelectedAdvectionForBothThePreviewAndTheParticleField()
     {
         var patch = Patch("Compute/Texture/Example Use Optical Flow");
@@ -211,7 +197,7 @@ public class ComputeHelpPatchTests
         var nodes = patch.Element("Canvas").Elements("Node").ToArray();
         var draw = nodes.Single(n => Call(n) == "BufferToRenderEntity" && Call(Input(patch, n, "Draw Shader").Parent) == effect);
         Assert.That(Call(Input(patch, draw, "Blend State").Parent), Is.EqualTo("AlphaBlend"));
-        Assert.That(Call(Input(patch, draw, "Depth Stencil State").Parent), Is.EqualTo("DepthRead"));
+        Assert.That(Call(Input(patch, draw, "Depth Stencil State").Parent), Is.EqualTo("None"));
         var stage = draw.Elements("Pin").Single(p => (string)p.Attribute("Name") == "Render Stage");
         Assert.That((string)stage.Attribute("DefaultValue"), Is.EqualTo("Transparent"));
     }

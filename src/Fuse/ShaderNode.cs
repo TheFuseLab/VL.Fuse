@@ -716,7 +716,7 @@ public abstract class AbstractShaderNode : IComputeNode
 
     public void SetInputs(IEnumerable<AbstractShaderNode> theIns)
     {
-        if (Ins.SequenceEqual(theIns)) return;
+        if (!_hasNullInput && Ins.SequenceEqual(theIns)) return;
 
         _hasNullInput = false;
         Ins = [];

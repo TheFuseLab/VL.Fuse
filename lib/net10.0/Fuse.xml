@@ -7,6 +7,9 @@
         <member name="M:Fuse.AbstractCreation.ReadBufferObject(VL.Core.NodeContext,Fuse.compute.IBufferInput{Fuse.GpuStruct},Fuse.ShaderNode{System.Int32},Fuse.ShaderNode{System.Int32})">
             <summary>Reads a structured resource by index. Missing bindings keep GetObject's default.</summary>
         </member>
+        <member name="T:Fuse.IShaderWrite">
+            <summary>Identifies the value modified by a reachable shader operation.</summary>
+        </member>
         <member name="M:Fuse.compute.AttributeMap.Prepare">
             <summary>
             --- Patch: Prepare ---
@@ -103,6 +106,31 @@
             at a time. Only int and uint elements are meaningful, as for the structured variant.
             </summary>
         </member>
+        <member name="T:Fuse.compute.IStructuredField">
+            <summary>Creates a typed field read without resolving the attribute's CLR type at runtime.</summary>
+        </member>
+        <member name="T:Fuse.Compute.DrawIdLayout">
+            <summary>Size the DrawID buffer and decode its group coordinates with the same width.</summary>
+        </member>
+        <member name="T:Fuse.Compute.ResourceIndexSource">
+            <summary>Which element of a structured resource a draw shader vertex reads (variant A draw path).</summary>
+        </member>
+        <member name="F:Fuse.Compute.ResourceIndexSource.VertexID">
+            <summary>SV_VertexID: one vertex per element (points, sprites, quads expanded in the geometry stage).</summary>
+        </member>
+        <member name="F:Fuse.Compute.ResourceIndexSource.InstanceID">
+            <summary>SV_InstanceID: one instance per element (instanced meshes).</summary>
+        </member>
+        <member name="F:Fuse.Compute.ResourceIndexSource.IndicesVertexID">
+            <summary>Indices[SV_VertexID]: indexed draws (lines/strips) drawn non-indexed, the index read in the shader.</summary>
+        </member>
+        <member name="M:Fuse.Compute.ResourceIndexSourceUtil.OffsetLaneCount(System.Int32,System.Int32,System.Int32,System.Int32@,System.Int32)">
+            <summary>Limit lanes before the shader evaluates offset + lane * stride in signed 32-bit arithmetic.</summary>
+        </member>
+        <member name="M:Fuse.Compute.ResourceIndexSourceUtil.SelectIndex``1(Fuse.Compute.ResourceIndexSource,Fuse.ShaderNode{``0},Fuse.ShaderNode{``0},Fuse.ShaderNode{``0})">
+            <summary>Picks the element index for <paramref name="source"/>; falls back to the vertex id when the
+            chosen source is not connected (e.g. Indices unset).</summary>
+        </member>
         <member name="M:Fuse.ConstantHelper.AbstractFromObject(System.Type,System.Object)">
             <summary>
             Creates a ConstantValue from an object value. Falls back to zero if value is null.
@@ -154,22 +182,6 @@
         </member>
         <member name="F:Fuse.Calculus.ComputeIntegrationMode.DirectVelocity">
             <summary>Prescribe velocity directly, independent of mass and acceleration.</summary>
-        </member>
-        <member name="T:Fuse.Compute.ResourceIndexSource">
-            <summary>Which element of a structured resource a draw shader vertex reads (variant A draw path).</summary>
-        </member>
-        <member name="F:Fuse.Compute.ResourceIndexSource.VertexID">
-            <summary>SV_VertexID: one vertex per element (points, sprites, quads expanded in the geometry stage).</summary>
-        </member>
-        <member name="F:Fuse.Compute.ResourceIndexSource.InstanceID">
-            <summary>SV_InstanceID: one instance per element (instanced meshes).</summary>
-        </member>
-        <member name="F:Fuse.Compute.ResourceIndexSource.IndicesVertexID">
-            <summary>Indices[SV_VertexID]: indexed draws (lines/strips) drawn non-indexed, the index read in the shader.</summary>
-        </member>
-        <member name="M:Fuse.Compute.ResourceIndexSourceUtil.SelectIndex``1(Fuse.Compute.ResourceIndexSource,Fuse.ShaderNode{``0},Fuse.ShaderNode{``0},Fuse.ShaderNode{``0})">
-            <summary>Picks the element index for <paramref name="source"/>; falls back to the vertex id when the
-            chosen source is not connected (e.g. Indices unset).</summary>
         </member>
         <member name="M:Fuse.Math.Orientation.BuildAxes(VL.Core.NodeContext,Fuse.ShaderNode{Stride.Core.Mathematics.Vector3},Fuse.ShaderNode{Stride.Core.Mathematics.Vector3},Fuse.ShaderNode{Stride.Core.Mathematics.Vector3}@,Fuse.ShaderNode{Stride.Core.Mathematics.Vector3}@,Fuse.ShaderNode{Stride.Core.Mathematics.Vector3}@)">
             <summary>
@@ -925,14 +937,11 @@
         </member>
         <member name="M:Fuse.Rendering.HybridCylindricalCaptureV2.CreateCylindricalSliceMatrix2(System.Int32,System.Int32,System.Single,System.Single,System.Single,Stride.Core.Mathematics.Matrix@,Stride.Core.Mathematics.Matrix@)">
             <summary>
-                Creates a partial-perspective (perspective in X, orthographic in Y)
-                ViewProjection matrix for the i-th slice around the Y-axis.
-                - numberOfCameras: total slices around 360°
-                - cameraIndex: which slice (0..n-1)
-                - cylinderHeight: total vertical extent for orthographic coverage in Y
-                - nearPlane, farPlane: camera clipping range
-                Each slice is oriented so that it faces outward at angle = cameraIndex * (360/n).
-                The horizontal FOV = 360°/n, while Y is fixed in [-cylHeight/2, +cylHeight/2].
+                Creates view and projection matrices for one perspective slice around the Y-axis.
+                Use at least three cameras to keep the horizontal field of view below 180°.
+                Each slice spans 360° / numberOfCameras and faces outwards at cameraIndex times that angle.
+                Both axes share the perspective divide by Z. Cylinder height gives the total
+                visible height at unit view-space depth.
             </summary>
         </member>
         <member name="M:Fuse.Rendering.HybridCylindricalCaptureV2.CreateCylindricalSliceMatrix(System.Int32,System.Int32,System.Single,System.Single,System.Single,Stride.Core.Mathematics.Matrix@,Stride.Core.Mathematics.Matrix@)">
@@ -1822,6 +1831,9 @@
         </member>
         <member name="M:Fuse.Types.TypeRegistry.GetTypeFromPixelFormat(Stride.Graphics.PixelFormat)">
             <summary>Gets the C# type for a pixel format.</summary>
+        </member>
+        <member name="T:Fuse.IShaderAlias">
+            <summary>Forwards the shader variable of another node, including when used as an assignment target.</summary>
         </member>
         <member name="M:Fuse.util.BoxGridCull.projectParticleByViewPositionAABBRaw(Stride.Core.Mathematics.Vector3,Stride.Core.Mathematics.Matrix,Stride.Core.Mathematics.Vector3,Stride.Core.Mathematics.Vector3,Stride.Core.Mathematics.Vector4,Stride.Core.Mathematics.Vector3,Stride.Core.Mathematics.Vector3@,System.Int32@,Stride.Core.Mathematics.Vector2@,System.Single@,Stride.Core.Mathematics.Vector2@,Stride.Core.Mathematics.Vector4[],Stride.Core.Mathematics.Vector4,System.Func{Stride.Core.Mathematics.Vector3,Stride.Core.Mathematics.Vector3,Stride.Core.Mathematics.Matrix,Stride.Core.Mathematics.Vector3})">
             <summary>

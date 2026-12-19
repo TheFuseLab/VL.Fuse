@@ -185,12 +185,33 @@ public class DispatchIndexTests
         var root = Path.Combine(TestContext.CurrentContext.TestDirectory, "../../../../vl");
         var core = XDocument.Load(Path.Combine(root, "Fuse.Core.vl"));
         var index = core.Descendants("Node").Single(n => (string)n.Attribute("Name") == "DispatchThreadIdX");
-        var cast = index.Descendants("Node").Single(n => (string)n.Element(XName.Get("NodeReference", "property"))?.Elements("Choice").Last().Attribute("Name") == "MixinFunction");
-        Assert.That((string)Pin(cast, "Function Name").Attribute("DefaultValue"), Is.EqualTo("dispatchIndex"));
-        var mixin = (string)Pin(cast, "Mixins").Attribute("DefaultValue");
-        var source = File.ReadAllText(Path.Combine(root, "shaders", mixin + ".sdsl"));
-        var start = source.IndexOf("int dispatchIndex(", StringComparison.Ordinal);
-        var shader = source[start..(source.IndexOf('}', start) + 1)] + """
+        static XElement WiredSource(XElement patch, XElement sink)
+        {
+            var id = (string)sink.Attribute("Id");
+            var edges = patch.Elements("Link").Select(l => ((string)l.Attribute("Ids")).Split(','))
+                .ToDictionary(ids => ids[^1], ids => ids[0]);
+            while (edges.TryGetValue(id, out var from))
+                id = from;
+            return patch.Descendants().Single(n => (string)n.Attribute("Id") == id);
+        }
+
+        static string Call(XElement node) => (string)node.Element(XName.Get("NodeReference", "property"))
+            .Elements("Choice").Last().Attribute("Name");
+        var forward = index.Element("Patch");
+        var output = forward.Elements("Patch").Elements("Pin").Single();
+        var x = WiredSource(forward, output);
+        Assert.That(Call(x.Parent), Is.EqualTo("DispatchThreadId"));
+        Assert.That((string)x.Attribute("Name"), Is.EqualTo("X"));
+        var dispatch = core.Descendants("Node").Single(n => (string)n.Attribute("Name") == "DispatchThreadId").Element("Patch");
+        var update = dispatch.Elements("Patch").Single(p => (string)p.Attribute("Name") == "Update");
+        var split = WiredSource(dispatch, Pin(update, "X")).Parent;
+        Assert.That(Call(split), Is.EqualTo("x (int)"));
+        var vector = Pin(update, "Output");
+        Assert.That((string)vector.Descendants("Choice").Last().Attribute("Name"), Is.EqualTo("Int3"));
+        Assert.That(WiredSource(dispatch, Pin(split, "Input")), Is.SameAs(WiredSource(dispatch, vector)));
+
+        var shader = """
+            int dispatchIndex(uint lane) { return int3(lane, 0u, 0u).x; }
             StructuredBuffer<int> lanes : register(t0);
             RWStructuredBuffer<float4> result : register(u0);
             [numthreads(8, 1, 1)]

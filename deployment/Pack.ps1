@@ -14,7 +14,7 @@ if ($Version -cnotmatch '^\d+\.\d+\.\d+(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$') {
     throw "Invalid release version $Version"
 }
 
-foreach ($project in 'Fuse', 'Fuse.IO') {
+foreach ($project in 'Fuse', 'Fuse.IO', 'Fuse.Compute') {
     dotnet build "$root\src\$project\$project.csproj" --configuration Release
     if ($LASTEXITCODE) { throw "Build failed for $project" }
 }
@@ -26,6 +26,7 @@ $package = Join-Path $OutputDirectory "VL.Fuse.$Version.nupkg"
 $required = @(
     'buildTransitive/VL.Fuse.targets', 'VL.Fuse.vl', 'VL.Fuse.HDE.vl', 'README.md', 'LICENSE', 'help/Help.xml',
     'lib/net10.0/Fuse.dll', 'lib/net10.0/Fuse.xml',
+    'lib/net10.0/Fuse.Compute.dll', 'lib/net10.0/Fuse.Compute.xml',
     'lib/net10.0/Fuse.IO.dll', 'lib/net10.0/Fuse.IO.xml',
     'runtimes/win-x64/native/Fuse.Ufbx.dll', 'runtimes/win-x64/native/Fuse.Ufbx.LICENSE',
     'lib/net10.0/Font/Tools/msdf-atlas-gen/msdf-atlas-gen.exe',

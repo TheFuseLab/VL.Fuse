@@ -14,7 +14,7 @@ using VL.Core;
 namespace PatchTests;
 
 [TestFixture]
-public class ParticleIntegrationTests
+public partial class ParticleIntegrationTests
 {
     private ConsoleAppHost host;
     private IDisposable scope;
@@ -31,6 +31,81 @@ public class ParticleIntegrationTests
     {
         scope.Dispose();
         host.Dispose();
+    }
+
+    private sealed class SampleBody : IDisposable
+    {
+        public int Disposals { get; private set; }
+        public void Dispose() => Disposals++;
+    }
+
+    [Test]
+    public void IntegrationSamplesReuseDistinctBodiesAcrossModeChanges()
+    {
+        int calls = 0;
+        var samples = ParticleIntegration.CreateSamples(() =>
+        {
+            calls++;
+            return new SampleBody();
+        });
+
+        SampleBody[] Step(int count)
+        {
+            ParticleIntegration.BeginSamples(samples);
+            return Enumerable.Range(0, count).Select(_ => ParticleIntegration.NextSample(samples)).ToArray();
+        }
+
+        var pair = Step(2);
+        Assert.That(calls, Is.EqualTo(2));
+        var four = Step(4);
+        Assert.That(four.Distinct().Count(), Is.EqualTo(4));
+        Assert.That(four.Take(2), Is.EqualTo(pair));
+        Assert.Throws<InvalidOperationException>(() => ParticleIntegration.NextSample(samples));
+        Assert.That(Step(1).Single(), Is.SameAs(pair[0]));
+        Assert.That(Step(4), Is.EqualTo(four));
+        Assert.That(calls, Is.EqualTo(4));
+        samples.Dispose();
+        samples.Dispose();
+        Assert.That(four.Select(body => body.Disposals), Is.All.EqualTo(1));
+        Assert.Throws<ObjectDisposedException>(() => ParticleIntegration.NextSample(samples));
+    }
+
+    [Test]
+    public void RegionAndStageHaveIndependentPassesAndKeepTheClockLive()
+    {
+        var region = Process("Integrate (Region)");
+        var passes = region.Element("Canvas").Elements("Node").Where(n => Call(n) == "IntegrationPass").ToArray();
+        Assert.That(passes, Has.Length.EqualTo(2));
+        Assert.That(passes.Select(p => (string)Source(region, p, "Integration Mode").Attribute("Name")),
+            Is.EquivalentTo(new[] { "Update", "UpdateStage" }));
+        Assert.That(Process("IntegrationStage (Region)").Element("Canvas").Elements("Node").Select(Call),
+            Does.Contain("UpdateStage"));
+
+        var process = Process("IntegrationPass");
+        var nodes = process.Element("Canvas").Elements("Node").ToArray();
+        var update = nodes.Single(n => Call(n) == "Update");
+        Assert.That(Call(Source(process, update, "~Force")), Is.EqualTo("Begin"));
+        Assert.That(Call(Source(process, update, "Input")), Is.EqualTo("Switch"));
+        Assert.That(Call(Source(process, nodes.Single(n => Call(n) == "GPUIn"), "Input")),
+            Is.EqualTo("TimeDifference (Float32)"));
+        var group = nodes.Single(n => Call(n) == "Group (GpuVoid)");
+        Assert.That(Source(process, group, "Input"), Is.SameAs(update));
+        Assert.That(Call(Source(process, group, "Input 2")), Is.EqualTo("IntegrateAge"));
+    }
+
+    [TestCase("RungeKutta2Forward", 2)]
+    [TestCase("RungeKutta4Forward", 4)]
+    [TestCase("RungeKutta2Accel", 2)]
+    [TestCase("RungeKutta4Accel", 4)]
+    [TestCase("VerletAccel", 2)]
+    [TestCase("LeapFrogAccel", 2)]
+    public void RegionEvaluatesEveryForceSampleOutsideTheCaches(string name, int count)
+    {
+        var process = Process(name + " (Region)");
+        var calls = process.Element("Canvas").Elements("Node").Where(n => Call(n) == "Integrate").ToArray();
+        Assert.That(calls, Has.Length.EqualTo(count));
+        foreach (var call in calls)
+            Assert.That(Input(process, call, "Position"), Is.Not.Null);
     }
 
     [Test]
@@ -166,6 +241,53 @@ public class ParticleIntegrationTests
     }
 
     [Test]
+    public void DragCachesTheMassBranchWithoutFreezingDeltaTimeOrEnabled()
+    {
+        var process = Process("Drag");
+        var cache = process.Element("Canvas").Elements("Node").Single(n => Call(n) == "Cache");
+        AssertUnforced(process, cache);
+        var branch = cache.Descendants("Node").Single(n => Call(n) == "If");
+        Assert.That(branch.Descendants("Node").Count(n => Call(n) == "DivideByMass"), Is.EqualTo(1));
+
+        XElement Upstream(XElement pin) => LinkedSource(process, (string)pin.Attribute("Id"));
+        var condition = Input(process, branch, "Condition");
+        Assert.That(condition.Parent, Is.SameAs(cache));
+        Assert.That((string)Upstream(Upstream(condition)).Attribute("Name"), Is.EqualTo("Mass Enabled"));
+        var branchInput = branch.Elements("ControlPoint").Single(p => (string)p.Attribute("Alignment") == "Top");
+        var product = Upstream(branchInput);
+        Assert.That(product.Parent, Is.SameAs(cache));
+        var multiply = Upstream(product).Parent;
+        Assert.That(Call(multiply), Is.EqualTo("*"));
+        Assert.That((string)Upstream(Input(process, multiply, "Input")).Attribute("Name"), Is.EqualTo("Coefficient"));
+        Assert.That(Call(Source(process, multiply, "Input 2")), Is.EqualTo("DeltaTime (Global)"));
+        var selector = process.Element("Canvas").Elements("Node").Single(n => Call(n) == "Switch (Boolean)");
+        Assert.That((string)Upstream(Input(process, selector, "In Check")).Attribute("Name"), Is.EqualTo("Enabled"));
+    }
+
+    [Test]
+    public void ForceAndVelocityShareACacheKeyIncludingBothModesAndStrength()
+    {
+        var process = Process("ApplyToForceOrVelocity");
+        var cache = process.Element("Canvas").Elements("Node").Single(n => Call(n) == "Cache");
+        AssertUnforced(process, cache);
+        var inputs = cache.Elements("ControlPoint").Where(p => (string)p.Attribute("Alignment") == "Top")
+            .Select(p => LinkedSource(process, (string)p.Attribute("Id")))
+            .Select(p => (string)LinkedSource(process, (string)p.Attribute("Id")).Attribute("Name"));
+        Assert.That(inputs, Is.EquivalentTo(new[]
+            { "Vector", "Strength", "Enabled", "Apply to Velocity", "Relative Force", "Additive Velocity" }));
+        var selector = cache.Descendants("Node").Single(n => Call(n) == "Switch (Boolean)");
+        Assert.That(Call(Source(process, selector, "Input")), Is.EqualTo("ApplyForce"));
+        Assert.That(Call(Source(process, selector, "Input 2")), Is.EqualTo("ApplyVelocity"));
+    }
+
+    private static void AssertUnforced(XElement process, XElement cache)
+    {
+        Assert.That(Input(process, cache, "Force"), Is.Null);
+        Assert.That((string)cache.Elements("Pin").Single(p => (string)p.Attribute("Name") == "Force")
+            .Attribute("DefaultValue"), Is.Null.Or.EqualTo("False").IgnoreCase);
+    }
+
+    [Test]
     public void IntegrateCachesTheShaderGraphWhileTheFrameClockKeepsUpdating()
     {
         var process = Process("Integrate");
@@ -173,9 +295,7 @@ public class ParticleIntegrationTests
         var cache = nodes.Single(n => Call(n) == "Cache");
         // Forcing this region every frame recreates the mass/velocity nodes and
         // changes the ticket of the entire ComputeSystem, even with fixed inputs.
-        Assert.That(Input(process, cache, "Force"), Is.Null);
-        Assert.That((string)cache.Elements("Pin").Single(p => (string)p.Attribute("Name") == "Force")
-            .Attribute("DefaultValue"), Is.Null.Or.EqualTo("False").IgnoreCase);
+        AssertUnforced(process, cache);
 
         // The operation pin may connect through its own control point.
         string InputName(XElement border)
@@ -314,7 +434,7 @@ public class ParticleIntegrationTests
     {
         var path = Path.Combine(TestContext.CurrentContext.TestDirectory, "../../../../help/Particles/Simulation/Reference Integration.vl");
         var patch = XDocument.Load(path).Descendants("Node").Single(n => (string)n.Attribute("Name") == "Application").Element("Patch");
-        var stage = patch.Element("Canvas").Elements("Node").Single(n => Call(n) == "ComputeStage");
+        var stage = patch.Element("Canvas").Elements("Node").Single(n => Call(n) == "ComputeStage (StructuredBuffer)");
         var group = Source(patch, stage, "ShaderNode");
         Assert.That(Call(group), Is.EqualTo("Group (GpuVoid)"));
 
@@ -385,44 +505,42 @@ public class ParticleIntegrationTests
         Assert.That(Origin(halfStep.Parent, "Input 2"), Is.SameAs(step));
     }
 
-    [TestCase("Using Fluid3D with Particles", "0.24")]
-    [TestCase("Dissolve Particles Spheres", "0.27")]
-    public void FluidExamplesEmitThenIntegrateVelocityAndSkipDeadParticles(string example, string strength)
+    [TestCase("Using Fluid3D with Particles")]
+    [TestCase("Dissolve Particles Spheres")]
+    public void FluidExamplesEmitThenApplyWorldVelocityAndSkipDeadParticles(string example)
     {
         var path = Path.Combine(TestContext.CurrentContext.TestDirectory, "../../../../help/Fluid/3d", $"Example {example}.vl");
         var patch = XDocument.Load(path).Descendants("Node").Single(n => (string)n.Attribute("Name") == "Application").Element("Patch");
         var nodes = patch.Element("Canvas").Elements("Node").ToArray();
-        var stage = nodes.Single(n => Call(n) == "IntegrationStage");
-        var field = nodes.Single(n => Call(n) == "Texture3DForceField");
         var group = nodes.Single(n => Call(n) == "Group (ComputeStage)");
         Assert.That(Call(Source(patch, group, "Compute Stage")), Is.EqualTo("EmissionStage"));
-        Assert.That(Source(patch, group, "Compute Stage 2"), Is.SameAs(stage));
-
+        var stage = Source(patch, group, "Compute Stage 2");
+        Assert.That(Call(stage), Is.EqualTo("IntegrationStage"));
         Assert.That((string)Input(patch, stage, "Integration Mode").Attribute("Value"), Is.EqualTo("DirectVelocity"));
-        Assert.That((string)Input(patch, field, "Strength").Attribute("Value"), Is.EqualTo(strength));
+        Assert.That(Input(patch, stage, "Force"), Is.Null);
+        var velocity = Source(patch, stage, "Pre Integration");
+        Assert.That(Call(velocity), Is.EqualTo("ApplyVelocity"));
+        Assert.That((string)Input(patch, velocity, "Strength").Attribute("Value"), Is.EqualTo("1"));
+        Assert.That(Input(patch, velocity, "Additive"), Is.Null);
+        Assert.That((string)velocity.Elements("Pin").Single(p => (string)p.Attribute("Name") == "Additive")
+            .Attribute("DefaultValue"), Is.EqualTo("False"));
+        var sample = Source(patch, velocity, "Vector");
+        if (example == "Dissolve Particles Spheres")
+        {
+            Assert.That(Call(sample), Is.EqualTo("Limit"));
+            Assert.That((string)Input(patch, sample, "MaxLength").Attribute("Value"), Is.EqualTo("3.5"));
+            sample = Source(patch, sample, "Input");
+            var enabled = Input(patch, stage, "Enabled").Attribute("SlotId").Value;
+            Assert.That((string)patch.Elements("Slot").Single(s => (string)s.Attribute("Id") == enabled)
+                .Attribute("Name"), Is.EqualTo("Update Simulation"));
+        }
+        Assert.That(Call(sample), Is.EqualTo("SampleFluidVelocity"));
+        Assert.That(Call(Source(patch, sample, "Grid Space")), Is.EqualTo("GridSpace (3D)"));
+        Assert.That(Call(Source(patch, sample, "Position")), Is.EqualTo("Position (Particle)"));
         var renderer = nodes.Single(n => Call(n) is "Sprite (Effect)" or "SphereImposter (MaterialExtension)");
         var skip = Input(patch, renderer, "Skip");
         Assert.That(Call(skip.Parent), Is.EqualTo("IsAlive"));
         Assert.That((string)skip.Attribute("Name"), Is.EqualTo("Not"));
-
-        if (example == "Using Fluid3D with Particles")
-        {
-            var pre = Input(patch, stage, "Pre Integration");
-            Assert.That(pre.Parent, Is.SameAs(field));
-            Assert.That((string)pre.Attribute("Name"), Is.EqualTo("Output"));
-            Assert.That(Input(patch, stage, "Force"), Is.Null);
-            return;
-        }
-
-        var limit = Source(patch, stage, "Force");
-        Assert.That(Call(limit), Is.EqualTo("Limit"));
-        var vector = Input(patch, limit, "Input");
-        Assert.That(vector.Parent, Is.SameAs(field));
-        Assert.That((string)vector.Attribute("Name"), Is.EqualTo("Vector"));
-        Assert.That((string)Input(patch, limit, "MaxLength").Attribute("Value"), Is.EqualTo("3.5"));
-        var enabled = Input(patch, stage, "Enabled").Attribute("SlotId").Value;
-        Assert.That((string)patch.Elements("Slot").Single(s => (string)s.Attribute("Id") == enabled)
-            .Attribute("Name"), Is.EqualTo("Update Simulation"));
     }
 
     [Test]
@@ -456,6 +574,7 @@ public class ParticleIntegrationTests
     [TestCase("Verlet", 1)]
     [TestCase("EulerRelative", 1)]
     [TestCase("EulerDamped", 1)]
+    [TestCase("RungeKutta2Accel (Region)", 2)]
     [TestCase("RungeKutta4Accel (Region)", 4)]
     [TestCase("VerletAccel (Region)", 2)]
     [TestCase("LeapFrogAccel (Region)", 2)]
@@ -470,6 +589,23 @@ public class ParticleIntegrationTests
         Assert.That(divisions, Has.Length.EqualTo(count));
         if (name == "ConformToSDF") return; // Optional Mass pin instead of the particle attribute.
         foreach (var division in divisions)
-            Assert.That(Call(Source(process, division, "Mass")), Is.EqualTo("Mass (Particle)"));
+        {
+            var mass = Input(process, division, "Mass");
+            if (name is "EulerForward" or "EulerAccel" or "Verlet"
+                or "RungeKutta2Accel (Region)" or "RungeKutta4Accel (Region)"
+                or "VerletAccel (Region)" or "LeapFrogAccel (Region)")
+            {
+                var cache = division.Ancestors("Node").First();
+                Assert.That(Call(cache), Is.EqualTo("Cache"));
+                AssertUnforced(process, cache);
+                Assert.That(mass.Parent, Is.SameAs(cache));
+                mass = LinkedSource(process, (string)mass.Attribute("Id"));
+                var force = Input(process, division, "Input");
+                Assert.That(force.Parent, Is.SameAs(cache));
+                if (name.EndsWith("(Region)", StringComparison.Ordinal))
+                    Assert.That(Call(LinkedSource(process, (string)force.Attribute("Id")).Parent), Is.EqualTo("Integrate"));
+            }
+            Assert.That(Call(mass.Parent), Is.EqualTo("Mass (Particle)"));
+        }
     }
 }

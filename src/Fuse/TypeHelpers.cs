@@ -168,16 +168,25 @@ public static class TypeHelpers
     {
         if (theTexture == null) return "Texture2D<float4>";
 
-        var textureType = theTexture.Dimension switch
+        var writable = theUseRW && (theTexture.Flags & TextureFlags.UnorderedAccess) != 0;
+        return TextureDeclaration(theTexture.Dimension, theTexture.ArraySize, theTexture.Format,
+            compute: true, writable: writable);
+    }
+
+    // An untyped HLSL texture defaults to float4, which cannot read an integer SRV.
+    internal static string TextureDeclaration(TextureDimension dimension, int arraySize, PixelFormat format,
+        bool compute, bool writable = false)
+    {
+        var textureType = dimension switch
         {
             TextureDimension.Texture1D => "Texture1D",
-            TextureDimension.Texture2D => theTexture.ArraySize == 1 ? "Texture2D" : "Texture2DArray",
+            TextureDimension.Texture2D => arraySize == 1 ? "Texture2D" : "Texture2DArray",
             TextureDimension.Texture3D => "Texture3D",
             TextureDimension.TextureCube => "TextureCube",
             _ => "Texture2D"
         };
 
-        var textureDataType = theTexture.Format switch
+        var textureDataType = format switch
         {
             PixelFormat.R32_UInt => "uint",
             PixelFormat.R32_SInt => "int",
@@ -185,6 +194,8 @@ public static class TypeHelpers
             PixelFormat.R32G32_SInt => "int2",
             PixelFormat.R32G32B32A32_UInt => "uint4",
             PixelFormat.R32G32B32A32_SInt => "int4",
+            // Graphics samplers expect the default float4 expansion for non-integer views.
+            _ when !compute => null,
             PixelFormat.R16_Float => "half",
             PixelFormat.R16G16_Float => "half2",
             PixelFormat.R16G16B16A16_Float => "half4",
@@ -194,10 +205,8 @@ public static class TypeHelpers
             _ => "float4"
         };
 
-        if ((theTexture.Flags & TextureFlags.UnorderedAccess) == TextureFlags.UnorderedAccess && theUseRW)
-            return "RW" + textureType + "<" + textureDataType + ">";
-
-        return textureType + "<" + textureDataType + ">";
+        if (textureDataType == null) return textureType;
+        return (writable ? "RW" : "") + textureType + "<" + textureDataType + ">";
     }
 
     /// <summary>

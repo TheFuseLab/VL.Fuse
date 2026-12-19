@@ -503,20 +503,20 @@ Start with **Write To Texture**. Compare **Use Sample** and **Use Average** with
 
 ## Explore 3D fluids and particle coupling
 
-Start with **Fluid Introduction** to see how the fields fit together. **Glowing Fluid** animates the sources. **Using Fluid3D with Particles** reads the velocity field into a separate particle simulation. **Dissolve Particles Spheres** combines both ideas. In the last two examples, ComputeSystem updates the fluid before the particle stages. Both use a fixed fluid step of 1/60 s per update.
+Start with **Fluid Introduction** to see how the fields fit together. **Glowing Fluid** animates the sources. **Using Fluid3D with Particles** reads the velocity field into a separate particle simulation. **Dissolve Particles Spheres** combines both ideas. In the last two examples, ComputeSystem updates the fluid before the particle stages. The fluid time step is set to 0 for automatic timing.
 
 For the two particle time steps and a comparison with `EulerAccel`, press F1 on `IntegrationStage` or open [HowTo Use Simulation Stage](../help/Particles/Simulation/HowTo%20Use%20Simulation%20Stage.vl).
 
-Both particle examples use `IntegrationStage` in `DirectVelocity` mode. Particle motion and age use the frame delta. In **Using Fluid3D with Particles**, `Texture3DForceField` writes velocity in `Pre Integration`. Leave `Force` open to use that value. In **Dissolve Particles Spheres**, follow `Vector` through `Limit` to `Force`. This caps speed at 3.5 before moving each particle. In this mode, `Force` supplies velocity directly, independent of mass.
+Both particle examples use `IntegrationStage` in `DirectVelocity` mode. `SampleFluidVelocity` reads the velocity at the particle position in world units per second. `ApplyVelocity` writes it during `Pre Integration`. Leave `Force` open. In **Dissolve Particles Spheres**, `Limit` caps the sampled speed at 3.5 before `ApplyVelocity`. Particle motion and age use the frame delta.
 
 Follow `IsAlive.Not` to the renderer’s `Skip` pin. Expired particles disappear even if the buffer still contains a position and velocity. On the next update, `EmissionStage` can reuse the slot immediately. A new particle starts at age zero and takes its first step in that same update.
 
 | Task | Help patch | Search in Learn | Try this |
 | --- | --- | --- | --- |
-| See how two sources feed density and color into a 3D fluid grid | [Explanation Fluid Introduction](../help/Fluid/3d/Explanation%20Fluid%20Introduction.vl) | `Fluid Introduction` | Change the cyan Density from 2 to 0 and restore 2. Compare the red and cyan plumes. Follow the fields through FluidEntity and Fluid3D. Iteration Count controls the pressure solve. |
+| See how two sources feed density and color into a 3D fluid grid | [Explanation Fluid Introduction](../help/Fluid/3d/Explanation%20Fluid%20Introduction.vl) | `Fluid Introduction` | Change Vorticity Strength from 1.7 to 0. Watch the curls soften. Restore 1.7 and give the flow time to build up. |
 | Make glowing trails with moving fluid sources | [Example Glowing Fluid](../help/Fluid/3d/Example%20Glowing%20Fluid.vl) | `Glowing Fluid` | Change Orbit Radius from 1.65 to 0.8. Restore 1.65 and pulse Simulation Reset. Follow the two SDFOperator calls for color and the BlendOperator for velocity. |
-| Steer particles with a fluid velocity texture | [Example Using Fluid3D with Particles](../help/Fluid/3d/Example%20Using%20Fluid3D%20with%20Particles.vl) | `Using Fluid3D with Particles` | Set Strength on Texture3DForceField to 0. Observe the next generation of particles, then restore 0.24. Toggle Show Obstacles to reveal the obstacle field. Show Volume draws the velocity field. |
-| Dissolve two spheres into particle trails | [Example Dissolve Particles Spheres](../help/Fluid/3d/Example%20Dissolve%20Particles%20Spheres.vl) | `Dissolve Particles Spheres` | Set Strength on Texture3DForceField to 0 for one orbit and restore 0.27. The emitters still trace a ring at zero strength. Compare its smooth edges with the uneven trails at 0.27. Follow SphereEmitter and AgeOverLifeTime to see when each particle grows and fades. |
+| Steer particles with a fluid velocity texture | [Example Using Fluid3D with Particles](../help/Fluid/3d/Example%20Using%20Fluid3D%20with%20Particles.vl) | `Using Fluid3D with Particles` | Change Strength on ApplyVelocity from 1 to 0 and back. Watch the bright streams fade and return. Toggle Show Obstacles to reveal the solid surfaces. |
+| Dissolve two spheres into particle trails | [Example Dissolve Particles Spheres](../help/Fluid/3d/Example%20Dissolve%20Particles%20Spheres.vl) | `Dissolve Particles Spheres` | Set Strength on ApplyVelocity to 0 for one orbit. The emitters still trace a ring. Restore 1 to pull the particles inward again. Follow Limit to see where the speed cap applies. |
 
 ## Emit and observe particles
 
@@ -656,8 +656,8 @@ For a fixed grid, start with ShaderToyFontAtlas. For text with variable characte
 | --- | --- | --- | --- |
 | Sample one cell of a font texture | [HowTo Use ShaderToyFontAtlas](../help/Rendering/Font/HowTo%20Use%20ShaderToyFontAtlas.vl) | `ShaderToyFontAtlas` | Set ID on the first FlipBookUV from 53 to 54. The selected digit changes from 5 to 6. Restore 53, then replace WE with GO and back. |
 | Read a multi-channel distance field font | [HowTo Use MSDF FontAtlas](../help/Rendering/Font/HowTo%20Use%20MSDF%20FontAtlas.vl) | `MSDF FontAtlas` | Change the first Text input from WE to GO. Check the first mask preview and the output window. Restore WE. |
-| Label positions with words and numbers | [HowTo Use MSDF Font with ComputeSystem](../help/Rendering/Font/HowTo%20Use%20MSDF%20Font%20with%20ComputeSystem.vl) | `MSDF Font with ComputeSystem` | Change Word on AddText_String from 0 to 1. Look for ARE instead of WE, then restore 0. Try Frac Digits at 0 to round the decimal label, then restore 3. |
-| Arrange text along circular paths | [HowTo Use MSDF Font with ComputeSystem Rotated](../help/Rendering/Font/HowTo%20Use%20MSDF%20Font%20with%20ComputeSystem%20Rotated.vl) | `ComputeSystem Rotated` | Change the shared Radius of the numeric labels from 6 to 3. Watch the numbers move inward while the other rings keep their radius. Restore 6. |
+| Label positions with words and numbers | [HowTo Use MSDF Font with ComputeSystem](../help/Rendering/Font/HowTo%20Use%20MSDF%20Font%20with%20ComputeSystem.vl) | `MSDF Font with ComputeSystem` | Change the first Text input from WE to HI. Check the labels anchored to the points, then restore WE. Character 63 draws the question mark. |
+| Arrange text along circular paths | [HowTo Use MSDF Font with ComputeSystem Rotated](../help/Rendering/Font/HowTo%20Use%20MSDF%20Font%20with%20ComputeSystem%20Rotated.vl) | `ComputeSystem Rotated` | Change Glyph size from 0.25 to 0.18 and back. Compare the glyphs with the particles that follow their outlines in the second view. |
 
 ## Cubemaps, panoramic slices and box projections
 

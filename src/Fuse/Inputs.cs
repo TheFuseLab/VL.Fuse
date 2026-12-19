@@ -263,15 +263,7 @@ public class TextureTypeTracker : GpuTypeTracker<Texture>
     {
         if (value == null) return "Texture2D";
 
-        return
-            value.Dimension switch
-            {
-                TextureDimension.Texture1D => "Texture1D",
-                TextureDimension.Texture2D => value.ArraySize == 1 ? "Texture2D" : "Texture2DArray",
-                TextureDimension.Texture3D => "Texture3D",
-                TextureDimension.TextureCube => "TextureCube",
-                _ => "Texture2D"
-            };
+        return TypeHelpers.TextureDeclaration(value.Dimension, value.ArraySize, value.Format, compute: false);
     }
 
     protected override string DefineComputeGpuType(Texture value)

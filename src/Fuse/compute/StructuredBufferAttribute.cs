@@ -27,9 +27,18 @@ public abstract class AbstractStructuredBufferAttribute<T> : Attribute<T>, IStru
     public override Int3 Resolution => new(Buffer.ElementCount, 1, 1);
 }
 
-public class StructuredBufferAttribute<T> : AbstractStructuredBufferAttribute<T>
+/// <summary>Creates a typed field read without resolving the attribute's CLR type at runtime.</summary>
+public interface IStructuredField : IStructureBufferAttribute
 {
-    // public ShaderNode<T> Default;
+    int WriteCounter { get; }
+    AbstractShaderNode CreateRead(NodeContext context, ShaderNode<GpuStruct> element);
+}
+
+public class StructuredBufferAttribute<T> : AbstractStructuredBufferAttribute<T>, IStructuredField
+{
+    AbstractShaderNode IStructuredField.CreateRead(NodeContext context, ShaderNode<GpuStruct> element) =>
+        new GetMember<GpuStruct, T>(context, element, Name);
+
     public StructuredBufferAttribute(NodeContext nodeContext, string theName, bool theDefineSemantic = true,
         ShaderNode<GpuStruct> theOverrideInstance = null, ShaderNode<T> theDefault = null,
         int theArrayCount = 0) : base(nodeContext, theName, AttributeType.StructuredBuffer, theArrayCount)

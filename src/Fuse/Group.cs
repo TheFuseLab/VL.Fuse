@@ -30,9 +30,10 @@ public class Group : ShaderNode<GpuVoid>, IComputeVoid
     }
 }
 
-public class Do2<T> : ShaderNode<T>
+public class Do2<T> : ShaderNode<T>, IShaderAlias
 {
     private readonly ShaderNode<T> _input;
+    AbstractShaderNode IShaderAlias.Source => _input;
 
     public Do2(NodeContext nodeContext, ShaderNode<T> theOne, IEnumerable<AbstractShaderNode> theInputs,
         string name = "Do2") : base(nodeContext, name)

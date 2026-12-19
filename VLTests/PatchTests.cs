@@ -39,13 +39,19 @@ namespace Fuse.Tests
         public static IEnumerable<TestCaseData> NormalPatches()
         {
             var files = Directory.EnumerateFiles(PackageRoot, "*.vl")
-                .Concat(Directory.EnumerateFiles(Path.Combine(PackageRoot, "vl"), "*.vl"))
+                .Concat(Directory.EnumerateFiles(Path.Combine(PackageRoot, "vl"), "*.vl", SearchOption.AllDirectories))
                 .Concat(Directory.EnumerateFiles(Path.Combine(PackageRoot, "help"), "*.vl", SearchOption.AllDirectories));
 
             foreach (var file in files.OrderBy(path => path, StringComparer.OrdinalIgnoreCase))
             {
                 var relative = Path.GetRelativePath(PackageRoot, file).Replace('\\', '/');
                 var testCase = new TestCaseData(file).SetCategory("VL.Fuse").SetArgDisplayNames(relative);
+                // A help patch only compiles the processes it uses. Check the library
+                // separately to catch errors in unused operations and process variants.
+                if (!relative.StartsWith("help/", StringComparison.OrdinalIgnoreCase))
+                    testCase.SetCategory("Library");
+                else if (File.ReadLines(file).Any(line => line.Contains("Name=\"ComputeSystem\"")))
+                    testCase.SetCategory("ComputeSystem");
                 if (relative.Contains("Nodevember23"))
                     testCase.Ignore("Needs Fuse.SketchBook");
                 yield return testCase;

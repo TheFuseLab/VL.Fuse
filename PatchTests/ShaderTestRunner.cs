@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Runtime.InteropServices;
 using SharpDX.Direct3D;
 using SharpDX.Direct3D11;
@@ -20,8 +21,34 @@ internal static class ShaderTestRunner
         (int[] Values, int Stride)[] additionalInputs, params (int Elements, int Stride)[] scratch)
         => Run(shader, count, first, sizeof(int), 1, scratch, additionalInputs);
 
+    // A 4x4x4 volume for each input, with each x profile repeated over Y and Z.
+    public static float[] RunWithVolumes(string shader, params (int Channels, System.Func<int, float[]> Values)[] volumes)
+        => Run<float>(shader, 1, null, 4 * sizeof(float), 1, [], bind: (device, resources) =>
+        {
+            void Bind(int index, int channels, System.Func<int, float[]> values)
+            {
+                var data = Enumerable.Range(0, 64).SelectMany(i => values(i % 4)).ToArray();
+                var pitch = 4 * channels * sizeof(float);
+                using var stream = SharpDX.DataStream.Create(data, true, false);
+                var texture = resources.Collect(new Texture3D(device, new Texture3DDescription
+                {
+                    Width = 4, Height = 4, Depth = 4, MipLevels = 1,
+                    Format = channels == 1 ? SharpDX.DXGI.Format.R32_Float : SharpDX.DXGI.Format.R32G32B32A32_Float,
+                    BindFlags = BindFlags.ShaderResource, Usage = ResourceUsage.Immutable
+                }, new[] { new SharpDX.DataBox(stream.DataPointer, pitch, 4 * pitch) }));
+                device.ImmediateContext.ComputeShader.SetShaderResource(index,
+                    resources.Collect(new ShaderResourceView(device, texture)));
+            }
+            for (var i = 0; i < volumes.Length; i++)
+                Bind(i, volumes[i].Channels, volumes[i].Values);
+            var sampler = SamplerStateDescription.Default();
+            sampler.Filter = Filter.MinMagMipLinear;
+            device.ImmediateContext.ComputeShader.SetSampler(0, resources.Collect(new SamplerState(device, sampler)));
+        });
+
     private static float[] Run<T>(string shader, int count, T[] input, int strideBytes, int groups,
-        (int Elements, int Stride)[] scratch, (int[] Values, int Stride)[] additionalInputs = null) where T : unmanaged
+        (int Elements, int Stride)[] scratch, (int[] Values, int Stride)[] additionalInputs = null,
+        System.Action<Device, SharpDX.DisposeCollector> bind = null) where T : unmanaged
     {
         using var compiled = ShaderBytecode.Compile(shader, "main", "cs_5_0", ShaderFlags.WarningsAreErrors);
         using var device = new Device(DriverType.Warp);
@@ -56,6 +83,7 @@ internal static class ShaderTestRunner
                 ResourceUsage.Default, CpuAccessFlags.None, ResourceOptionFlags.BufferStructured, stride));
             context.ComputeShader.SetShaderResource(i + 1, resources.Collect(new ShaderResourceView(device, storage)));
         }
+        bind?.Invoke(device, resources);
         context.Dispatch(groups, 1, 1);
         context.CopyResource(output, staging);
         var actual = new float[count * 4];

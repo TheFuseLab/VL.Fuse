@@ -7,7 +7,13 @@ using VL.Stride.Shaders.ShaderFX;
 
 namespace Fuse;
 
-public class PassThroughNode<T> : ShaderNode<T>
+/// <summary>Forwards the shader variable of another node, including when used as an assignment target.</summary>
+public interface IShaderAlias
+{
+    AbstractShaderNode Source { get; }
+}
+
+public class PassThroughNode<T> : ShaderNode<T>, IShaderAlias
 {
     public PassThroughNode(NodeContext nodeContext, string theName = "PassThrough") : base(nodeContext, theName)
     {
@@ -25,6 +31,7 @@ public class PassThroughNode<T> : ShaderNode<T>
     }
 
     public ShaderNode<T> Input { get; set; }
+    AbstractShaderNode IShaderAlias.Source => Input;
 
     public override string ID => Input.ID;
 
@@ -90,9 +97,10 @@ public class PassVoid : PassThroughNode<GpuVoid>, IComputeVoid
     }
 }
 
-public class Output<T> : ShaderNode<T>
+public class Output<T> : ShaderNode<T>, IShaderAlias
 {
     private readonly AbstractShaderNode _input;
+    AbstractShaderNode IShaderAlias.Source => _input;
 
     public Output(NodeContext nodeContext, AbstractShaderNode theComputation, AbstractShaderNode theValue,
         ShaderNode<T> theDefault = null) : base(nodeContext, "AddOutput", theDefault)
@@ -183,9 +191,10 @@ public class InjectToRegionDelegate<T> : PassThroughDelegate<T>, IInjectToRegion
     }
 }
 
-public class AddToGraph<T> : ShaderNode<T>, IComputeVoid
+public class AddToGraph<T> : ShaderNode<T>, IComputeVoid, IShaderAlias
 {
     private readonly ShaderNode<T> _input;
+    AbstractShaderNode IShaderAlias.Source => _input;
 
     public AddToGraph(NodeContext nodeContext, ShaderNode<T> theMain, IEnumerable<AbstractShaderNode> theInputs,
         string name = "AddToGraph") : base(nodeContext, name)

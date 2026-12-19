@@ -21,7 +21,7 @@ public class InterlockedBuffer<T> : ShaderNode<GpuVoid>, IComputeVoid
 
         _function = theFunction;
         _buffer = theBuffer;
-        _buffer.BufferType = BufferType.RW;
+        if (_buffer != null) _buffer.BufferType = BufferType.RW;
         _index = theIndex;
         SetProperty(ResourceWrite, true);
         _value = theValue;
