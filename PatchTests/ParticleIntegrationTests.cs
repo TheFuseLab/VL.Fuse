@@ -166,6 +166,53 @@ public class ParticleIntegrationTests
     }
 
     [Test]
+    public void DragCachesTheMassBranchWithoutFreezingDeltaTimeOrEnabled()
+    {
+        var process = Process("Drag");
+        var cache = process.Element("Canvas").Elements("Node").Single(n => Call(n) == "Cache");
+        AssertUnforced(process, cache);
+        var branch = cache.Descendants("Node").Single(n => Call(n) == "If");
+        Assert.That(branch.Descendants("Node").Count(n => Call(n) == "DivideByMass"), Is.EqualTo(1));
+
+        XElement Upstream(XElement pin) => LinkedSource(process, (string)pin.Attribute("Id"));
+        var condition = Input(process, branch, "Condition");
+        Assert.That(condition.Parent, Is.SameAs(cache));
+        Assert.That((string)Upstream(Upstream(condition)).Attribute("Name"), Is.EqualTo("Mass Enabled"));
+        var branchInput = branch.Elements("ControlPoint").Single(p => (string)p.Attribute("Alignment") == "Top");
+        var product = Upstream(branchInput);
+        Assert.That(product.Parent, Is.SameAs(cache));
+        var multiply = Upstream(product).Parent;
+        Assert.That(Call(multiply), Is.EqualTo("*"));
+        Assert.That((string)Upstream(Input(process, multiply, "Input")).Attribute("Name"), Is.EqualTo("Coefficient"));
+        Assert.That(Call(Source(process, multiply, "Input 2")), Is.EqualTo("DeltaTime (Global)"));
+        var selector = process.Element("Canvas").Elements("Node").Single(n => Call(n) == "Switch (Boolean)");
+        Assert.That((string)Upstream(Input(process, selector, "In Check")).Attribute("Name"), Is.EqualTo("Enabled"));
+    }
+
+    [Test]
+    public void ForceAndVelocityShareACacheKeyIncludingBothModesAndStrength()
+    {
+        var process = Process("ApplyToForceOrVelocity");
+        var cache = process.Element("Canvas").Elements("Node").Single(n => Call(n) == "Cache");
+        AssertUnforced(process, cache);
+        var inputs = cache.Elements("ControlPoint").Where(p => (string)p.Attribute("Alignment") == "Top")
+            .Select(p => LinkedSource(process, (string)p.Attribute("Id")))
+            .Select(p => (string)LinkedSource(process, (string)p.Attribute("Id")).Attribute("Name"));
+        Assert.That(inputs, Is.EquivalentTo(new[]
+            { "Vector", "Strength", "Enabled", "Apply to Velocity", "Relative Force", "Additive Velocity" }));
+        var selector = cache.Descendants("Node").Single(n => Call(n) == "Switch (Boolean)");
+        Assert.That(Call(Source(process, selector, "Input")), Is.EqualTo("ApplyForce"));
+        Assert.That(Call(Source(process, selector, "Input 2")), Is.EqualTo("ApplyVelocity"));
+    }
+
+    private static void AssertUnforced(XElement process, XElement cache)
+    {
+        Assert.That(Input(process, cache, "Force"), Is.Null);
+        Assert.That((string)cache.Elements("Pin").Single(p => (string)p.Attribute("Name") == "Force")
+            .Attribute("DefaultValue"), Is.Null.Or.EqualTo("False").IgnoreCase);
+    }
+
+    [Test]
     public void IntegrateCachesTheShaderGraphWhileTheFrameClockKeepsUpdating()
     {
         var process = Process("Integrate");
@@ -173,9 +220,7 @@ public class ParticleIntegrationTests
         var cache = nodes.Single(n => Call(n) == "Cache");
         // Forcing this region every frame recreates the mass/velocity nodes and
         // changes the ticket of the entire ComputeSystem, even with fixed inputs.
-        Assert.That(Input(process, cache, "Force"), Is.Null);
-        Assert.That((string)cache.Elements("Pin").Single(p => (string)p.Attribute("Name") == "Force")
-            .Attribute("DefaultValue"), Is.Null.Or.EqualTo("False").IgnoreCase);
+        AssertUnforced(process, cache);
 
         // The operation pin may connect through its own control point.
         string InputName(XElement border)

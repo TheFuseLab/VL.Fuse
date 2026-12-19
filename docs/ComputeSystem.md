@@ -512,8 +512,8 @@ A literal true pad or an unwired true default forces evaluation whenever
 the enclosing process runs. The script follows routing points and leaves
 computed triggers, slots and event inputs unclassified.
 
-For the Gamma 8 preview, 94 of 859 library caches still have literal triggers
-(86 pads and eight defaults). Of those, 15 have incoming links outside
+For the Gamma 8 preview, 93 of 860 library caches still have literal triggers
+(85 pads and eight defaults). Of those, 15 have incoming links outside
 the top borders and two contain slot pads. Inspect those dependencies first.
 For example, `March (Voxel)` reads a GPU input directly, and `Collision`
 passes `This` to a local operation. Also check for side effects such as
@@ -537,3 +537,39 @@ managed heap observations and can include objects awaiting collection.
 They do not measure retained GPU memory. For volume rendering check the
 render pipeline as well as compute tickets. The blue-noise texture input
 now crosses the cache border so replacing it invalidates the sampled graph.
+
+### Separating particle forces from geometry rebuilds
+
+Compare a stable scene with an animated particle force in separate Gamma
+instances. Inspect the active simulation stage as well as the renderer.
+A newly allocated shader node can change a whole group's ticket even when
+the geometry stage itself is stable.
+
+| Gamma 8 patch | .NET allocation, preview .39 → .41 | Checks with fixed wiring |
+| --- | --- | --- |
+| Example Fuse Hero Image | 805.2 → 17.7 MB/s | Ticket 31 and 83 pipeline states persisted while the particles moved. |
+| HowTo Set Probes with the test modification below | 245.9 → 7.8 MB/s | Ticket 13 and 52 pipeline states persisted while the shader time advanced. |
+| HowTo Draw Static Buffers | 8.0 MB/s in .39 | 11 geometry stages, three Sprite instances and 34 pipeline states in both samples. |
+| HowTo Use GeometryNodes | 7.8 MB/s in .41 | At index 2, seven geometry stages and 44 pipeline states in both samples. |
+
+In **Hero Image**, follow the particle update to `Drag`. The mass-dependent
+branch builds a shader from the product of coefficient and global delta time.
+Cache this branch on the product node and **Mass Enabled**. The clock stays
+upstream, and **Enabled** still selects the result downstream. The intermediate
+preview .40 changed only `ApplyToForceOrVelocity` and still rebuilt this
+stage. Checking only literal Force triggers would miss `Drag`.
+
+For the **NoiseForce** check, use a temporary copy of **HowTo Set Probes**.
+Add `NoiseForce` as a fifth input to the existing four-input `Group (GpuVoid)`
+on **Post Integration**. Connect `Stopwatch.Time` to **Time**, disable the helper
+and leave **Apply to Velocity** off. Before the fix the six inputs of
+`ApplyToForceOrVelocity` stayed the same while its output changed every frame.
+Its cache now observes the vector, strength, enabled flag and all three mode
+switches. The outer `NoiseForce` region still evaluates. The same shader
+output now survives updates of the time value.
+
+The allocation samples cover 24–38 seconds. GPU memory retention was not
+measured. The geometry and Sprite examples showed no growing
+pipeline count, so their cache triggers remain in place. Before changing
+them, account for the quad arrays supplied through slots, the line vertex
+count and the local Sprite operations on the current instance.
