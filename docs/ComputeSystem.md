@@ -62,6 +62,34 @@ the attribute writes or particle integration.
   draws the background. Move **Horizontal Rotation** from 0.50 to 0.38
   and back to center the slice again.
 
+## Follow a strip through the buffer
+
+**StripEmitter** owns the ring position and generates the line indices.
+Allocate **Strips** times **Strip Length** elements. Connect the same
+resource to the group and the renderer. The emitter limits its dispatch
+and index count to complete strips that fit. It refreshes the indices when
+the count or strip length changes, including after a one-shot emission.
+
+1. In **HowTo Use Line Strips**, try 40 strips instead of 200. At 4000
+   points per strip this changes capacity from 800000 to 160000. The
+   **Angle divisor** of 400 only affects the input to **DiskRandom**.
+2. In **HowTo Render Line Strips with weights**, follow **StripBlend**
+   through **SmoothStep2** to **Size**. Change **Peak width** from 0.03
+   to 0.09 and back. Both renderers use the same indices. **Use effect**
+   switches from the material with shadows to the draw shader.
+3. In **HowTo Displace Lines**, set all three **Noise amount** components
+   to zero to isolate the moving sphere. Restore 0.65 on each axis.
+
+The two moving trails use **Integrate** in **EulerAccel** mode followed
+by attribute writes inside **ComputeStage (StructuredBuffer)**. The
+displacement example writes positions directly. In all three graphs the
+emitter runs first. **StripId** starts at zero at the ring head in each
+row. **StripBlend** is that offset divided by the strip length.
+
+[HowTo Use Spline](../help/Compute%20System/Math/HowTo%20%20Use%20Spline.vl)
+uses four points per curve. The same parameter **t** drives position and
+hue. Set **Scatter radius** to zero to see the curves, then restore 0.17.
+
 ## Select the elements to draw
 
 The four Selection examples separate the list of IDs from the work done

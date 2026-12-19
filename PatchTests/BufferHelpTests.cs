@@ -21,6 +21,7 @@ public class BufferHelpTests
     [TestCase("General/HowTo Create a Mesh", "Resolution", "360", "720")]
     [TestCase("General/HowTo Move to target", "Period", "10", "200000")]
     [TestCase("General/Example Dynamically Blend Shapes", "Period", "10", "1000000")]
+    [TestCase("Math/HowTo  Use Spline", "Scatter radius", "0.17", "10000")]
     public void StructuredBufferExamplesKeepTheirGraphAndExperiment(
         string path, string control, string initial, string count)
     {
@@ -77,6 +78,19 @@ public class BufferHelpTests
         Assert.That(Source(stage, "Resource"), Is.SameAs(shared));
         switch (control)
         {
+            case "Scatter radius":
+                var spline = Node("Spline");
+                var points = new[] { "Start", "Anchor 1", "Anchor 2", "End" }
+                    .Select(pin => Source(spline, pin)).ToArray();
+                Assert.That(points.Distinct().Count(), Is.EqualTo(4));
+                foreach (var point in points)
+                {
+                    Assert.That(Call(point), Is.EqualTo("GetItem (Buffer)"));
+                    Assert.That(Source(point, "Buffer"), Is.SameAs(Node("BufferIn")));
+                }
+                Assert.That(Source(spline, "t"), Is.SameAs(Source(Node("HSVtoRGBSmooth (Channels)"), "hue")));
+                Assert.That(Source(Node("SphereRandom (Compute)"), "Radius"), Is.SameAs(knob));
+                break;
             case "Colors":
                 Assert.That(Source(Node("ReadBackVec4"), "Element Count"), Is.SameAs(knob));
                 Assert.That(Source(Node("ResamplePoint"), "Count"), Is.SameAs(knob));
