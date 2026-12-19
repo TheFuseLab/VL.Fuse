@@ -12,7 +12,7 @@ internal sealed class StructuredFields
     private readonly ShaderNode<GpuVoid> _graph;
     private readonly StageAnalysis<IStructuredField> _analysis;
 
-    public void SetIteration(int index) => _analysis.SetIteration(index);
+    public void SetDispatchGlobals(int index, float frameDelta) => _analysis.SetDispatchGlobals(index, frameDelta);
     public StageRenderers Renderers => _analysis.Renderers;
 
     public StructuredFields(ShaderNode<GpuVoid> graph, string stageName = null)

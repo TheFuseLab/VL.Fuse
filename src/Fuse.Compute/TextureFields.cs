@@ -13,7 +13,7 @@ internal sealed class TextureFields
     private readonly StageAnalysis<ITextureAttribute> _analysis;
     private readonly List<Field> _fields = new();
 
-    public void SetIteration(int index) => _analysis.SetIteration(index);
+    public void SetDispatchGlobals(int index, float frameDelta) => _analysis.SetDispatchGlobals(index, frameDelta);
     public StageRenderers Renderers => _analysis.Renderers;
 
     // The epilogue stores every writable local, including its initial value

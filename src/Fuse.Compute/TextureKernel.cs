@@ -32,6 +32,7 @@ public sealed class TextureKernel : IDisposable
     private readonly KernelDispatcher _dispatcher = new();
     private ITextureStageHost _host;
     private ComputeStageSource _source;
+    private float _frameDelta;
     private TextureFields _fields;
     private VLComputeEffectShader _effect;
     private string _shader = string.Empty;
@@ -58,6 +59,7 @@ public sealed class TextureKernel : IDisposable
             host.NextTicket(out _ticket);
         }
         _source = source;
+        _frameDelta = (float)(VL.Lib.Animation.Clocks.FrameClock?.TimeDifference ?? 0);
         ticket = _ticket;
         enabled = source.Enabled && source.Graph != null;
         name = source.Name ?? string.Empty;
@@ -119,7 +121,7 @@ public sealed class TextureKernel : IDisposable
                 throw new InvalidOperationException("The texture resource changed during binding.");
             }
         }
-        _fields.SetIteration(iteration);
+        _fields.SetDispatchGlobals(iteration, _frameDelta);
         _fields.Renderers.Before(context);
         _effect.Draw(context);
         if (!string.IsNullOrEmpty(_effect.LastError)) return;

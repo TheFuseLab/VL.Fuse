@@ -22,6 +22,24 @@ can keep drawing while **Has Changed** is false. When **External Scheduler**
 is enabled, call Draw on the output. Both scheduling paths enter the same
 runtime. Each draw starts a fresh selection scope and respects **Enabled**.
 
+## Frame time and iterations
+
+`DeltaTime (Global)` starts with the current VL frame duration in seconds.
+Each dispatch in that frame sees the same initial value, including draws
+scheduled externally. Assigning to the global inside a shader changes the
+local value for the rest of that invocation. A new frame updates the input
+without rebuilding the shader.
+
+`Iteration Count` repeats a pass. For a custom integrator, divide the
+elapsed time by the number of substeps when each repetition advances the
+simulation. `IntegrationStage` and `OneLoopEmissionIntegration` already
+divide **Step Size** and **Step Size Age** internally. Forces in the pre-
+and post-integration graphs still read the full frame duration by default.
+
+In [Seek And Flee](../help/Particles/Steering/HowTo%20Seek%20And%20Flee.vl),
+`SeekPursuit` needs the time multiplier when its result is added directly
+to velocity. `FleeEvade` already includes it.
+
 ## Build a native structured buffer stage
 
 Choose **ComputeStage (StructuredBuffer)** in **Fuse.Compute**. Connect

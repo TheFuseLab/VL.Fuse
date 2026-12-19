@@ -50,6 +50,7 @@ public sealed class StructuredKernel : IDisposable
     private IStructuredStageHost _host;
     private object _resourceIdentity;
     private ComputeStageSource _source;
+    private float _frameDelta;
     private StructuredFields _fields;
     private ConsumeBinding _consume;
     private VLComputeEffectShader _effect;
@@ -84,6 +85,7 @@ public sealed class StructuredKernel : IDisposable
             host.NextTicket(out _ticket);
         }
         _source = source;
+        _frameDelta = (float)(VL.Lib.Animation.Clocks.FrameClock?.TimeDifference ?? 0);
         if (host is StructuredBufferStorage storage && source.Graph is CollectIndices { Pool: { } pool })
             pool.AssignReset(storage);
         if (Producer is { } producer && producer.Lifetime.Owns(_owner))
@@ -215,7 +217,7 @@ public sealed class StructuredKernel : IDisposable
             }
         }
         if (_effect == null) return;
-        _fields.SetIteration(iteration);
+        _fields.SetDispatchGlobals(iteration, _frameDelta);
         if (_range != null)
         {
             var range = _source.Domain.Resolve(view.Count);

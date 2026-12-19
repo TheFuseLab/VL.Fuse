@@ -45,10 +45,10 @@ public class StageAnalysisTests
             second.BindGlobals(scope, c, Int3.One, null);
             two = (ValueInput<int>)index.Input.Ins.Single();
         }
-        first.SetIteration(3);
-        second.SetIteration(6);
+        first.SetDispatchGlobals(3, 0);
+        second.SetDispatchGlobals(6, 0);
         Assert.That((one.Value, two.Value), Is.EqualTo((3, 6)));
-        first.SetIteration(0);
+        first.SetDispatchGlobals(0, 0);
         Assert.That((one.Value, two.Value), Is.EqualTo((0, 6)));
         Assert.That(index.Input, Is.SameAs(prior));
     }
@@ -197,11 +197,18 @@ public class StageAnalysisTests
                 Assert.That(analysis.Fields, Is.Empty);
                 Assert.That(analysis.UsesGlobalIndex, Is.True);
                 analysis.BindGlobals(scope, c, new Int3(x, y, z), write);
+                var input = (ValueInput<float>)time.Input.Ins.Single();
+                analysis.SetDispatchGlobals(0, 1f / 60);
+                Assert.That(input.Value, Is.EqualTo(1f / 60));
+                analysis.SetDispatchGlobals(3, 1f / 60);
+                Assert.That(input.Value, Is.EqualTo(1f / 60));
+                analysis.SetDispatchGlobals(0, 1f / 30);
+                Assert.That(input.Value, Is.EqualTo(1f / 30));
             }
             Assert.That(index.Input.Ins.Single(), Is.SameAs(write));
             Assert.That(scale.Input, Is.SameAs(alias.Input));
             Assert.That(((ConstantValue<Vector3>)scale.Input.Ins.Single()).Value, Is.EqualTo(new Vector3(x, y, z)));
-            Assert.That(((ConstantValue<float>)time.Input.Ins.Single()).Value, Is.Zero);
+            Assert.That(time.Input, Is.TypeOf<DeclareValue<float>>());
         }
         Assert.That(index.Input, Is.Null);
         Assert.That(scale.Input, Is.Null);

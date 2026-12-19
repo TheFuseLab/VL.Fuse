@@ -24,6 +24,7 @@ internal sealed class StageAnalysis<TField> where TField : class, IAttribute
     internal bool ReachesTextureStores { get; }
     internal StageRenderers Renderers { get; }
     private ValueInput<int> _iteration;
+    private ValueInput<float> _deltaTime;
 
     public StageAnalysis(ShaderNode<GpuVoid> graph, string stageName = null)
     {
@@ -57,6 +58,7 @@ internal sealed class StageAnalysis<TField> where TField : class, IAttribute
     internal void BindGlobals(StageBindingScope scope, NodeSubContextFactory contexts, Int3 size, ShaderNode<Int3> write)
     {
         _iteration = null;
+        _deltaTime = null;
         foreach (var resolution in _resolutions) scope.BindResolution(resolution, size);
         foreach (var attribute in _globals) BindGlobal(attribute, scope, contexts, size, write);
     }
@@ -65,7 +67,7 @@ internal sealed class StageAnalysis<TField> where TField : class, IAttribute
         Int3 size, ShaderNode<Int3> write)
     {
         // Assignments in the authored graph modify a shared shader local, never the uniform.
-        // VL SetDefaults initializes DeltaTime to zero. A simulation may assign it explicitly.
+        // Each iteration starts with the frame delta. The authored graph can supply its own substep.
         AbstractShaderNode local = attribute switch
         {
             TemporaryAttribute<int> => scope.Iteration ??= new DeclareValue<int>(contexts.NextSubContext(),
@@ -74,15 +76,16 @@ internal sealed class StageAnalysis<TField> where TField : class, IAttribute
             TemporaryAttribute<Vector3> => scope.Scale ??= new DeclareValue<Vector3>(contexts.NextSubContext(),
                 new ConstantValue<Vector3>(new Vector3(size.X, size.Y, size.Z))),
             TemporaryAttribute<float> => scope.DeltaTime ??= new DeclareValue<float>(contexts.NextSubContext(),
-                new ConstantValue<float>(0)),
+                _deltaTime = new ValueInput<float>(contexts.NextSubContext(), "DeltaTime")),
             _ => throw new NotSupportedException(attribute.Name)
         };
         scope.BindField(attribute, local);
     }
 
-    internal void SetIteration(int index)
+    internal void SetDispatchGlobals(int index, float frameDelta)
     {
         if (_iteration != null) _iteration.Value = index;
+        if (_deltaTime != null) _deltaTime.Value = frameDelta;
     }
 
     internal ShaderNode<GpuVoid> Wrap(IComputeGraphRegion region, ShaderNode<GpuVoid> input,
