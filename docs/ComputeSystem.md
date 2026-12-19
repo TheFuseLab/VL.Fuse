@@ -373,6 +373,29 @@ with the public processes. Check downstream connections that previously
 received `IGraphicsRendererBase`. The experimental C# process is called `ComputeRuntime`
 and is an implementation detail.
 
+## Which examples use native stages?
+
+The 127 help documents containing `ComputeSystem` use the public package.
+76 show at least one typed stage, including the unwired map and the
+introduction. The remaining 51 compose higher-level processes such as
+`EmissionStage`, `IntegrationStage` and `Fluid3D`. The scheduler runs in
+C# throughout. Several of these processes still build passes in VL and
+use the original `ComputeStage` internally.
+
+* [What is ComputeSystem?](../help/Introduction/Explanation%20What%20is%20ComputeSystem.vl)
+  traces the working example from attributes to sprites. The other
+  stage nodes illustrate different ways to connect a resource.
+* [One Loop Emission](../help/Particles/Emission/Reference%20One%20Loop%20Emission.vl)
+  keeps the simulation editable. Open `OneLoopEmissionIntegration` to see
+  emission and integration feed one structured pass. In this example
+  the local process passes **Resource** on Update.
+* [Debug Buffers](../help/Particles/General/HowTo%20Debug%20Buffers.vl)
+  compares particle positions with a five-record readback. The two
+  inspection fields below it display the stage's error and shader source.
+* [Density Follow](../help/Particles/Steering/HowTo%20Set%20Density%20Follow.vl)
+  combines a texture stage in its own resource group with a particle
+  simulation.
+
 ## Regression checks
 
 Run these commands from the repository root with Gamma 8 installed.
