@@ -53,6 +53,54 @@ public class ComputeHelpPatchTests
             Input(patch, n, "Texture").Parent == selected), Is.True);
     }
 
+    [Test]
+    public void OpticalFlowOnlyCorrectsTheDisplayedColors()
+    {
+        var patch = Patch("Compute/Texture/Example Use Optical Flow");
+        var nodes = patch.Element("Canvas").Elements("Node").ToArray();
+        var filter = nodes.Single(n => Call(n) == "FuseFlowColor");
+        var flow = nodes.Single(n => Call(n) == "OpticalFlow");
+        var frame = Input(patch, flow, "Input");
+        Assert.That(Call(frame.Parent), Is.EqualTo("ImagePlayer (Stride)"));
+        Assert.That(Input(patch, filter, "Input"), Is.SameAs(frame));
+        Assert.That(nodes.Any(n => Call(n) == "RenderTexture2D (GridSpace)" &&
+            Input(patch, n, "Texture").Parent == filter), Is.True);
+        Assert.That(nodes.Any(n => Call(n) == "TextureIn (Fuse)" &&
+            Input(patch, n, "Texture").Parent == filter), Is.True);
+    }
+
+    [Test]
+    public void OpticalFlowColorPreservesBlackAlphaAndHslLightnessBeforeExposure()
+    {
+        var path = Path.Combine(TestContext.CurrentContext.TestDirectory,
+            "../../../../help/Compute/Texture/shaders/FuseFlowColor_TextureFX.sdsl");
+        var source = File.ReadAllText(path);
+        Stride.Shaders.Parser.StrideShaderParser.Parse(source, Path.GetFileName(path));
+        var function = source[source.IndexOf("float4 AdjustFlowColor")..source.IndexOf("float4 Filter")];
+        var shader = function + """
+            StructuredBuffer<float4> src : register(t0);
+            RWStructuredBuffer<float4> dest : register(u0);
+            [numthreads(6,1,1)]
+            void main(uint3 id : SV_DispatchThreadID)
+            {
+                dest[id.x] = AdjustFlowColor(src[id.x], 1.5, 2.77);
+            }
+            """;
+        float[] input = [
+            0, 0, 0, 1,  0, 0, 0, 0,  0.001f, 0.001f, 0.001f, 0.4f,
+            1, 1, 1, 1,  1, 0, 0, 1,  0.25f, 0.5f, 0.75f, 1
+        ];
+        var result = ShaderTestRunner.RunFloat4(shader, input.Length / 4, input);
+        Assert.That(result.All(float.IsFinite), Is.True);
+        var expected = (float[])input.Clone();
+        expected[^4] = 0.125f;
+        expected[^2] = 0.875f;
+        for (int i = 0; i < expected.Length; i++)
+            if (i % 4 != 3)
+                expected[i] *= System.MathF.Pow(2, 2.77f);
+        Assert.That(result, Is.EqualTo(expected).Within(1e-5f));
+    }
+
     [TestCase("Reference CylindricalSliceRenderer")]
     [TestCase("Reference EquirectangularSliceRenderer")]
     public void PanoramaComparisonAlignsTheSeamAndComparesTheSameChannel(string example)

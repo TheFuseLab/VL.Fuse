@@ -1,0 +1,28 @@
+[Category("Filter")]
+[Summary("Adjusts HSL saturation and exposure of the optical flow example's LDR source.")]
+shader FuseFlowColor_TextureFX : FilterBase
+{
+    [Default(1)]
+    compose ComputeFloat Saturation;
+
+    [Default(0)]
+    compose ComputeFloat Brightness;
+
+    float4 AdjustFlowColor(float4 source, float saturation, float brightness)
+    {
+        float low = min(source.r, min(source.g, source.b));
+        float high = max(source.r, max(source.g, source.b));
+        float lightness = (high + low) * 0.5;
+        // Scale chroma about HSL lightness up to the gamut boundary.
+        // Achromatic pixels have zero chroma and need no normalization.
+        float maxChroma = 1.0 - abs(2.0 * lightness - 1.0);
+        float gain = min(max(saturation, 0.0), maxChroma / max(high - low, 1e-7));
+        float3 rgb = lightness + (source.rgb - lightness) * gain;
+        return float4(rgb * exp2(brightness), source.a);
+    }
+
+    float4 Filter(float4 tex0col)
+    {
+        return AdjustFlowColor(tex0col, Saturation.Compute(), Brightness.Compute());
+    }
+};

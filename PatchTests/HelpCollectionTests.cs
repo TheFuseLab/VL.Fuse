@@ -1,4 +1,5 @@
 using System;
+using System.Drawing;
 using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
@@ -26,6 +27,38 @@ public class HelpCollectionTests
 
         Assert.That(paths, Is.Not.Empty);
         Assert.That(links, Is.EquivalentTo(paths));
+    }
+
+    [Test]
+    public void AvatarPreviewWaitsForMovementAfterStrideFinishesCompiling()
+    {
+        var preview = new SdfAvatarPreview();
+        using var image = new Bitmap(450, 399);
+        using var canvas = Graphics.FromImage(image);
+        void Draw(Color color, int offset)
+        {
+            canvas.Clear(Color.Black);
+            canvas.FillRectangle(Brushes.Gray, 0, 222, 450, 177);
+            using var brush = new SolidBrush(color);
+            canvas.FillEllipse(brush, 202 + offset, 115, 46, 105);
+        }
+
+        foreach (var color in new[] { Color.Black, Color.DarkGreen, Color.LimeGreen })
+        {
+            Draw(color, 0);
+            Assert.That(preview.Observe(image), Is.False);
+        }
+
+        Draw(Color.White, 0);
+        Assert.That(preview.Observe(image), Is.False);
+        Assert.That(preview.Observe(image), Is.False);
+        Draw(Color.White, 10);
+        Assert.That(preview.Observe(image), Is.True);
+
+        canvas.Clear(Color.White);
+        Assert.That(preview.Observe(image), Is.False);
+        Draw(Color.White, 0);
+        Assert.That(preview.Observe(image), Is.False);
     }
 
     [Test]
