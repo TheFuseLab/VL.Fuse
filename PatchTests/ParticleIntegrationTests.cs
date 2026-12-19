@@ -139,6 +139,11 @@ public class ParticleIntegrationTests
     private static XElement Input(XElement process, XElement target, string pin)
     {
         var id = target.Elements("Pin").Single(p => (string)p.Attribute("Name") == pin).Attribute("Id").Value;
+        return LinkedSource(process, id);
+    }
+
+    private static XElement LinkedSource(XElement process, string id)
+    {
         var source = process.Elements("Link").Select(l => l.Attribute("Ids").Value.Split(','))
             .SingleOrDefault(ids => ids.Last() == id)?.First();
         return source == null ? null : process.Descendants().Single(e => (string)e.Attribute("Id") == source);
@@ -146,6 +151,55 @@ public class ParticleIntegrationTests
 
     private static XElement Source(XElement process, XElement target, string pin) =>
         Input(process, target, pin).Parent;
+
+    [Test]
+    public void RungeKutta2ForwardSamplesAtHalfStepButAdvancesByFullStep()
+    {
+        var process = Process("RungeKutta2Forward (Region)");
+        var step = process.Elements("Patch").Elements("Pin").Single(p => (string)p.Attribute("Name") == "Step Size");
+
+        // Follow the region's parameter pins and named intermediate values through the canvas.
+        XElement Origin(XElement node, string pin)
+        {
+            var value = Input(process, node, pin);
+            Assert.That(value, Is.Not.Null, $"{Call(node)}.{pin} is disconnected");
+            if (value.Name == "ControlPoint" || value.Name == "Pad")
+                value = LinkedSource(process, (string)value.Attribute("Id"));
+            Assert.That(value?.Name.LocalName, Is.EqualTo("Pin"), $"{Call(node)}.{pin} source");
+            return value;
+        }
+
+        // Both positions must be computed from the original position, with different offsets.
+        XElement Offset(XElement addition)
+        {
+            Assert.That(Call(addition), Is.EqualTo("+"));
+            Assert.That(Call(Source(process, addition, "Input")), Is.EqualTo("Position (Particle)"));
+            var offset = Source(process, addition, "Input 2");
+            Assert.That(Call(offset), Is.EqualTo("* (Scalar)"));
+            return offset;
+        }
+
+        var writes = process.Descendants("Node").Where(n => Call(n) == "Set").ToArray();
+        var position = writes.Single(n => Call(Source(process, n, "The Target")) == "Position (Particle)");
+        var velocity = writes.Single(n => Call(Source(process, n, "The Target")) == "Velocity (Particle)");
+        var displacement = Offset(Source(process, position, "The Source"));
+        Assert.That(Origin(displacement, "Scalar"), Is.SameAs(step));
+
+        var k2 = Origin(displacement, "Input");
+        Assert.That(k2, Is.SameAs(Origin(velocity, "The Source")));
+        Assert.That(Call(k2.Parent), Is.EqualTo("Integrate"));
+        var offset = Offset(Origin(k2.Parent, "Position").Parent);
+        var k1 = Origin(offset, "Input");
+        Assert.That(Call(k1.Parent), Is.EqualTo("Integrate"));
+        Assert.That(Call(Source(process, k1.Parent, "Position")), Is.EqualTo("Position (Particle)"));
+        Assert.That(Call(Source(process, k1.Parent, "DeltaTime")), Is.EqualTo("ZERO"));
+
+        var halfStep = Origin(offset, "Scalar");
+        Assert.That(Origin(k2.Parent, "DeltaTime"), Is.SameAs(halfStep));
+        Assert.That(Call(halfStep.Parent), Is.EqualTo("*"));
+        Assert.That(Call(Source(process, halfStep.Parent, "Input")), Is.EqualTo("HALF"));
+        Assert.That(Origin(halfStep.Parent, "Input 2"), Is.SameAs(step));
+    }
 
     [TestCase("Using Fluid3D with Particles", "0.24")]
     [TestCase("Dissolve Particles Spheres", "0.27")]
