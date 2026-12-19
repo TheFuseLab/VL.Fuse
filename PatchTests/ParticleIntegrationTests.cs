@@ -153,6 +153,33 @@ public class ParticleIntegrationTests
         Input(process, target, pin).Parent;
 
     [Test]
+    public void ReferenceIntegrationAdvancesAgeOnceAfterTheMotionSwitch()
+    {
+        var path = Path.Combine(TestContext.CurrentContext.TestDirectory, "../../../../help/Particles/Simulation/Reference Integration.vl");
+        var patch = XDocument.Load(path).Descendants("Node").Single(n => (string)n.Attribute("Name") == "Application").Element("Patch");
+        var stage = patch.Element("Canvas").Elements("Node").Single(n => Call(n) == "ComputeStage");
+        var group = Source(patch, stage, "ShaderNode");
+        Assert.That(Call(group), Is.EqualTo("Group (GpuVoid)"));
+
+        var motion = Source(patch, group, "Input");
+        var age = Source(patch, group, "Input 2");
+        Assert.That(Call(motion), Is.EqualTo("Switch"));
+        Assert.That(Call(age), Is.EqualTo("IntegrateAge"));
+        Assert.That(Call(Source(patch, age, "Step Size")), Is.EqualTo("TimeDifference (Float32)"));
+
+        Assert.That(Call(Source(patch, motion, "Input")), Is.EqualTo("Set"));
+        Assert.That(Call(Source(patch, motion, "Input 2")), Is.EqualTo("SymplecticEuler (Integrator)"));
+        Assert.That(Call(Source(patch, motion, "Input 3")), Is.EqualTo("ExponentionDrag (Integrator)"));
+        var integrate = Source(patch, motion, "Input 4");
+        Assert.That(Call(integrate), Is.EqualTo("Integrate"));
+        Assert.That(Input(patch, integrate, "Step Size"), Is.Null, "Motion uses the frame time");
+        var localAge = Input(patch, integrate, "Step Size Age");
+        Assert.That((string)localAge?.Attribute("Value"), Is.EqualTo("0"),
+            "Index 3 must leave aging to the shared IntegrateAge");
+        Assert.That(LinkedSource(patch, (string)localAge.Attribute("Id")), Is.Null);
+    }
+
+    [Test]
     public void RungeKutta2ForwardSamplesAtHalfStepButAdvancesByFullStep()
     {
         var process = Process("RungeKutta2Forward (Region)");

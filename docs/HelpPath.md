@@ -547,7 +547,7 @@ Start with **Simulation Stage** to see where a force enters the update. Compare 
 
 **Which surface behavior?** AlignedBoxConstraint limits coordinates after integration. Collision responds to contact with a surface. ConformToSDF contributes a force even at a distance. In SDF Repeat for Collision, open CreateSDF to find DomainRepeat.
 
-**Which integration node?** IntegrationStage runs the update. IntegrationStage (Region) can sample a field more than once in a step. Reference Integration builds a ComputeStage from individual operations. When combining those operations, check where the graph advances Age.
+**Which integration node?** IntegrationStage runs the update. IntegrationStage (Region) can sample a field more than once in a step. Reference Integration builds a ComputeStage from individual operations. All four paths share one IntegrateAge after Switch. At Index 3, keep Step Size Age on Integrate at 0 so particles live for the same five seconds as at indices 0 to 2.
 
 ## Continue into rendering and simulation
 
