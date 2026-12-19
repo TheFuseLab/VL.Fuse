@@ -52,4 +52,31 @@ public class ComputeHelpPatchTests
         Assert.That(nodes.Any(n => Call(n) == "TextureIn (Fuse)" &&
             Input(patch, n, "Texture").Parent == selected), Is.True);
     }
+
+    [TestCase("Reference CylindricalSliceRenderer")]
+    [TestCase("Reference EquirectangularSliceRenderer")]
+    public void PanoramaComparisonAlignsTheSeamAndComparesTheSameChannel(string example)
+    {
+        var patch = Patch("Rendering/Projection/" + example);
+        var nodes = patch.Element("Canvas").Elements("Node").ToArray();
+        var projector = nodes.Single(n => Call(n) == "Slice360Projector");
+        var wrap = Input(patch, projector, "TexCoord").Parent;
+        Assert.That(Call(wrap), Is.EqualTo("Frac"));
+        var shift = Input(patch, wrap, "Input").Parent;
+        Assert.That(Call(shift), Is.EqualTo("+"));
+        Assert.That(Call(Input(patch, shift, "Input").Parent), Is.EqualTo("TexCoord"));
+        Assert.That((string)Input(patch, shift, "Input 2").Attribute("Value"), Is.EqualTo("0.5, 0"));
+
+        var sample = nodes.Single(n => Call(n) == "Sample");
+        var splits = nodes.Where(n => Call(n) == "x-y-z-w (split)").ToArray();
+        var reference = splits.Single(n => Input(patch, n, "value").Parent == sample);
+        var projected = splits.Single(n => Input(patch, n, "value").Parent == projector);
+        var compare = nodes.Single(n => Call(n) == "x+y+z+w (join)");
+        var red = Input(patch, compare, "x");
+        var green = Input(patch, compare, "y");
+        Assert.That(red.Parent, Is.SameAs(reference));
+        Assert.That(green.Parent, Is.SameAs(projected));
+        Assert.That((string)red.Attribute("Name"), Is.EqualTo((string)green.Attribute("Name")));
+        Assert.That((string)Input(patch, compare, "w").Attribute("Value"), Is.EqualTo("1"));
+    }
 }
