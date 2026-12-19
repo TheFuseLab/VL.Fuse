@@ -75,4 +75,51 @@ public class ComputeHelpMigrationTests
         var input = links.Single(l => l[0] == Resource(update))[^1];
         Assert.That(links.Single(l => l[^1] == Resource(stage))[0], Is.EqualTo(input));
     }
+
+    private static string Call(XElement node) => (string)node.Element(Property + "NodeReference")?
+        .Elements("Choice").LastOrDefault()?.Attribute("Name");
+
+    private static XElement Source(XElement node, string pin)
+    {
+        var doc = node.Document;
+        var id = node.Elements("Pin").Single(p => (string)p.Attribute("Name") == pin).Attribute("Id").Value;
+        var edge = doc.Descendants("Link").Select(l => l.Attribute("Ids").Value.Split(',')).Single(l => l[^1] == id);
+        return doc.Descendants().Single(n => (string)n.Attribute("Id") == edge[0]);
+    }
+
+    [Test]
+    public void DebugViewLimitsBothReadbacksAndDrawsTheActualPositionAtAnIdBasedLocation()
+    {
+        var doc = XDocument.Load(Path.Combine(Help, "Particles/General/HowTo Debug Buffers.vl"));
+        var nodes = doc.Descendants("Node").ToArray();
+        XElement Node(string name) => nodes.Single(n => Call(n) == name);
+        var resource = Node("StructuredBufferResource");
+        var limit = Node("Min");
+        Assert.That(Source(limit, "Input"), Is.SameAs(Source(resource, "Element Count")));
+        var readers = nodes.Where(n => Call(n) == "ReadBack").ToArray();
+        Assert.That(readers.Length, Is.EqualTo(2));
+        foreach (var reader in readers)
+            Assert.That(Source(reader, "Element Count").Parent, Is.SameAs(limit));
+
+        var sprite = Node("Sprite (Effect)");
+        Assert.That(Source(sprite, "Color").Parent, Is.SameAs(Node("DebugValue")));
+        Assert.That(Call(Source(Node("DebugValue"), "Input").Parent), Is.EqualTo("Position (Particle)"));
+        var join = Source(sprite, "Position").Parent;
+        Assert.That(Call(join), Is.EqualTo("x+y+z (join)"));
+        var spacing = Source(join, "x").Parent;
+        var centered = Source(spacing, "Input").Parent;
+        var convert = Source(centered, "Input").Parent;
+        Assert.That(Call(Source(convert, "x").Parent), Is.EqualTo("Id (Particle)"));
+    }
+
+    [TestCase("HowTo Use MSDF Font with ComputeSystem")]
+    [TestCase("HowTo Use MSDF Font with ComputeSystem Rotated")]
+    public void TransparentGlyphQuadsBlendWithoutDepthOcclusion(string name)
+    {
+        var doc = XDocument.Load(Path.Combine(Help, "Rendering/Font", name + ".vl"));
+        var draw = doc.Descendants("Node").Where(n => Call(n) == "BufferToRenderEntity")
+            .Single(n => Call(Source(n, "Draw Shader").Parent).StartsWith("TextQuad"));
+        Assert.That(Call(Source(draw, "Depth Stencil State").Parent), Is.EqualTo("None"));
+        Assert.That(Call(Source(draw, "Blend State").Parent), Is.EqualTo("AlphaBlend"));
+    }
 }
