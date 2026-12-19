@@ -12,11 +12,18 @@ internal static class ShaderTestRunner
     // RWStructuredBuffer<float4> at u0, optional StructuredBuffer<float4> at t0.
     public static float[] RunFloat4(string shader, int count, float[] input = null, int groups = 1,
         params (int Elements, int Stride)[] scratch)
-        => Run(shader, count, input, groups, scratch, null);
+        => Run(shader, count, input, 4 * sizeof(float), groups, scratch);
+
+    public static float[] RunInt32Input(string shader, int count, int[] input)
+        => Run(shader, count, input, sizeof(int), 1, []);
+
+    public static float[] RunInt32Inputs(string shader, int count, int[] first,
+        (int[] Values, int Stride)[] additionalInputs, params (int Elements, int Stride)[] scratch)
+        => Run(shader, count, first, sizeof(int), 1, scratch, additionalInputs);
 
     // A 4x4x4 volume for each input, with each x profile repeated over Y and Z.
     public static float[] RunWithVolumes(string shader, params (int Channels, System.Func<int, float[]> Values)[] volumes)
-        => Run(shader, 1, null, 1, [], (device, resources) =>
+        => Run<float>(shader, 1, null, 4 * sizeof(float), 1, [], bind: (device, resources) =>
         {
             void Bind(int index, int channels, System.Func<int, float[]> values)
             {
@@ -39,14 +46,15 @@ internal static class ShaderTestRunner
             device.ImmediateContext.ComputeShader.SetSampler(0, resources.Collect(new SamplerState(device, sampler)));
         });
 
-    private static float[] Run(string shader, int count, float[] input, int groups,
-        (int Elements, int Stride)[] scratch, System.Action<Device, SharpDX.DisposeCollector> bind)
+    private static float[] Run<T>(string shader, int count, T[] input, int strideBytes, int groups,
+        (int Elements, int Stride)[] scratch, (int[] Values, int Stride)[] additionalInputs = null,
+        System.Action<Device, SharpDX.DisposeCollector> bind = null) where T : unmanaged
     {
         using var compiled = ShaderBytecode.Compile(shader, "main", "cs_5_0", ShaderFlags.WarningsAreErrors);
         using var device = new Device(DriverType.Warp);
         using var kernel = new ComputeShader(device, compiled.Bytecode);
         using var buffer = input == null ? null : Buffer.Create(device, BindFlags.ShaderResource, input, 0,
-            ResourceUsage.Default, CpuAccessFlags.None, ResourceOptionFlags.BufferStructured, 4 * sizeof(float));
+            ResourceUsage.Default, CpuAccessFlags.None, ResourceOptionFlags.BufferStructured, strideBytes);
         using var inputView = buffer == null ? null : new ShaderResourceView(device, buffer);
         var bytes = count * 4 * sizeof(float);
         using var output = new Buffer(device, bytes, ResourceUsage.Default, BindFlags.UnorderedAccess,
@@ -67,6 +75,14 @@ internal static class ShaderTestRunner
             context.ComputeShader.SetUnorderedAccessView(i + 1, resources.Collect(new UnorderedAccessView(device, storage)));
         }
         if (inputView != null) context.ComputeShader.SetShaderResource(0, inputView);
+        // The extra SRVs may have different element widths, e.g. int glyphs and int2 ranges.
+        for (int i = 0; i < (additionalInputs?.Length ?? 0); i++)
+        {
+            var (values, stride) = additionalInputs[i];
+            var storage = resources.Collect(Buffer.Create(device, BindFlags.ShaderResource, values, 0,
+                ResourceUsage.Default, CpuAccessFlags.None, ResourceOptionFlags.BufferStructured, stride));
+            context.ComputeShader.SetShaderResource(i + 1, resources.Collect(new ShaderResourceView(device, storage)));
+        }
         bind?.Invoke(device, resources);
         context.Dispatch(groups, 1, 1);
         context.CopyResource(output, staging);

@@ -151,23 +151,21 @@
             <Pin Id="JNma5nhJefpPHcA5zq7YBR" Name="State Output" Kind="OutputPin" IsHidden="true" />
             <Pin Id="VS3UGZcv54sLZ8zg58LdRp" Name="Output" Kind="OutputPin" />
           </Node>
-          <Node Bounds="667,728,105,19" Id="CBZX9JWycOIN7dCZFEoMNx">
-            <p:NodeReference LastCategoryFullName="Fuse.Particles" LastDependency="VL.Fuse.vl">
+          <Node Bounds="667,728,145,19" Id="CBZX9JWycOIN7dCZFEoMNx">
+            <p:NodeReference LastCategoryFullName="Fuse.Particles.Integration" LastDependency="VL.Fuse.vl">
               <Choice Kind="NodeFlag" Name="Node" Fixed="true" />
-              <Choice Kind="ProcessAppFlag" Name="SimulationStage" />
+              <Choice Kind="ProcessAppFlag" Name="IntegrationStage" />
             </p:NodeReference>
             <Pin Id="JFafJBVgBBXNKvbJNDIcHt" Name="Node Context" Kind="InputPin" IsHidden="true" />
-            <Pin Id="Ju6a4e5RvunNA5NSKrH7YR" Name="Resource" Kind="InputPin" />
-            <Pin Id="V03wO704zLsM32WFzyD5eN" Name="Input" Kind="InputPin" />
-            <Pin Id="BeNsTgN99n2OxGPIilQy60" Name="ScalePositionDelta" Kind="InputPin" IsHidden="true" />
-            <Pin Id="ReCw1j1xCz4L4E9sEP79wj" Name="ScaleAgeDelta" Kind="InputPin" IsHidden="true" />
-            <Pin Id="GTFUHPSxKnvNZiGjAGuRvV" Name="Post Integration Input" Kind="InputPin" />
-            <Pin Id="P3pQ93WBywrLbryKw8IvWm" Name="Max Speed" Kind="InputPin" />
-            <Pin Id="JTOsXyHLlpqMw9VvvIHG30" Name="Integration Enabled" Kind="InputPin" />
+            <Pin Id="Ju6a4e5RvunNA5NSKrH7YR" Name="Resource" Kind="InputPin" IsHidden="true" />
+            <Pin Id="V03wO704zLsM32WFzyD5eN" Name="Pre Integration" Kind="InputPin" />
+            <Pin Id="VZ5n6rf3BidDnUl9R8UlLO" Name="Force" Kind="InputPin" />
+            <Pin Id="BeNsTgN99n2OxGPIilQy60" Name="Step Size" Kind="InputPin" />
+            <Pin Id="ReCw1j1xCz4L4E9sEP79wj" Name="Step Size Age" Kind="InputPin" />
+            <Pin Id="MtqK1QosYOQDnZ2PSgzKGO" Name="Integration Mode" Kind="InputPin" DefaultValue="DirectVelocity" />
+            <Pin Id="GTFUHPSxKnvNZiGjAGuRvV" Name="Post Integration" Kind="InputPin" />
             <Pin Id="Elt4wtVB48xPR1BUworQm9" Name="Enabled" Kind="InputPin" />
             <Pin Id="BeRMEw4yQhfPO5ZyJQ72wY" Name="Output" Kind="OutputPin" />
-            <Pin Id="HdMNhJ2IjUpN5wx2vUo9v7" Name="Last Error" Kind="OutputPin" />
-            <Pin Id="HPESgmk9sxgPpkbkV61SOo" Name="Shader Code" Kind="OutputPin" />
           </Node>
           <Node Bounds="688,616,30,19" Id="JWEl56EgukYOEw9uA4fDIF">
             <p:NodeReference LastCategoryFullName="Fuse.Value" LastDependency="VL.Fuse.vl">
@@ -519,7 +517,7 @@
             <Pin Id="S2TnbClCBUtN4JD2fv3IbF" Name="Input 2" Kind="InputPin" />
             <Pin Id="PD7L7f6786nPxe7xOJO8Jb" Name="Output" Kind="OutputPin" />
           </Node>
-          <Node Bounds="557,1186,52,19" Id="U1MFWnlFP0vQSJ8OBH5EvY">
+          <Node Bounds="557,1101,52,19" Id="U1MFWnlFP0vQSJ8OBH5EvY">
             <p:NodeReference LastCategoryFullName="Fuse.Particles.Attribute" LastDependency="VL.Fuse.vl">
               <Choice Kind="NodeFlag" Name="Node" Fixed="true" />
               <Choice Kind="ProcessAppFlag" Name="Velocity (Particle)" />
@@ -680,6 +678,21 @@
             <Pin Id="KwgGMuIqVa1MrEh4QknzUA" Name="Entity" Kind="OutputPin" />
             <Pin Id="RvfmhvGILCiLiJb0KKYgQU" Name="Renderer" Kind="OutputPin" />
           </Node>
+          <Pad Id="d2kDAdcNxgTc4KuJFtrYDR" Comment="Line scale" Bounds="579,1144,35,15" ShowValueBox="true" isIOBox="true" Value="0.15">
+            <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
+              <Choice Kind="TypeFlag" Name="Float32" />
+            </p:TypeAnnotation>
+          </Pad>
+          <Node Bounds="557,1186,25,19" Id="xGBx9GdjNnCvshvkRSEaTL">
+            <p:NodeReference LastCategoryFullName="Fuse.Math" LastDependency="VL.Fuse.vl">
+              <Choice Kind="NodeFlag" Name="Node" Fixed="true" />
+              <Choice Kind="ProcessAppFlag" Name="* (Scalar)" />
+            </p:NodeReference>
+            <Pin Id="VyrHRVS3Ws4ispiQl41a2R" Name="Node Context" Kind="InputPin" IsHidden="true" />
+            <Pin Id="UJmqKAyfi5qEgKfG1FLRPe" Name="Input" Kind="InputPin" />
+            <Pin Id="MwSqrn90KnHMhC11l0ZfPt" Name="Scalar" Kind="InputPin" />
+            <Pin Id="FCfYIo4fPbfDgzQVhdkk8u" Name="Output" Kind="OutputPin" />
+          </Node>
         </Canvas>
         <Patch Id="Vh5zF5zZLlWNMNF0eEz2p1" Name="Create" />
         <Patch Id="TE7f66CesXYNYDA3tBIeZ9" Name="Update" />
@@ -737,7 +750,7 @@
         <Link Id="Jt6ocBCR5YaNCCDSJKrYeH" Ids="ANUpXYruz91QH7LrVOOO1p,UUWNyIfKv5iMz0n6qksVjf" />
         <Link Id="OuXGrzmbjgSMnVLjVrpl8g" Ids="S5Ua2MnruazLW3Dok1v8Z7,E6KEWLqT2mSQBXLHeKCml8" />
         <Link Id="VyFfxeU2wECOkT9EudxiAM" Ids="S5Ua2MnruazLW3Dok1v8Z7,HpTBJQMiJXcNHs4nOScu5A" />
-        <Link Id="Lb4F25RQ4QRNJKcpsGcXSQ" Ids="SiruKST1hQfMP2ieKba6Kt,S2TnbClCBUtN4JD2fv3IbF" />
+        <Link Id="Lb4F25RQ4QRNJKcpsGcXSQ" Ids="FCfYIo4fPbfDgzQVhdkk8u,S2TnbClCBUtN4JD2fv3IbF" />
         <Link Id="Q4PmAuYuAc2NLKf0vwvipq" Ids="PD7L7f6786nPxe7xOJO8Jb,OqW2AqE9Dp0PpqKupJAHZg" />
         <Link Id="MjFMNIWxrCCOHgA1EFN3MY" Ids="E91GhSEUvUYMgshy17xFAK,AGG13oTUYpuQACMaJHYXNi" />
         <Link Id="LDNukD9vERoOYrssQHjCF0" Ids="PpsmsjgsO9LNhbnCQhOdl4,TEwsG8OMjRWOCJTqXpVxNZ" />
@@ -763,6 +776,8 @@
         <Link Id="N1mldIyxILhQWpLm5VshvA" Ids="ELaTzZFtHuAMy80wRVSZyE,GVfxwX4a6hPP9zfNjrVPnW" />
         <Link Id="GKp0OaEFqNnNiFaVd7Y3Vp" Ids="F8m7Lg51bHGPjBIkA3op7W,VB8hUzOEAN7MhOuBNaywgk" />
         <Link Id="SiIy0h97IqnPg7OL8cEZcV" Ids="KwgGMuIqVa1MrEh4QknzUA,PAF2sU0EIzsLwvW11HoUj4" />
+        <Link Id="rQaQx26gnZBU1vNDYgDMfO" Ids="SiruKST1hQfMP2ieKba6Kt,UJmqKAyfi5qEgKfG1FLRPe" />
+        <Link Id="D74fzFh49Yg1Qw6SmwzClQ" Ids="d2kDAdcNxgTc4KuJFtrYDR,MwSqrn90KnHMhC11l0ZfPt" />
       </Patch>
     </Node>
   </Patch>

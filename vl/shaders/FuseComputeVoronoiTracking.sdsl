@@ -15,14 +15,15 @@ shader FuseComputeVoronoiTracking {
     void InsertNeighbor(
         RWStructuredBuffer<int> NeighborIds, 
         RWStructuredBuffer<float> Distances, 
-        inout int neighborCount,  // Changed to inout
+        inout int neighborCount,
         int particleId, 
         int newId, 
         float newDistSq, 
         int maxNeighbors
     ) {
+        if (maxNeighbors <= 0) return;
         int baseIndex = particleId * maxNeighbors;
-        int count = neighborCount;
+        int count = clamp(neighborCount, 0, maxNeighbors);
         
         // Early out if already at max and new distance is larger than largest stored
         if (count >= maxNeighbors && newDistSq >= Distances[baseIndex + maxNeighbors - 1]) {
@@ -40,7 +41,9 @@ shader FuseComputeVoronoiTracking {
             }
         }
         
-        // Simple shift using forward iteration
+        // A full row must never spill into the next row, even for an unordered distance.
+        if (insertIndex >= maxNeighbors) return;
+
         int shiftCount = min(count, maxNeighbors - 1) - insertIndex;
         for (int i1 = 0; i1 < shiftCount; i1++) {
             int idx = (min(count, maxNeighbors - 1) - i1);
@@ -51,10 +54,9 @@ shader FuseComputeVoronoiTracking {
         // Insert new neighbor
         NeighborIds[baseIndex + insertIndex] = newId;
         Distances[baseIndex + insertIndex] = newDistSq;
-        neighborCount = min(count + 1, maxNeighbors);  // Update the count via inout parameter
+        neighborCount = min(count + 1, maxNeighbors);
     }
 
-    // New function to check a potential neighbor
     void CheckCandidate(
         RWStructuredBuffer<float3> positions,
         RWStructuredBuffer<int> NeighborIds,
@@ -64,11 +66,12 @@ shader FuseComputeVoronoiTracking {
         int particleId,
         int particleState,
         int candidateId,
+        int particleCount,
         float3 pos,
         float maxDistSq,
         int maxNeighbors
     ) {
-        if (candidateId < 0 || candidateId == particleId) return;
+        if (candidateId < 0 || candidateId >= particleCount || candidateId == particleId) return;
         //if (NeighborStates[candidateId] != particleState) return;
             
         float3 deltaPos = positions[candidateId] - pos;
@@ -93,133 +96,63 @@ shader FuseComputeVoronoiTracking {
         int randomSamples,
         int particleCount
     ) {
-        //if(NeighborStates[particleId] != particleState)return 0;
-
+        // The VL node uses this same upper bound for allocation and GetMaxNeighbors.
+        // During a resize the logical count can lead one or more bound buffers.
+        if (maxNeighbors <= 0 || particleId < 0 || particleId >= particleCount) return 0;
+        int width = min(maxNeighbors, 64);
+        uint positionCount, idCount, distanceCount, stride;
+        positions.GetDimensions(positionCount, stride);
+        NeighborIds.GetDimensions(idCount, stride);
+        Distances.GetDimensions(distanceCount, stride);
+        uint rows = min(idCount, distanceCount) / (uint)width;
+        int validCount = (int)min((uint)particleCount, min(positionCount, rows));
+        if (particleId >= validCount) return 0;
 
         float3 pos = positions[particleId];
-        int baseIndex = particleId * maxNeighbors;
-        
-        // Store previous neighbors
+        int baseIndex = particleId * width;
         int prevNeighbors[64];
-        
-        for (int i0 = 0; i0 < neighborCount; i0++) {
+        int prevCount = clamp(neighborCount, 0, width);
+        for (int i0 = 0; i0 < prevCount; i0++) {
             prevNeighbors[i0] = NeighborIds[baseIndex + i0];
         }
-        
-        // Reset neighbor count
-        int prevCount = neighborCount;
-        int currentCount = 0;  // Local variable to track count
 
-        // Clear the neighbor buffer to ensure invalid entries are marked
-        for (int i = 0; i < maxNeighbors; i++) {
+        int currentCount = 0;
+        for (int i = 0; i < width; i++) {
             NeighborIds[baseIndex + i] = -1;
-            Distances[baseIndex + i] = 1000000.0;  // Or some very large value
+            Distances[baseIndex + i] = 1000000.0;
         }
 
         // Non-positive distances keep the unbounded search of existing graphs.
         float maxDistSq = maxDistance > 0.0 ? maxDistance * maxDistance : -1.0;
-
-        /*
-
-        // In UpdateNeighbors, after clearing neighbors but before other processing:
-int directNeighbor1 = (particleId + 1) % particleCount;
-int directNeighbor2 = (particleId + particleCount - 1) % particleCount;
-
-// Directly add these as neighbors
-float3 delta1 = positions[directNeighbor1] - pos;
-float3 delta2 = positions[directNeighbor2] - pos;
-float dist1 = dot(delta1, delta1);
-float dist2 = dot(delta2, delta2);
-
-CheckCandidate(positions,NeighborIds,NeighborStates, Distances, currentCount, particleId, particleState,directNeighbor1,pos, dist1, maxNeighbors);
-CheckCandidate(positions,NeighborIds,NeighborStates, Distances, currentCount, particleId, particleState,directNeighbor2,pos, dist2, maxNeighbors);
-        */
-        
-        // Recheck previous neighbors first
-        for (int i1 = 0; i1 < prevCount; i1++) {
-            int neighborId = prevNeighbors[i1];
-            CheckCandidate(
-                positions, 
-                NeighborIds,
-                NeighborStates,
-                Distances, 
-                currentCount, 
-                particleId,
-                particleState,
-                neighborId, 
-                pos, 
-                maxDistSq, 
-                maxNeighbors
-            );
+        for (int previous = 0; previous < prevCount; previous++) {
+            CheckCandidate(positions, NeighborIds, NeighborStates, Distances, currentCount,
+                particleId, particleState, prevNeighbors[previous], validCount, pos, maxDistSq, width);
         }
 
-
-
-        // Phase 2: Check neighbors of neighbors (second-order connections)
-        for (int i2 = 0; i2 < min(prevCount, maxNeighbors/2); i2++) {
-            int neighborId = prevNeighbors[i2];
-            if (neighborId < 0) continue;
-            int neighborBaseIndex = neighborId * maxNeighbors;
-            
-            // Get neighbor's current neighbor count
-            int secondOrderCount = 0;
-            for (int j = 0; j < maxNeighbors; j++) {
-                if (NeighborIds[neighborBaseIndex + j] == -1) break;
-                secondOrderCount++;
-            }
-            
-            // Check each of neighbor's neighbors
-            for (int j = 0; j < secondOrderCount; j++) {
+        // Validate the parent before deriving its row, and each child before fetching its position.
+        for (int parent = 0; parent < min(prevCount, width >> 1); parent++) {
+            int neighborId = prevNeighbors[parent];
+            if (neighborId < 0 || neighborId >= validCount || neighborId == particleId) continue;
+            int neighborBaseIndex = neighborId * width;
+            for (int j = 0; j < width; j++) {
                 int secondOrderId = NeighborIds[neighborBaseIndex + j];
-                CheckCandidate(
-                    positions, 
-                    NeighborIds,
-                    NeighborStates,
-                    Distances, 
-                    currentCount, 
-                    particleId,
-                    particleState,
-                    secondOrderId, 
-                    pos, 
-                    maxDistSq, 
-                    maxNeighbors
-                );
+                if (secondOrderId == -1) break;
+                CheckCandidate(positions, NeighborIds, NeighborStates, Distances, currentCount,
+                    particleId, particleState, secondOrderId, validCount, pos, maxDistSq, width);
             }
         }
-        
-       
-        for (int i2 = 0; i2 < randomSamples; i2++) {
-            int sample_seed = particleId ^ (frameCount * 719393) ^ (i2 * 104729);
+
+        for (int sampleIndex = 0; sampleIndex < randomSamples; sampleIndex++) {
+            int sample_seed = particleId ^ (frameCount * 719393) ^ (sampleIndex * 104729);
             int rngState = pcg_random(sample_seed);
-    
-            // Combine random value with stratified component
             float rand_val = rand(rngState);
-    
-            // Add stratification to ensure sampling across the range
-            float stratified_component = float(i2) / randomSamples;
+            float stratified_component = float(sampleIndex) / randomSamples;
             float combined = fmod(rand_val + stratified_component, 1.0);
-    
-        int candidateId = int(combined * particleCount);
-                CheckCandidate(
-                    positions, 
-                    NeighborIds,
-                    NeighborStates,
-                    Distances, 
-                    currentCount, 
-                    particleId,
-                    particleState,
-                    candidateId, 
-                    pos, 
-                    maxDistSq, 
-                    maxNeighbors
-                );
-            }
-        //         NeighborIds[currentCount] = particleId +1;
-        // return currentCount + 1;
+            int candidateId = int(combined * validCount);
+            CheckCandidate(positions, NeighborIds, NeighborStates, Distances, currentCount,
+                particleId, particleState, candidateId, validCount, pos, maxDistSq, width);
+        }
         return currentCount;
-/*
-        return currentCount;
-        */
     }
 
     // Returns an defaultValue if no neighbors are available.

@@ -1,4 +1,11 @@
 shader FuseCoreBaseCast{
+    // DispatchThreadId.x must stay integral through the bounds check.
+    // The generic scalar cast loses adjacent thread IDs above 2^24.
+    int dispatchIndex(uint id)
+    {
+        return (int)id;
+    }
+
     
     //----------------------------------------------------------------------------------------
     //  1 out, 1 in...

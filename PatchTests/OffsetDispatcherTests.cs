@@ -30,6 +30,25 @@ public class OffsetDispatcherTests
             .ToDictionary(ids => ids[^1], ids => items[ids[0]]);
     }
 
+    [TestCase("Reference OctreePly")]
+    [TestCase("Reference OctreePly BoxGrid")]
+    public void FullBufferPassStartsAtZero(string example)
+    {
+        var patch = Patch($"help/IO/PLY/{example}.vl", "Application");
+        var inputs = Inputs(patch);
+        var dispatcher = Node(patch, "OffsetDispatcher");
+        Assert.That(inputs.ContainsKey(Id(Pin(dispatcher, "Offset"))), Is.False);
+        Assert.That((string)Pin(dispatcher, "Offset").Attribute("DefaultValue"), Is.EqualTo("0"));
+        Assert.That(inputs.ContainsKey(Id(Pin(dispatcher, "Dispatch Count"))), Is.False);
+        var count = inputs[Id(Pin(dispatcher, "Element Count"))];
+        var stage = Node(patch, "ComputeStage (StructuredBuffer)");
+        Assert.That(inputs[Id(Pin(stage, "Index Provider"))].Parent, Is.SameAs(dispatcher));
+        var target = inputs[Id(Pin(stage, "Resource"))].Parent;
+        Assert.That(inputs[Id(Pin(target, "Element Count"))], Is.SameAs(count));
+        foreach (var cull in patch.Descendants("Node").Where(q => Name(q)?.StartsWith("OctreePlyCull") == true))
+            Assert.That(inputs[Id(Pin(cull, "Max Count"))], Is.SameAs(count));
+    }
+
     private XElement strip;
     private Dictionary<string, XElement> wires;
 

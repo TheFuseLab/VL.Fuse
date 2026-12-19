@@ -1,0 +1,51 @@
+shader FuseHistogram
+{
+    // Zero-based middle ranks coincide for odd totals and straddle the midpoint for even totals.
+    float histogramMedianIndex(StructuredBuffer<int> bins, float numPixels)
+    {
+        uint binCount;
+        uint stride;
+        bins.GetDimensions(binCount, stride);
+        if (numPixels < 1.0 || binCount <= (uint)1)
+            return 0.0;
+
+        uint total = (uint)numPixels;
+        // The public float pin can round odd counts for large images.
+        if (numPixels >= 16777216.0)
+        {
+            total = (uint)0;
+            for (uint j = (uint)0; j < binCount; ++j)
+                total += (uint)max(bins[j], 0);
+            if (total == (uint)0)
+                return 0.0;
+        }
+
+        uint lowerRank = (total - (uint)1) >> 1;
+        uint upperRank = total >> 1;
+        uint seen = (uint)0;
+        uint lowerBin = (uint)0;
+        for (uint i = (uint)0; i < binCount; ++i)
+        {
+            uint cumulative = seen + (uint)max(bins[i], 0);
+            if (seen <= lowerRank && lowerRank < cumulative)
+                lowerBin = i;
+            if (upperRank < cumulative)
+                return 0.5 * ((float)lowerBin + (float)i);
+            seen = cumulative;
+        }
+        return 0.0;
+    }
+
+    float histogramMedianValue(float binIndex, float binCount)
+    {
+        return binIndex / max(binCount - 1.0, 1.0);
+    }
+
+    float histogramStretchFactor(float brightness, float low, float high)
+    {
+        float width = high - low;
+        // A single occupied bin has no contrast to stretch. Keep the original RGB.
+        float divisor = width == 0.0 ? 1.0 : width;
+        return width == 0.0 ? 1.0 : (brightness - low) / divisor;
+    }
+};

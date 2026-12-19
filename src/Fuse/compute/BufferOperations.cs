@@ -123,12 +123,18 @@ public class BufferGet<T> : ShaderNode<T>
 {
     private readonly IBufferInput<T> _buffer;
     private readonly ShaderNode<int> _index;
+    private readonly ShaderNode<int> _count;
 
     public BufferGet(
         NodeContext nodeContext, 
         IBufferInput<T> theBuffer, 
         ShaderNode<int> theIndex,
-        ShaderNode<T> theType) : base(nodeContext, "getBuffer")
+        ShaderNode<T> theType) : this(nodeContext, theBuffer, theIndex, theType, null)
+    {
+    }
+
+    internal BufferGet(NodeContext nodeContext, IBufferInput<T> theBuffer, ShaderNode<int> theIndex,
+        ShaderNode<T> theType, ShaderNode<int> count) : base(nodeContext, "getBuffer")
     {
         _buffer = theBuffer;
         _index = theIndex;
@@ -140,6 +146,8 @@ public class BufferGet<T> : ShaderNode<T>
 
         var myInputs = new List<AbstractShaderNode> { theBuffer as AbstractShaderNode, theIndex };
         if (theType != null) myInputs.Add(theType);
+        _count = count;
+        if (count != null) myInputs.Add(count);
         SetInputs(myInputs);
     }
 
@@ -151,6 +159,24 @@ public class BufferGet<T> : ShaderNode<T>
                 { "bufferType", _buffer.TypeName() },
                 { "load", ByteAddressAccess.Load(_buffer.ID, _index.ID, _buffer.TypeName()) }
             });
+
+        // GetObject can read another stage's resource. Its logical count and the currently
+        // bound view can differ during a resize. Never redirect a miss to a valid neighbour.
+        if (_count != null)
+        {
+            // FXC otherwise flattens the condition and issues the load before masking the result.
+            var name = ID;
+            var type = _buffer.TypeName();
+            return $$"""
+                {{type}} {{name}} = ({{type}})0;
+                uint {{name}}_capacity, {{name}}_stride;
+                {{_buffer.ID}}.GetDimensions({{name}}_capacity, {{name}}_stride);
+                [branch] if ({{_index.ID}} >= 0 && {{_index.ID}} < {{_count.ID}} && (uint)({{_index.ID}}) < {{name}}_capacity)
+                {
+                    {{name}} = {{_buffer.ID}}[{{_index.ID}}];
+                }
+                """;
+        }
 
         const string shaderCode = "${bufferType} ${resultName} = ${bufferName}[${index}];";
 
