@@ -36,6 +36,12 @@ simulation. `IntegrationStage` and `OneLoopEmissionIntegration` already
 divide **Step Size** and **Step Size Age** internally. Forces in the pre-
 and post-integration graphs still read the full frame duration by default.
 
+The cache inside `Integrate` tracks the force graph, the two step inputs
+and the integration mode. Keep its **Force** trigger disconnected. The
+particle **Force** input goes through a cache border. The clock updates
+`GPUIn` outside the region, so a change in frame duration does not require
+a new shader graph.
+
 In [Seek And Flee](../help/Particles/Steering/HowTo%20Seek%20And%20Flee.vl),
 `SeekPursuit` needs the time multiplier when its result is added directly
 to velocity. `FleeEvade` already includes it.
@@ -478,3 +484,20 @@ and verify that the fields evolve and that each preview responds to reset.
 In the Node Browser, check that the package exposes one default
 `ComputeSystem` and one default `ComputeStage` under `Fuse.Compute`.
 The private adapter folders and timing helpers should remain hidden.
+
+### Check for repeated graph builds
+
+Open [Network Trails](../help/Compute%20System/Neighborhood/Reference%20Network%20Trails.vl)
+in its own Gamma instance. Leave **Run simulation** and **Update trails**
+on. After startup, observe **Has Changed** on `ComputeSystem` and the
+private bytes of the process for at least two minutes. With fixed wiring,
+the edges should keep moving while **Has Changed** stays false. If it
+pulses every frame, inspect the stage tickets before changing the resource
+allocator. A new integration graph can cause all stages to rebuild.
+
+In the Gamma 8 comparison with the default patch, private bytes increased
+by 119 MB in 39 seconds with the cache forced. After removing that trigger
+the process used 18 MB less after 119 seconds. The four structured stages
+kept the same effect instances. The allocation rate reported by
+`dotnet-counters` dropped from 327 to 7 MB/s. This rate includes temporary
+objects. Use the trend after startup and stable stage tickets for comparison.
