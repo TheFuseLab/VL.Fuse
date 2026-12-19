@@ -1,0 +1,55 @@
+using System.IO;
+using System.Linq;
+using System.Xml.Linq;
+using NUnit.Framework;
+
+namespace PatchTests;
+
+[TestFixture]
+public class ComputeHelpPatchTests
+{
+    private static XElement Patch(string file)
+    {
+        var path = Path.Combine(TestContext.CurrentContext.TestDirectory, "../../../../help", file + ".vl");
+        return XDocument.Load(path).Descendants("Node").Single(n => (string)n.Attribute("Name") == "Application").Element("Patch");
+    }
+
+    private static string Call(XElement node) => (string)node.Element(XName.Get("NodeReference", "property"))?
+        .Elements("Choice").LastOrDefault()?.Attribute("Name");
+
+    private static XElement Input(XElement patch, XElement node, string pin)
+    {
+        var id = (string)node.Elements("Pin").Single(p => (string)p.Attribute("Name") == pin).Attribute("Id");
+        var source = patch.Elements("Link").Select(l => ((string)l.Attribute("Ids")).Split(','))
+            .Single(pair => pair.Last() == id).First();
+        return patch.Descendants().Single(e => (string)e.Attribute("Id") == source);
+    }
+
+    [Test]
+    public void FlowLinesSizeTheirBufferFromTheSameGridUsedToPlaceTheSamples()
+    {
+        var patch = Patch("Compute System/Examples/Example Flow Lines For Optical Flow");
+        var nodes = patch.Element("Canvas").Elements("Node").ToArray();
+        var resource = nodes.Single(n => Call(n) == "StructuredBufferResource");
+        var size = Input(patch, resource, "Element Count").Parent;
+        Assert.That(Call(size), Is.EqualTo("GridTotalCount (3D)"));
+        var lookup = nodes.Single(n => Call(n) == "IDToPosition (3D)");
+        var grid = (string)Input(patch, lookup, "Input").Attribute("SlotId");
+        Assert.That(grid, Is.Not.Null);
+        Assert.That((string)Input(patch, size, "Input").Attribute("SlotId"), Is.EqualTo(grid));
+    }
+
+    [Test]
+    public void OpticalFlowUsesTheSelectedAdvectionForBothThePreviewAndTheParticleField()
+    {
+        var patch = Patch("Compute/Texture/Example Use Optical Flow");
+        var nodes = patch.Element("Canvas").Elements("Node").ToArray();
+        var selected = nodes.Where(n => Call(n) == "Switch (Boolean)" && n.Elements("Pin").Any(p => (string)p.Attribute("Name") == "Input"))
+            .Single(n => Call(Input(patch, n, "Input").Parent) == "Advect");
+        Assert.That(Call(Input(patch, selected, "Input 2").Parent), Is.EqualTo("AdvectAdditive"));
+        Assert.That(nodes.Where(n => Call(n) == "Texture2DVectorField")
+            .Count(n => Input(patch, n, "Texture").Parent == selected), Is.EqualTo(1));
+        Assert.That(nodes.Any(n => Call(n) == "TextureIn (Fuse)" &&
+            Input(patch, n, "Texture").Parent == selected), Is.True);
+    }
+}

@@ -585,6 +585,17 @@ The small Wanderer example uses Trails and two buffers. Use TrailsSimulation in 
 | Draw trails behind wandering particles | [Example Wanderer Trails](../help/Particles/Steering/Example%20Wanderer%20Trails.vl) | `Wanderer Trails` | Turn off Show leaders. Follow the remaining lines, then turn the leaders back on. Raise Wander Jitter from 0.06 to 0.2 to change the turns. Restore 0.06. |
 | Simulate lead and follower particles in separate buffers | [Reference Trails](../help/Particles/Trails/Reference%20Trails.vl) | `Reference Trails` | Turn Wide lines off to compare the two line renderers, then turn it back on. Toggle Show points to see the sampled positions. Leave Show points off. |
 
+## Optical flow and particle motion
+
+Start with the white lines on the bundled video. Compare the next two examples on the same footage. One uses speed to select births. The other uses a vector to steer particles. The last example uses a repeatable ring sequence to compare current flow with its history.
+
+| Task | Help patch | Search in Learn | Try this |
+| --- | --- | --- | --- |
+| Draw motion vectors over video | [Example Flow Lines For Optical Flow](../help/Compute%20System/Examples/Example%20Flow%20Lines%20For%20Optical%20Flow.vl) | `Flow Lines For Optical Flow` | Turn off Show backgrounds. Follow the white lines along a moving edge, then turn the backgrounds back on to compare the lines with the video. |
+| Emit particles near moving edges | [Example Use Optical Flow For Emission](../help/Particles/Simulation/Example%20Use%20Optical%20Flow%20For%20Emission.vl) | `Optical Flow For Emission` | Lower Threshold from 0.15 to 0.01. Watch the quieter parts of the video start to emit. Restore 0.15 and wait for the extra particles to fade. |
+| Steer existing particles with video motion | [Example Steer Particles with Optical Flow](../help/Particles/Simulation/Example%20Steer%20Particles%20with%20Optical%20Flow.vl) | `Steer Particles with Optical Flow` | Set Strength on Texture2DVectorField from 500 to 0. Particles still appear but stop following the moving edges. Restore 500 and compare their paths. |
+| Compare two ways to advect optical flow | [Example Use Optical Flow](../help/Compute/Texture/Example%20Use%20Optical%20Flow.vl) | `Use Optical Flow` | Turn on Additive. Compare the trails in the Advection window with the current flow. Watch the particles respond to the same selection, then turn Additive off. |
+
 ## Continue into rendering and simulation
 
 These are follow-up examples. Start with the small graph before exploring the larger scenes. For simulations, compare new events after restoring a control. Earlier state can persist.
