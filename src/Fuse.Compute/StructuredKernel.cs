@@ -9,6 +9,7 @@ using VL.Model;
 using VL.Stride.Rendering.ComputeEffect;
 
 [assembly: ImportType(typeof(StructuredKernel), Category = "Fuse.Compute.Experimental")]
+[assembly: ImportType(typeof(IStructuredDispatchHost), Category = "Fuse.Compute.Experimental")]
 [assembly: ImportType(typeof(IStructuredStageHost), Category = "Fuse.Compute.Experimental")]
 
 namespace Fuse.compute;
@@ -19,6 +20,12 @@ public interface IStructuredStageHost
     void NextTicket(out int ticket);
     void DeclareField(IAttribute attribute);
     void GetBuffer(out BufferInput<GpuStruct> buffer, out int count);
+}
+
+/// <summary>Optional dispatch width of the current resource. Older hosts use the default width.</summary>
+public interface IStructuredDispatchHost
+{
+    void GetThreadGroupSize(out Int3 threadGroupSize);
 }
 
 /// <summary>Runs a structured buffer stage through Stride's compute effect.</summary>
@@ -41,6 +48,7 @@ public sealed class StructuredKernel : IDisposable
     private readonly NodeContext _context;
     private readonly KernelDispatcher _dispatcher = new();
     private IStructuredStageHost _host;
+    private object _resourceIdentity;
     private ComputeStageSource _source;
     private StructuredFields _fields;
     private ConsumeBinding _consume;
@@ -54,18 +62,25 @@ public sealed class StructuredKernel : IDisposable
         _context = nodeContext;
     }
 
+    public void Update(ComputeStageSource source, IStructuredStageHost host, out int ticket,
+        out bool enabled, out string name, out string lastError, out string shaderCode) =>
+        Update(source, host, out ticket, out enabled, out name, out lastError, out shaderCode, null);
+
     [Fragment(Order = 1)]
     public void Update(ComputeStageSource source, IStructuredStageHost host, out int ticket,
-        out bool enabled, out string name, out string lastError, out string shaderCode)
+        out bool enabled, out string name, out string lastError, out string shaderCode,
+        [Pin(Visibility = PinVisibility.Optional)] object resourceIdentity)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
         ArgumentNullException.ThrowIfNull(host);
-        if (!ReferenceEquals(_host, host) || source.NeedsRebuild(_source))
+        if (!ReferenceEquals(_host, host) || !ReferenceEquals(_resourceIdentity, resourceIdentity) ||
+            source.NeedsRebuild(_source))
         {
             var fields = source.Graph == null ? null : new StructuredFields(source.Graph, source.Name);
             Release();
             _fields = fields;
             _host = host;
+            _resourceIdentity = resourceIdentity;
             host.NextTicket(out _ticket);
         }
         _source = source;
@@ -87,13 +102,20 @@ public sealed class StructuredKernel : IDisposable
 
     public void Declare() => _fields?.Declare(_host);
 
+    internal static int ResourceThreads(IStructuredStageHost host)
+    {
+        if (host is not IStructuredDispatchHost dispatch) return DispatchPlan.LinearThreads;
+        dispatch.GetThreadGroupSize(out var size);
+        return size.X;
+    }
+
     private View CurrentView()
     {
         try
         {
             _host.GetBuffer(out var input, out var count);
             return new View(input, input?.BufferValue, count, ResourceRegistry.GenerationOf(_host),
-                (_host as StructuredBufferStorage)?.ThreadGroupSize ?? DispatchPlan.LinearThreads);
+                ResourceThreads(_host));
         }
         catch
         {

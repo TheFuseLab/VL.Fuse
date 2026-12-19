@@ -15,7 +15,7 @@ namespace PatchTests;
 [Apartment(ApartmentState.STA)]
 public class StructuredKernelTests
 {
-    private sealed class Host : IStructuredStageHost
+    private class Host : IStructuredStageHost
     {
         private int _ticket;
         public bool FailGet;
@@ -30,11 +30,62 @@ public class StructuredKernelTests
         }
     }
 
+    private sealed class DispatchHost : Host, IStructuredDispatchHost
+    {
+        public int Width { get; set; }
+        public void GetThreadGroupSize(out Int3 threadGroupSize) => threadGroupSize = new Int3(Width, 1, 1);
+    }
+
+    [Test]
+    public void DefaultDispatchUsesTheCurrentResourceWidthAndPreservesLegacyHosts()
+    {
+        static DispatchPlan Resolve(IStructuredStageHost host) =>
+            default(DispatchDomain).Resolve(257, StructuredKernel.ResourceThreads(host));
+
+        var host = new DispatchHost { Width = 64 };
+        var first = Resolve(host);
+        Assert.That(first.Threads, Is.EqualTo(new Int3(64, 1, 1)));
+        Assert.That(first.Groups, Is.EqualTo(new Int3(5, 1, 1)));
+        host.Width = 256;
+        var second = Resolve(host);
+        Assert.That(second.Threads, Is.EqualTo(new Int3(256, 1, 1)));
+        Assert.That(second.Groups, Is.EqualTo(new Int3(2, 1, 1)));
+        Assert.That(Resolve(new Host()), Is.EqualTo(second));
+        host.Width = 0;
+        Assert.Throws<ArgumentOutOfRangeException>(() => Resolve(host));
+    }
+
     private static BufferInput<GpuStruct> Buffer(NodeSubContextFactory context, params IStructuredField[] fields)
     {
         var members = Array.ConvertAll(fields, f => f.ShaderNode);
         var type = new DynamicStruct<GpuStruct>(context.NextSubContext(), members, "Particle", new GpuStruct());
         return new BufferInput<GpuStruct>(context.NextSubContext(), new BufferTypeTracker<GpuStruct>(type), type);
+    }
+
+    [Test]
+    public void ResourceIdentityAdvancesTicketOnlyOnReassignment()
+    {
+        using var kernel = new StructuredKernel(null);
+        var host = new Host();
+        int Ticket(object resource)
+        {
+            kernel.Update(default, host, out var ticket, out _, out _, out _, out _, resource);
+            return ticket;
+        }
+
+        // Even providers with equal values can own different GPU buffers.
+        var a = new string('A', 1);
+        var b = new string('A', 1);
+        var first = Ticket(a);
+        Assert.That(Ticket(a), Is.EqualTo(first));
+        var second = Ticket(b);
+        Assert.That(second, Is.GreaterThan(first));
+        Assert.That(Ticket(b), Is.EqualTo(second));
+        var third = Ticket(a);
+        Assert.That(third, Is.GreaterThan(second));
+        var inherited = Ticket(null);
+        Assert.That(inherited, Is.GreaterThan(third));
+        Assert.That(Ticket(null), Is.EqualTo(inherited));
     }
 
     [TestCase(0, 0)]

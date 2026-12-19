@@ -271,7 +271,7 @@ public class StructuredBufferStorageTests
         Assert.That(buffer, Is.Null);
         Assert.That(stride, Is.Zero);
         storage.Update(out _, out _, 257, 64);
-        Assert.That(default(DispatchDomain).Resolve(257, storage.ThreadGroupSize).Groups.X, Is.EqualTo(5));
+        Assert.That(default(DispatchDomain).Resolve(257, StructuredKernel.ResourceThreads(storage)).Groups.X, Is.EqualTo(5));
         Assert.Throws<ArgumentOutOfRangeException>(() => storage.Update(out _, out _, 257, 0));
         Assert.Throws<ArgumentOutOfRangeException>(() => storage.Update(out _, out _, 257, 1025));
     }

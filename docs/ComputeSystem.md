@@ -18,7 +18,9 @@ The spectral implementation shares one stage group with the C# runtime.
 The runtime prepares resources, builds the graph and schedules each enabled
 frame unless scheduling is external. A changed ticket, changed resource
 allocation or explicit invalidation can trigger a rebuild. A steady graph
-can keep drawing while **Has Changed** is false.
+can keep drawing while **Has Changed** is false. When **External Scheduler**
+is enabled, call Draw on the output. Both scheduling paths enter the same
+runtime. Each draw starts a fresh selection scope and respects **Enabled**.
 
 ## Build a native structured buffer stage
 
@@ -35,6 +37,21 @@ the stage to **ComputeSystem** and pass the same resource to the renderer.
 Use the explicit group when a second stage depends on the first, as in
 [AttributeToBuffer](../help/Compute%20System/General/Reference%20AttributeToBuffer.vl).
 There the position write must run before the copy to the readback buffer.
+
+An explicit **Resource** takes precedence over the enclosing group. Disconnect
+it to use the group again. Switching resources invalidates the stage ticket,
+even if the buffers have identical dimensions. This switches which buffer
+is read and written. It does not copy data between them.
+
+A group buffer with no field declarations during a rebuild keeps its prior
+layout and storage. This lets a simulation resume after a temporary override.
+Removing the last field deliberately has the same effect until a new layout
+is declared or the owner is disposed. Resizing, resetting or changing the
+layout can still recreate the buffer.
+
+Linear dispatch uses **Thread Group Size** from the active resource. With
+257 elements, 64 threads launch five groups and 256 threads launch two.
+A custom dispatcher or a selection can specify its own width.
 
 To inspect how a buffer becomes geometry, open
 [Create a Mesh](../help/Compute%20System/General/HowTo%20Create%20a%20Mesh.vl).

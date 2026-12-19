@@ -113,5 +113,67 @@ public class ComputePublicApiTests
         Assert.That(calls.Count(name => name == "ComputeRuntime"), Is.EqualTo(1));
         Assert.That(calls, Does.Contain("StageBindings (Spectral)"));
         Assert.That(calls, Does.Not.Contain("RendererScheduler"));
+
+        // The public Spectral object supports IRenderer.Draw. It must use the same execution
+        // scope and error handling as the renderer that the automatic scheduler queues.
+        var body = spectral.Element("Patch");
+        var runtime = body.Element("Canvas").Elements("Node").Single(n => Choice(n) == "ComputeRuntime");
+        var draw = body.Descendants("Node").Single(n => Choice(n) == "Draw");
+        Assert.That((string)draw.Element(Property + "NodeReference").Attribute("LastCategoryFullName"),
+            Is.EqualTo("Stride.API.Rendering.IRenderer"));
+        var pads = body.Element("Canvas").Elements("Pad").ToDictionary(n => (string)n.Attribute("Id"));
+        var links = body.Elements("Link").Select(l => ((string)l.Attribute("Ids")).Split(',')).ToArray();
+        var write = pads[links.Single(l => l[0] == Pin(runtime, "Output"))[^1]];
+        var read = pads[links.Single(l => l[^1] == Pin(draw, "Input"))[0]];
+        Assert.That((string)write.Attribute("SlotId"), Is.Not.Null.And.EqualTo((string)read.Attribute("SlotId")));
+    }
+
+    [Test]
+    public void EmptyDeclarationPassKeepsThePreviousStructuredLayout()
+    {
+        var canvas = XElement.Load(Path.Combine(Root, "vl", "Fuse.Compute.vl")).Element("Patch").Element("Canvas");
+        var resource = Definition(canvas, "StructuredBufferResource").Element("Patch");
+        var slot = (string)resource.Elements("Slot").Single(x => (string)x.Attribute("Name") == "Has Declarations").Attribute("Id");
+        var items = resource.Descendants().Where(x => x.Attribute("Id") != null).ToDictionary(x => (string)x.Attribute("Id"));
+        var links = resource.Elements("Link").Select(l => ((string)l.Attribute("Ids")).Split(',')).ToArray();
+        XElement[] Actions(string operation) => resource.Elements("Patch")
+            .Single(p => (string)p.Attribute("Name") == operation).Attribute("ParticipatingElements").Value
+            .Split(',').Select(id => items[id]).ToArray();
+
+        foreach (var (operation, expected) in new[] { ("Prepare", false), ("HandleAttribute", true) })
+        {
+            var assignment = Actions(operation).Where(a => a.Name == "Link")
+                .Select(l => l.Attribute("Ids").Value.Split(',')).Single(l => (string)items[l[^1]].Attribute("SlotId") == slot);
+            Assert.That(bool.Parse(items[assignment[0]].Attribute("Value").Value), Is.EqualTo(expected));
+        }
+        var guard = Actions("Finish").Single(n => Choice(n) == "If");
+        var flag = links.Single(l => l[^1] == Pin(guard, "Condition"))[0];
+        Assert.That((string)items[flag].Attribute("SlotId"), Is.EqualTo(slot));
+        var finish = resource.Descendants("Node").Single(n => Choice(n) == "FinishAttributeMap");
+        Assert.That(finish.Ancestors("Node"), Does.Contain(guard));
+    }
+
+    private static string Choice(XElement node) =>
+        (string)node.Element(Property + "NodeReference")?.Elements("Choice").LastOrDefault()?.Attribute("Name");
+
+    private static string Pin(XElement node, string name) =>
+        (string)node.Elements("Pin").Single(p => (string)p.Attribute("Name") == name).Attribute("Id");
+
+    [Test]
+    public void StructuredStageTracksResolvedResourcesAndReadsTheirDispatchWidth()
+    {
+        var file = XElement.Load(Path.Combine(Root, "vl", "compute", "Fuse.Compute.Experimental.vl"));
+        var stage = Definition(file.Element("Patch").Element("Canvas"), "StructuredStage").Element("Patch");
+        var nodes = stage.Descendants("Node").ToArray();
+        XElement Node(string name) => nodes.Single(n => Choice(n) == name);
+        var links = stage.Elements("Link").Select(l => ((string)l.Attribute("Ids")).Split(',')).ToArray();
+        string Driver(string id) => links.Single(l => l[^1] == id)[0];
+        var kernel = Node("StructuredKernel");
+        var input = Pin(stage.Elements("Patch").Single(p => (string)p.Attribute("Name") == "Update"), "Resource");
+        Assert.That(Driver(Driver(Pin(kernel, "Resource Identity"))), Is.EqualTo(input));
+        var split = Node("Split");
+        Assert.That(Driver(Pin(split, "Input")), Is.EqualTo(Pin(Node("GetDispatchInfo"), "Dispatch Info")));
+        var read = stage.Elements("Patch").Single(p => (string)p.Attribute("Name") == "GetThreadGroupSize");
+        Assert.That(Driver(Pin(read, "Thread Group Size")), Is.EqualTo(Pin(split, "Thread Group Size")));
     }
 }

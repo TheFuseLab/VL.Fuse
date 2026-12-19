@@ -18,7 +18,7 @@ namespace Fuse.compute;
 /// <summary>Owns one structured GPU buffer. A binding declares the layout before allocation.
 /// Only the owner releases the buffer. Its readers borrow the current generation.</summary>
 [ProcessNode(Name = "StructuredBufferResource", HasStateOutput = true, FragmentSelection = FragmentSelection.Explicit)]
-public sealed class StructuredBufferStorage : IStructuredStageHost, IResourceBinding, IResourceGeneration, IDisposable
+public sealed class StructuredBufferStorage : IStructuredStageHost, IStructuredDispatchHost, IResourceBinding, IResourceGeneration, IDisposable
 {
     private readonly NodeContext _context;
     private readonly Dictionary<string, AbstractShaderNode> _members = new(StringComparer.Ordinal);
@@ -46,6 +46,9 @@ public sealed class StructuredBufferStorage : IStructuredStageHost, IResourceBin
     public string Name { get; private set; } = "";
     internal StructuredBufferBindings CreateGroup() => new(_context);
     internal int ThreadGroupSize { get; private set; } = DispatchPlan.LinearThreads;
+    void IStructuredDispatchHost.GetThreadGroupSize(out Int3 threadGroupSize) =>
+        threadGroupSize = new Int3(ThreadGroupSize, 1, 1);
+
     public long Generation { get; private set; }
     public int Stride => (_input?.Type as DynamicStruct<GpuStruct>)?.Stride ?? 0;
 
