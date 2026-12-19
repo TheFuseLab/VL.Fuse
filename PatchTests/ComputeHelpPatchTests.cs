@@ -110,4 +110,17 @@ public class ComputeHelpPatchTests
             Assert.That((string)Input(patch, grid, pin).Attribute("SlotId"), Is.EqualTo(slot));
         }
     }
+
+    [TestCase("HowTo Use MSDF Font with ComputeSystem", "TextQuad (Effect)")]
+    [TestCase("HowTo Use MSDF Font with ComputeSystem Rotated", "TextQuad (Effect,Rotation)")]
+    public void TextUsesAlphaBlendingWithoutWritingOverlappingQuadsToDepth(string example, string effect)
+    {
+        var patch = Patch("Rendering/Font/" + example);
+        var nodes = patch.Element("Canvas").Elements("Node").ToArray();
+        var draw = nodes.Single(n => Call(n) == "BufferToRenderEntity" && Call(Input(patch, n, "Draw Shader").Parent) == effect);
+        Assert.That(Call(Input(patch, draw, "Blend State").Parent), Is.EqualTo("AlphaBlend"));
+        Assert.That(Call(Input(patch, draw, "Depth Stencil State").Parent), Is.EqualTo("DepthRead"));
+        var stage = draw.Elements("Pin").Single(p => (string)p.Attribute("Name") == "Render Stage");
+        Assert.That((string)stage.Attribute("DefaultValue"), Is.EqualTo("Transparent"));
+    }
 }
