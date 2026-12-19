@@ -15,6 +15,33 @@
       </p:NodeReference>
       <Patch Id="Q6exXv7ijDANk1dm84MGdB">
         <Canvas Id="SKQv7zZb5skNTIVkQrHof6" CanvasType="Group">
+          <Pad Id="vgQ0UIJHFDu9D1c9dgOGh7" Bounds="92,13,890,30" ShowValueBox="true" isIOBox="true" Value="Does the tree survive both culling paths?">
+            <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
+              <Choice Kind="TypeFlag" Name="String" />
+            </p:TypeAnnotation>
+            <p:ValueBoxSettings>
+              <p:fontsize p:Type="Int32">14</p:fontsize>
+              <p:stringtype p:Assembly="VL.Core" p:Type="VL.Core.StringType">Comment</p:stringtype>
+            </p:ValueBoxSettings>
+          </Pad>
+          <Pad Id="NktVtgYFdthPKun34CZjJ5" Bounds="92,53,430,105" ShowValueBox="true" isIOBox="true" Value="The switch selects one renderer. OctreePlyCull uses the face frusta. OctreePlyCullBoxGrid uses the projection and the same Spherical View Warp as ProjectPointWithSize. Both use the same viewport height.">
+            <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
+              <Choice Kind="TypeFlag" Name="String" />
+            </p:TypeAnnotation>
+            <p:ValueBoxSettings>
+              <p:fontsize p:Type="Int32">9</p:fontsize>
+              <p:stringtype p:Assembly="VL.Core" p:Type="VL.Core.StringType">Comment</p:stringtype>
+            </p:ValueBoxSettings>
+          </Pad>
+          <Pad Id="UbnskOB1uPUa1Ubd2ns1j8" Bounds="554,53,430,105" ShowValueBox="true" isIOBox="true" Value="Wait for Is Completed. Toggle Use BoxGrid culling. Compare the projected texture first. The outside views show the selected points in space. Turn on Show octree cells to inspect the selection. Restore culling on and cells off.">
+            <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
+              <Choice Kind="TypeFlag" Name="String" />
+            </p:TypeAnnotation>
+            <p:ValueBoxSettings>
+              <p:fontsize p:Type="Int32">9</p:fontsize>
+              <p:stringtype p:Assembly="VL.Core" p:Type="VL.Core.StringType">Comment</p:stringtype>
+            </p:ValueBoxSettings>
+          </Pad>
           <Pad Id="CPHXE0fDUpuMOGn2TKIzUL" Comment="io" Bounds="181,180,589,15" ShowValueBox="true" isIOBox="true" Value="..\..\..\resources\models\Tree.ply">
             <p:TypeAnnotation LastCategoryFullName="IO" LastDependency="VL.CoreLib.vl">
               <Choice Kind="ImmutableTypeFlag" Name="Path" />
@@ -39,7 +66,7 @@
             <Pin Id="HHorKkCjHr6OanxjpyqohJ" Name="Output" Kind="OutputPin" />
             <Pin Id="FJRlNVTzMJtOSZIHhJT3GJ" Name="Has Changed" Kind="OutputPin" />
           </Node>
-          <Pad Id="AfB4NE1gv3nONefKarf4Ms" Comment="Enable" Bounds="359,1391,35,35" ShowValueBox="true" isIOBox="true" Value="False">
+          <Pad Id="AfB4NE1gv3nONefKarf4Ms" Comment="Show octree cells" Bounds="359,1391,35,35" ShowValueBox="true" isIOBox="true" Value="False">
             <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
               <Choice Kind="ImmutableTypeFlag" Name="Boolean" />
             </p:TypeAnnotation>
@@ -1404,11 +1431,14 @@
               <Choice Kind="TypeFlag" Name="RGBA" />
             </p:TypeAnnotation>
           </Pad>
-          <Node Bounds="489,760,145,19" Id="FrqyOFM0rO4NRUD3l0RqnC">
+          <Pad Id="jIS4BNLiKZ8kN8gpGX9tlP" SlotId="IC95XIJxqusLM9HjhIR5LF" Bounds="627,655" />
+          <Pad Id="Hh7arQ8eMBy4GJ91YdHdek" SlotId="MaCGHuId8PdO9OVISmClVK" Bounds="646,713" />
+          <Node Bounds="489,760,165,19" Id="FrqyOFM0rO4NRUD3l0RqnC">
             <p:NodeReference LastCategoryFullName="Fuse.IO.OctreePly" LastDependency="VL.Fuse.vl">
               <Choice Kind="NodeFlag" Name="Node" Fixed="true" />
               <Choice Kind="ProcessAppFlag" Name="OctreePlyCullBoxGrid" />
             </p:NodeReference>
+            <p:HelpFocus p:Assembly="VL.Lang" p:Type="VL.Model.HelpPriority">High</p:HelpFocus>
             <Pin Id="HHiKz5djzlsMd37vmKHkpU" Name="Node Context" Kind="InputPin" IsHidden="true" />
             <Pin Id="Bob0eD67ME2MkbHmdnEB4l" Name="Octree" Kind="InputPin" />
             <Pin Id="P3iPcDTz4bnQP1q3EPwaAH" Name="Max Count" Kind="InputPin" />
@@ -1424,6 +1454,8 @@
             <Pin Id="N7Wvhs7VXGwPxrUqycmVdz" Name="Output 3" Kind="OutputPin" />
             <Pin Id="Ra8JpV0xjbZvWofeXgP9m4" Name="Run Always" Kind="InputPin" DefaultValue="True" />
             <Pin Id="D2nAB7nkVHWP93TLm5aJT9" Name="Transform" Kind="InputPin" />
+            <Pin Id="kVV6aoqeQ4pNWafMGmitxj" Name="View Warp" Kind="InputPin" />
+            <Pin Id="fiximz8v04Fh0doXnQ8GrH" Name="Viewport Height" Kind="InputPin" />
           </Node>
           <Pad Id="Kz9LrYNZEcrPtETmWRIm0g" SlotId="QAbUAJDngUaOuJJe4LAvlm" Bounds="599,680" />
           <Node Bounds="193,920,45,19" Id="M1NaI9sjgLXLZTBu1inq5g">
@@ -1988,11 +2020,6 @@
               <p:buttonmode p:Assembly="VL.UI.Forms" p:Type="VL.HDE.PatchEditor.Editors.ButtonModeEnum">Toggle</p:buttonmode>
             </p:ValueBoxSettings>
           </Pad>
-          <Pad Id="JzMnzggRcIzNA7IaLsBEG9" Comment="Element Count" Bounds="1239,650,35,15" ShowValueBox="true" isIOBox="true" Value="10">
-            <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
-              <Choice Kind="TypeFlag" Name="Integer32" />
-            </p:TypeAnnotation>
-          </Pad>
           <Pad Id="Ugs9jCefY5tPHmQDZJynDL" Comment="Transform" Bounds="2766,1190,118,61" ShowValueBox="true" isIOBox="true" Value="1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1">
             <p:TypeAnnotation LastCategoryFullName="3D" LastDependency="VL.CoreLib.vl">
               <Choice Kind="TypeFlag" Name="Matrix" />
@@ -2062,6 +2089,7 @@
               <Choice Kind="NodeFlag" Name="Node" Fixed="true" />
               <Choice Kind="ProcessAppFlag" Name="BoxGridOctreeFrustumProvider" />
             </p:NodeReference>
+            <p:HelpFocus p:Assembly="VL.Lang" p:Type="VL.Model.HelpPriority">High</p:HelpFocus>
             <Pin Id="TiGimEuXUPuMYD6Fkzv7x7" Name="Node Context" Kind="InputPin" IsHidden="true" />
             <Pin Id="GOK4WYfiKkOOR4Q3J4LHMI" Name="Projection" Kind="InputPin" />
             <Pin Id="CPUxMaUH3I1Ps3Qnd2Id3h" Name="Output" Kind="StateOutputPin" />
@@ -2103,15 +2131,6 @@
             <Pin Id="SE4rvXqIIlj11d5uweFFHI" Name="Input 2" Kind="InputPin" />
             <Pin Id="Sa4D7RmvYfoqmB0A9jaFB5" Name="Output" Kind="OutputPin" />
           </Node>
-          <Pad Id="CRtNUJl0obOHUnLR9slO12" Bounds="80,480,215,112" ShowValueBox="true" isIOBox="true" Value="Compare the two culling paths with the switch below. Both update every frame so the cloud appears as soon as the point buffers are ready. Turn on OctreeDebug to see the cells.">
-            <p:TypeAnnotation LastCategoryFullName="Primitive" LastDependency="VL.CoreLib.vl">
-              <Choice Kind="TypeFlag" Name="String" />
-            </p:TypeAnnotation>
-            <p:ValueBoxSettings>
-              <p:fontsize p:Type="Int32">9</p:fontsize>
-              <p:stringtype p:Assembly="VL.Core" p:Type="VL.Core.StringType">Comment</p:stringtype>
-            </p:ValueBoxSettings>
-          </Pad>
         </Canvas>
         <Patch Id="EorWM2RrAeHQVYI3CoYYi7" Name="Create" ParticipatingElements="IWDSkSHaFsxO0PCGyuMlvO,Tr8YgsyTXs8QD0UVlYDGkZ" />
         <Patch Id="Aumo5PWlpZANZc0Wx33I6q" Name="Update" />
@@ -2119,6 +2138,8 @@
           <Fragment Id="A8LpzZT12X7MqyeGnXrigs" Patch="EorWM2RrAeHQVYI3CoYYi7" Enabled="true" />
           <Fragment Id="RnaCzmWcpyMM3k3LFPMGYc" Patch="Aumo5PWlpZANZc0Wx33I6q" Enabled="true" />
         </ProcessDefinition>
+        <Link Id="vCmpVofewgpPN48WWa3OaX" Ids="Hh7arQ8eMBy4GJ91YdHdek,fiximz8v04Fh0doXnQ8GrH" />
+        <Link Id="snvcem3GZ10DDzKXVWcrzs" Ids="jIS4BNLiKZ8kN8gpGX9tlP,kVV6aoqeQ4pNWafMGmitxj" />
         <Link Id="EukbyiBUpzcOROAmlHL5Bq" Ids="AfB4NE1gv3nONefKarf4Ms,AcilG8auGSjMpbMBmqfAgM" />
         <Slot Id="MaCGHuId8PdO9OVISmClVK" Name="height" />
         <Link Id="NrI4IZt8bc9Nh0yOqat7C9" Ids="NqqwFrXzgUxMHkneK1gqRV,ORwPpUQ3HnvLcbkCM9VcVU" />

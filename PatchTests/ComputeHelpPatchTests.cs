@@ -79,4 +79,35 @@ public class ComputeHelpPatchTests
         Assert.That((string)red.Attribute("Name"), Is.EqualTo((string)green.Attribute("Name")));
         Assert.That((string)Input(patch, compare, "w").Attribute("Value"), Is.EqualTo("1"));
     }
+
+    [Test]
+    public void RepeatedPointCloudUsesTheSceneCameraInTheApplicationPatch()
+    {
+        var patch = Patch("IO/PLY/HowTo Render a PLY Pointcloud Multiple Times");
+        var window = patch.Element("Canvas").Elements("Node").Single(n => Call(n) == "HelpWindow (3D View)");
+        var camera = Input(patch, window, "Camera").Parent;
+        Assert.That(Call(camera), Is.EqualTo("OrbitCamera"));
+        Assert.That(camera.Parent, Is.SameAs(patch.Element("Canvas")));
+    }
+
+    [Test]
+    public void BoxGridCullingSharesTheProjectionWarpAndViewportWithTheRenderer()
+    {
+        var patch = Patch("IO/PLY/Reference OctreePly BoxGrid");
+        var nodes = patch.Element("Canvas").Elements("Node").ToArray();
+        var grid = nodes.Single(n => Call(n) == "OctreePlyCullBoxGrid");
+        var frustum = nodes.Single(n => Call(n) == "OctreePlyCull");
+        var project = nodes.Single(n => Call(n) == "ProjectPointWithSize");
+        foreach (var (pin, other, otherPin) in new[]
+        {
+            ("Projection", project, "Projection"),
+            ("View Warp", project, "ViewWarp"),
+            ("Viewport Height", frustum, "Viewport Height")
+        })
+        {
+            var slot = (string)Input(patch, other, otherPin).Attribute("SlotId");
+            Assert.That(slot, Is.Not.Null);
+            Assert.That((string)Input(patch, grid, pin).Attribute("SlotId"), Is.EqualTo(slot));
+        }
+    }
 }
