@@ -454,24 +454,38 @@ shader FuseComputeVoronoiTracking {
         int currentParticleID, 
         int lookaheadDepth)
     {
-        // Use precalculated distance
+        // Match UpdateNeighbors. Only complete rows shared by all three buffers
+        // are usable while the particle population or row width changes.
+        if (maxNeighbors <= 0) return -1;
+        int width = min(maxNeighbors, 64);
+        uint distanceCount, idCount, countCapacity, stride;
+        Distances.GetDimensions(distanceCount, stride);
+        NeighborIds.GetDimensions(idCount, stride);
+        NeighborCounts.GetDimensions(countCapacity, stride);
+        uint nodeCount = min(min(distanceCount, countCapacity), idCount / (uint)width);
+        if (nodeCount == 0) return -1;
+        // A stale target can restart at the first valid node after a resize.
+        if ((uint)currentParticleID >= nodeCount) return 0;
+
         float bestFinalDistSq = Distances[currentParticleID];
         int bestCandidate = currentParticleID;
 
-        int startIndex = currentParticleID * maxNeighbors;
-        int neighborCount = NeighborCounts[currentParticleID];
+        uint startIndex = (uint)currentParticleID * (uint)width;
+        int neighborCount = clamp(NeighborCounts[currentParticleID], 0, width);
 
         // Loop over immediate neighbors
         for (int i = 0; i < neighborCount; i++)
         {
-            int candidate = NeighborIds[startIndex + i];
+            int candidate = NeighborIds[startIndex + (uint)i];
+            if ((uint)candidate >= nodeCount || candidate == currentParticleID)
+                continue;
             int simulatedCandidate = candidate;
 
             // Run full lookahead
             for (int hop = 0; hop < lookaheadDepth; hop++)
             {
-                int simStartIndex = simulatedCandidate * maxNeighbors;
-                int simNeighborCount = NeighborCounts[simulatedCandidate];
+                uint simStartIndex = (uint)simulatedCandidate * (uint)width;
+                int simNeighborCount = clamp(NeighborCounts[simulatedCandidate], 0, width);
                 
                 // Skip if this particle has no neighbors
                 if (simNeighborCount == 0)
@@ -481,12 +495,10 @@ shader FuseComputeVoronoiTracking {
                 float bestSimDistSq = Distances[simulatedCandidate];
                 int bestSimCandidate = simulatedCandidate;
 
-                for (uint j = 0; j < simNeighborCount; j++)
+                for (int j = 0; j < simNeighborCount; j++)
                 {
-                    int neighborCandidate = NeighborIds[simStartIndex + j];
-                    
-                    // Avoid self-references
-                    if (neighborCandidate == simulatedCandidate)
+                    int neighborCandidate = NeighborIds[simStartIndex + (uint)j];
+                    if ((uint)neighborCandidate >= nodeCount || neighborCandidate == simulatedCandidate)
                         continue;
                         
                     float neighborCandidateDistSq = Distances[neighborCandidate];
@@ -527,7 +539,16 @@ shader FuseComputeVoronoiTracking {
         RWStructuredBuffer<int> nextIDs
     ) {
         
-        // Get current particle's cost and next ID
+        if (neighborsPerParticleIn == 0) return;
+        uint width = min(neighborsPerParticleIn, (uint)64);
+        uint positionCount, idCount, costCount, nextCount, stride;
+        positions.GetDimensions(positionCount, stride);
+        neighborIDs.GetDimensions(idCount, stride);
+        pathCosts.GetDimensions(costCount, stride);
+        nextIDs.GetDimensions(nextCount, stride);
+        uint nodeCount = min(min(positionCount, costCount), min(nextCount, idCount / width));
+        if (particleID >= nodeCount) return;
+
         float currentCost = pathCosts[particleID];
         
         // Skip if this is a target (cost is already 0)
@@ -542,12 +563,11 @@ shader FuseComputeVoronoiTracking {
         int bestNextID = nextIDs[particleID];
         
         // Check all neighbors for a better path
-        for (uint n = 0; n < neighborsPerParticleIn; n++) {
-            uint neighborIndex = particleID * neighborsPerParticleIn + n;
+        for (uint n = 0; n < width; n++) {
+            uint neighborIndex = particleID * width + n;
             int neighborID = neighborIDs[neighborIndex];
 
-            // Bounds check for neighborID
-            if (neighborID < 0)
+            if ((uint)neighborID >= nodeCount)
                 continue;
                 
             // Get neighbor's cost and position
