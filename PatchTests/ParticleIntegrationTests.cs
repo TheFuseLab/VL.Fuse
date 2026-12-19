@@ -152,6 +152,51 @@ public class ParticleIntegrationTests
     private static XElement Source(XElement process, XElement target, string pin) =>
         Input(process, target, pin).Parent;
 
+    [TestCase("Particles", "Wander")]
+    [TestCase("Core", "NormScale")]
+    public void NormalizingAStationaryParticleUsesTheFiniteBranch(string module, string name)
+    {
+        var path = Path.Combine(TestContext.CurrentContext.TestDirectory, $"../../../../vl/Fuse.{module}.vl");
+        var process = XDocument.Load(path).Descendants("Node")
+            .Single(n => (string)n.Attribute("Name") == name).Element("Patch");
+        var normalize = process.Element("Canvas").Elements("Node").Single(n => Call(n) == "Normalize");
+        var used = process.Elements("Link").Select(l => l.Attribute("Ids").Value.Split(',')[0]).ToHashSet();
+        var outputs = normalize.Elements("Pin").Where(p => used.Contains((string)p.Attribute("Id")));
+        Assert.That(outputs.Select(p => (string)p.Attribute("Name")), Is.EqualTo(new[] { "NanSafe" }));
+    }
+
+    [TestCase("Reference Wander", 1, true)]
+    [TestCase("HowTo FlowFieldFollow", 1, false)]
+    [TestCase("HowTo Seek And Flee", 1, false)]
+    [TestCase("HowTo Set Probes", 1, true)]
+    [TestCase("HowTo Set Density Follow", 1, true)]
+    [TestCase("Example SlimeMold", 1, false)]
+    [TestCase("Example Wanderer Trails", 2, true)]
+    public void SteeringUsesDirectVelocityAndPreservesSpeedLimits(string example, int count, bool limited)
+    {
+        var path = Path.Combine(TestContext.CurrentContext.TestDirectory, $"../../../../help/Particles/Steering/{example}.vl");
+        var patch = XDocument.Load(path).Descendants("Node")
+            .Single(n => (string)n.Attribute("Name") == "Application").Element("Patch");
+        var nodes = patch.Element("Canvas").Elements("Node").ToArray();
+        Assert.That(nodes.Select(Call), Does.Not.Contain("SimulationStage"));
+        var stages = nodes.Where(n => Call(n) == "IntegrationStage").ToArray();
+        Assert.That(stages, Has.Length.EqualTo(count));
+        foreach (var stage in stages)
+        {
+            var mode = stage.Elements("Pin").Single(p => (string)p.Attribute("Name") == "Integration Mode");
+            Assert.That((string)mode.Attribute("DefaultValue"), Is.EqualTo("DirectVelocity"));
+            Assert.That(Input(patch, stage, "Integration Mode"), Is.Null);
+            Assert.That(Input(patch, stage, "Force"), Is.Null);
+        }
+        // The extra trail stage has no steering input of its own.
+        Assert.That(stages.Count(stage => Input(patch, stage, "Pre Integration") != null), Is.EqualTo(1));
+        if (!limited) return;
+
+        var clamp = nodes.Single(n => Call(n) == "Limit" && Input(patch, n, "MaxLength") != null);
+        Assert.That(Input(patch, clamp, "Input"), Is.Not.Null);
+        Assert.That(nodes.Any(n => Call(n) == "Set" && Input(patch, n, "The Source")?.Parent == clamp), Is.True);
+    }
+
     [Test]
     public void ComputeStagePublishesTheFrameDeltaOnEveryUpdate()
     {
@@ -177,8 +222,8 @@ public class ParticleIntegrationTests
     {
         var path = Path.Combine(TestContext.CurrentContext.TestDirectory, "../../../../help/Particles/Steering/HowTo Seek And Flee.vl");
         var patch = XDocument.Load(path).Descendants("Node").Single(n => (string)n.Attribute("Name") == "Application").Element("Patch");
-        var stage = patch.Element("Canvas").Elements("Node").Single(n => Call(n) == "SimulationStage");
-        var group = Source(patch, stage, "Input");
+        var stage = patch.Element("Canvas").Elements("Node").Single(n => Call(n) == "IntegrationStage");
+        var group = Source(patch, stage, "Pre Integration");
         var set = Source(patch, group, "Input");
         Assert.That(Call(set), Is.EqualTo("Set"));
         Assert.That(Call(Source(patch, set, "The Target")), Is.EqualTo("Velocity (Particle)"));
