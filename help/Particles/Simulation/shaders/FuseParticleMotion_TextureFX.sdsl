@@ -1,0 +1,11 @@
+[Category("Filter")]
+[Summary("Preview only. Keep the original texture connected to the simulation.")]
+shader FuseParticleMotion_TextureFX : FilterBase
+{
+    float4 Filter(float4 source)
+    {
+        // A signed zero maps to gray. The original signed texture drives the particles.
+        float2 flow = tanh(source.rg * 24.0);
+        return float4(0.5 + 0.5 * flow, 0.5, 1.0);
+    }
+};

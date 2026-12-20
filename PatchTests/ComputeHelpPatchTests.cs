@@ -87,6 +87,118 @@ public class ComputeHelpPatchTests
         Assert.That(result, Is.EqualTo(expected).Within(1e-5f));
     }
 
+    [TestCase("Compute System/Examples/Example Flow Lines For Optical Flow", "FuseLineMotion")]
+    [TestCase("Particles/Simulation/Example Use Optical Flow For Emission", "FuseParticleMotion")]
+    [TestCase("Particles/Simulation/Example Steer Particles with Optical Flow", "FuseParticleMotion")]
+    [TestCase("Particles/Simulation/HowTo Use Textures as VectorField", "FuseLandMask")]
+    [TestCase("Particles/Simulation/HowTo Use Textures as VectorField", "FuseOceanCurrent")]
+    public void TexturePreviewsOnlyFeedAViewer(string file, string filter)
+    {
+        var patch = Patch(file);
+        var nodes = patch.Element("Canvas").Elements("Node").ToArray();
+        var preview = nodes.Single(n => Call(n) == filter);
+        var source = Input(patch, preview, "Input");
+        if (filter.EndsWith("Motion"))
+        {
+            var flow = InputToPad(patch, source);
+            Assert.That(Call(flow.Parent), Is.EqualTo("ColorAndOpticalFlow"));
+            Assert.That((string)flow.Attribute("Name"), Is.EqualTo("Optical Flow Texture"));
+            Assert.That(patch.Descendants("Pad").Any(p =>
+                (string)p.Attribute("Comment") == "Output Format" &&
+                (string)p.Attribute("Value") == "R32G32B32A32_Float"), Is.True);
+        }
+        else
+        {
+            Assert.That(Call(source.Parent), Is.EqualTo("FileTexture"));
+            var consumer = filter == "FuseLandMask" ? "TextureIn (Fuse)" : "Texture2DVectorField";
+            Assert.That(Input(patch, nodes.Single(n => Call(n) == consumer), "Texture"), Is.SameAs(source));
+            Assert.That(Targets(patch, source), Has.Length.EqualTo(2));
+        }
+        AssertViewerOnly(patch, preview);
+    }
+
+    [TestCase("HowTo Use Collision", "4")]
+    [TestCase("HowTo Use ConformToSDF", "6.5")]
+    public void SdfPreviewRescalesOnlyTheViewer(string file, string scale)
+    {
+        var patch = Patch("Particles/Simulation/" + file);
+        var preview = patch.Descendants("Node").Single(n => (string)n.Attribute("Name") == "PreviewSDF").Element("Patch");
+        var nodes = preview.Element("Canvas").Elements("Node").ToArray();
+        var multiply = nodes.Single(n => Call(n) == "* (Scalar)");
+        var divide = nodes.Single(n => Call(n) == "/ (Scalar)");
+        var range = Input(preview, multiply, "Scalar");
+        Assert.That((string)range.Attribute("Value"), Is.EqualTo(scale));
+        Assert.That(Input(preview, divide, "Scalar"), Is.SameAs(range));
+        var invoke = Input(preview, divide, "Input").Parent;
+        Assert.That(Call(invoke), Is.EqualTo("Invoke (Fuse,1->1)"));
+        Assert.That(Input(preview, invoke, "Arg").Parent, Is.SameAs(multiply));
+        var taps = patch.Descendants("Node").Where(n => Call(n) == "PreviewSDF").ToArray();
+        Assert.That(taps, Has.Length.EqualTo(3));
+        foreach (var tap in taps)
+        {
+            var field = Input(patch, tap, "Field");
+            Assert.That(field.Name.LocalName, Is.EqualTo("Pin"));
+            Assert.That(Targets(patch, field), Has.Length.EqualTo(2));
+            AssertViewerOnly(patch, tap);
+        }
+    }
+
+    private static void AssertViewerOnly(XElement patch, XElement preview)
+    {
+        var output = preview.Elements("Pin").Single(p => (string)p.Attribute("Kind") == "OutputPin");
+        var id = Targets(patch, output).Single();
+        var viewer = patch.Descendants("Pad").Single(p => (string)p.Attribute("Id") == id);
+        Assert.That((string)viewer.Attribute("ShowValueBox"), Is.EqualTo("true"));
+        Assert.That(Targets(patch, viewer), Is.Empty);
+    }
+
+    private static XElement InputToPad(XElement patch, XElement pad)
+    {
+        var from = patch.Elements("Link").Select(w => w.Attribute("Ids").Value.Split(','))
+            .Single(w => w.Last() == pad.Attribute("Id").Value).First();
+        return patch.Descendants().Single(n => (string)n.Attribute("Id") == from);
+    }
+
+    private static string[] Targets(XElement patch, XElement source) =>
+        patch.Elements("Link").Select(w => w.Attribute("Ids").Value.Split(','))
+            .Where(w => w.First() == source.Attribute("Id").Value).Select(w => w.Last()).ToArray();
+
+    [TestCase("Compute System/Examples", "FuseLineMotion", 0f, 24f)]
+    [TestCase("Particles/Simulation", "FuseParticleMotion", 0f, 24f)]
+    [TestCase("Particles/Simulation", "FuseOceanCurrent", 0.5f, 10f)]
+    [TestCase("Particles/Simulation", "FuseLandMask", 0f, 0f)]
+    public void PreviewFiltersPreserveVectorSignsAndShowMaskCoverage(string folder, string name, float zero, float gain)
+    {
+        var path = Path.Combine(TestContext.CurrentContext.TestDirectory, "../../../../help", folder, "shaders", name + "_TextureFX.sdsl");
+        var source = File.ReadAllText(path);
+        Stride.Shaders.Parser.StrideShaderParser.Parse(source, Path.GetFileName(path));
+        var shader = source[source.IndexOf("float4 Filter")..source.LastIndexOf("};")] + """
+            StructuredBuffer<float4> src : register(t0);
+            RWStructuredBuffer<float4> dest : register(u0);
+            [numthreads(5,1,1)]
+            void main(uint3 id : SV_DispatchThreadID)
+            {
+                dest[id.x] = Filter(src[id.x]);
+            }
+            """;
+        const float delta = 0.01f;
+        float[] input = [
+            zero, zero, 0, 0, zero + delta, zero, 0, 1, zero - delta, zero, 0, 0.5f,
+            zero, zero + delta, 0, 0, zero, zero - delta, 0, 1
+        ];
+        var result = ShaderTestRunner.RunFloat4(shader, 5, input);
+        for (int i = 0; i < input.Length; i += 4)
+        {
+            for (int c = 0; c < 3; c++)
+            {
+                float expected = gain == 0 ? input[i + 3] :
+                    c == 2 ? 0.5f : 0.5f + 0.5f * System.MathF.Tanh((input[i + c] - zero) * gain);
+                Assert.That(result[i + c], Is.EqualTo(expected).Within(1e-5f));
+            }
+            Assert.That(result[i + 3], Is.EqualTo(1f));
+        }
+    }
+
     [TestCase("Reference CylindricalSliceRenderer")]
     [TestCase("Reference EquirectangularSliceRenderer")]
     public void PanoramaComparisonAlignsTheSeamAndComparesTheSameChannel(string example)

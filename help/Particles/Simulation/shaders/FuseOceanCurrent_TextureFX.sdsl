@@ -1,0 +1,11 @@
+[Category("Filter")]
+[Summary("Preview only. Keep the original texture connected to the simulation.")]
+shader FuseOceanCurrent_TextureFX : FilterBase
+{
+    float4 Filter(float4 source)
+    {
+        // The source is normalized data. Neutral currents are near half range.
+        float2 flow = tanh((source.rg - 0.5) * 10.0);
+        return float4(0.5 + 0.5 * flow, 0.5, 1.0);
+    }
+};
