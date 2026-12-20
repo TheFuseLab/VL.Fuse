@@ -25,6 +25,7 @@ if ($LASTEXITCODE) { throw 'NuGet pack failed' }
 $package = Join-Path $OutputDirectory "VL.Fuse.$Version.nupkg"
 $required = @(
     'buildTransitive/VL.Fuse.targets', 'VL.Fuse.vl', 'VL.Fuse.HDE.vl', 'README.md', 'LICENSE', 'help/Help.xml',
+    'docs/HelpPath.md', 'docs/Release-1.1.md',
     'lib/net10.0/Fuse.dll', 'lib/net10.0/Fuse.xml',
     'lib/net10.0/Fuse.Compute.dll', 'lib/net10.0/Fuse.Compute.xml',
     'lib/net10.0/Fuse.IO.dll', 'lib/net10.0/Fuse.IO.xml',

@@ -4,7 +4,7 @@
 
 ![VL.Fuse](https://raw.githubusercontent.com/TheFuseLab/VL.Fuse/1.0/documentation/fuse_banner.png)
 
-An open source library for visually programming on the GPU, built to enable rapid workflows and modular approaches to accelerated graphics, logic and computation. 
+VL.Fuse lets you build GPU programs visually in vvvv gamma. Patch shaders, particle simulations and image processing pipelines in VL.
 
 It is built for use in [vvvv gamma](https://visualprogramming.net/) and follows its "always runtime" model allowing for fast design and programming work with no build or compile process in between you and your results.
 
@@ -16,15 +16,19 @@ Here is the preview release presentation: [Release Presentation: FUSE](https://y
 
 ## Installing
 
-VL.Fuse 1.1 targets [vvvv gamma 8](https://vvvv.org/blog/2026/vvvv-gamma-8.0-release/) on Windows x64. Open the document's dependencies in gamma and search for `VL.Fuse` in the package manager. Enable prereleases to select a published 1.1 beta. Save the document with the package reference so gamma can restore it when the project is opened on another machine.
+Use [vvvv gamma 8.0](https://vvvv.org/blog/2026/vvvv-gamma-8.0-release/) on Windows x64 for VL.Fuse 1.1. Open the document dependencies, search for `VL.Fuse` and enable prereleases to see available release candidates. If you have a local package, add its folder as a NuGet source first. Select the intended version, save the document and reopen it to check the resolved version.
 
-For gamma 7.1, stay on the 1.0 series. To try the development version or build a local package, see [Contributing](https://github.com/TheFuseLab/VL.Fuse/blob/1.1/CONTRIBUTING.md).
+When upgrading from 1.0, work on a copy. Check external package references and any red pins before saving over existing work. In older graphs, check the texture input on Texture2DVectorField and the camera connection on OctreePlyCull. The installed package includes [release and upgrade notes](docs/Release-1.1.md).
+
+For gamma 7.1, keep the 1.0 version already working in your project. To try the development version or build a local package, see [Contributing](https://github.com/TheFuseLab/VL.Fuse/blob/1.1/CONTRIBUTING.md).
 
 ## Getting started
 
 Press <kbd>F1</kbd> in vvvv gamma and select **Learn** in the Help Browser. Search for `Rectangle` or `Stroke`. Under **Fuse → Signed Distance Fields**, open [Draw a Rectangle with Fill and Stroke (2D SDF)](help/Signed%20Distance%20Fields/HowTo%20Draw%20a%20Rectangle%20with%20Fill%20and%20Stroke%20%282D%20SDF%29.vl). Compare the mask, fill and outline on one canvas.
 
 [Explore more examples by task](docs/HelpPath.md), from reading shader values to combining distance fields and running a simulation.
+
+For compute work, search for `What is ComputeSystem` in Learn. Follow the stages from top to bottom. Then open `Write To Texture` for texture resources or `Fluid Introduction` for a 3D simulation.
 
 ## Supporters
 ### Development Partner

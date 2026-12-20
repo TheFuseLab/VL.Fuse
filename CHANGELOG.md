@@ -2,12 +2,16 @@
 
 All notable changes to the Fuse project will be documented in this file.
 
-## 1.1.0-beta.1 - Unreleased
+## 1.1.0-rc.2 - Unreleased
 
 Requires vvvv gamma 8.0 and .NET 10 on Windows x64. Keep gamma 7.1 projects on the 1.0 series.
 
+The second release candidate updates package documentation and metadata. The runtime changes below describe the 1.1 line. See the [migration guide](docs/Release-1.1.md) before upgrading an existing patch.
+
 ### Added
 
+- Typed ComputeStage variants for structured buffers and textures, native Fluid3D and DirectVelocity particle integration.
+- A task-based help index and 289 help patches in the package.
 - GPU-only loading for octree point clouds and support for BoxGrid projections.
 - A bundled MixinNodeFactory example that works without enabling project-wide shader discovery.
 
@@ -18,6 +22,8 @@ Requires vvvv gamma 8.0 and .NET 10 on Windows x64. Keep gamma 7.1 projects on t
 
 ### Fixed
 
+- Bounds checks for append, copy and neighborhood operations. Corrected SDF hit tests, volume depth limits, optical flow colors and tone mapping at black.
+- Restored legacy CheckObstacle and FluidOperator calls and corrected first-frame rendering in selected examples.
 - `StripEmitter` now keeps `StripId` and `StripBlend` nonnegative when the write position wraps around the first strip.
 - HowTo Render Line Strips with weights now sizes the particle buffer from `Strips` and `Strip Length` so both renderers use valid indices.
 - `UnitAxis` now defaults to +Y. To keep the previous +X result, set `Orientation` to `XPositive`. If a saved pin or IOBox contains the invalid name `Y_Positive`, select `YPositive` for +Y. A connected `AxisIndex` still takes precedence.
