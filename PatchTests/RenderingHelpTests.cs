@@ -13,6 +13,41 @@ public class RenderingHelpTests
     private static string Call(XElement node) => (string)node.Element(Property + "NodeReference")?
         .Elements("Choice").LastOrDefault()?.Attribute("Name");
 
+    [Test]
+    public void DrawShaderModesKeepSpriteScaleLocalAndFeedLineColorDirectly()
+    {
+        var doc = XElement.Load(Path.Combine(TestContext.CurrentContext.TestDirectory,
+            "../../../../help/Particles/Rendering/HowTo Render Particles With DrawShader.vl"));
+        var ids = doc.DescendantsAndSelf().Attributes("Id").ToDictionary(a => a.Value, a => a.Parent);
+        var links = doc.Descendants("Link").Select(w => w.Attribute("Ids").Value.Split(',')).ToArray();
+        Assert.That(links.SelectMany(w => w).Except(ids.Keys), Is.Empty);
+        XElement Node(string name) => doc.Descendants("Node").Single(n => Call(n) == name);
+        XElement Source(XElement node, string pin)
+        {
+            var id = node.Elements("Pin").Single(p => (string)p.Attribute("Name") == pin).Attribute("Id").Value;
+            var from = ids[links.Single(w => w[^1] == id)[0]];
+            return from.Name == "Pin" ? from.Parent : from;
+        }
+
+        var modes = Source(Node("BufferToRenderEntity"), "Draw Shader");
+        Assert.That(Call(modes), Is.EqualTo("Switch"));
+        Assert.That((string)Source(modes, "Index").Attribute("Value"), Is.EqualTo("1"));
+        string[] names = { "Point", "Sprite", "SphereImposter", "LineFromTo", "LineFromToWidth", "Box" };
+        for (var i = 0; i < names.Length; i++)
+            Assert.That(Call(Source(modes, i == 0 ? "Input" : $"Input {i + 1}")), Is.EqualTo(names[i] + " (Effect)"));
+
+        // A slot here can leave the line effect requesting a missing COLOR input on frame one.
+        var color = Source(Node("LineFromTo (Effect)"), "Color");
+        Assert.That(Call(color), Is.EqualTo("Switch"));
+        Assert.That((string)Source(color, "Index").Attribute("Comment"), Is.EqualTo("Sprite image"));
+        var size = Source(Node("Sprite (Effect)"), "Size");
+        Assert.That(Call(size), Is.EqualTo("* (Scalar)"));
+        Assert.That(Call(Source(size, "Input")), Is.EqualTo("Size (Particle)"));
+        Assert.That((string)Source(size, "Scalar").Attribute("Value"), Is.EqualTo("0.6"));
+        Assert.That((string)Source(Node("StructuredBufferResource"), "Element Count").Attribute("Value"),
+            Is.EqualTo("100000"));
+    }
+
     [TestCase("HowTo Use Instanced Renderer", "Instance count", "10000", "InstancedRenderer")]
     [TestCase("HowTo Render Sphere Imposters", "Max size", "0.03", "SphereImposter (MaterialExtension)")]
     [TestCase("Reference Use TextureRenderer", "Resolution scale", "1", "TextureRenderer")]
