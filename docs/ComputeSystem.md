@@ -475,13 +475,13 @@ section shows the interface for existing patches. F1 on `ComputeStage (Texture)`
 opens **HowTo Write To Texture**. F1 on `Fluid3D` opens **Explanation Fluid
 Introduction**.
 
-Earlier builds exposed two implementation details. Search patches for
-`Main.Pressure3D.CheckObstacle` and `Fuse.Simulation.Fluid.3D.Operators.FluidOperator`
-before upgrading. Both processes are now internal. A direct reference can
-fail to resolve. The internal fluid operator now passes `GridSpace (3D)` as
-a fourth argument to its update delegate. For custom operators, use the
-advanced `IFluidOperator` interface and its `Apply` operation. The solver
-handles pressure boundaries inside `Fluid3D`.
+Saved patches can still call `Main.Pressure3D.CheckObstacle` and
+`Fuse.Simulation.Fluid.3D.Operators.FluidOperator`. Both processes are marked
+obsolete. The former forwards to the solver's pressure boundary check.
+The latter keeps its three-argument update delegate for state, attribute
+and sampling position. For new custom operators, implement `IFluidOperator.Apply`
+to receive `Grid Space` as well. The solver handles pressure boundaries
+inside `Fluid3D`.
 
 ## Which examples use native stages?
 

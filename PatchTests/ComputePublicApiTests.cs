@@ -50,7 +50,7 @@ public class ComputePublicApiTests
     }
 
     [TestCase("Fuse.Particles.vl", "IntegrationPass", null)]
-    [TestCase("Fuse.Simulation.vl", "FluidOperator", null)]
+    [TestCase("Fuse.Simulation.vl", "FluidOperator (Grid Space)", null)]
     [TestCase("Fuse.Simulation.vl", "CheckObstacle", "Fuse.Simulation.Fluid.3D.Pressure3D")]
     public void ImplementationProcessesAreInternal(string file, string name, string category)
     {
@@ -60,6 +60,45 @@ public class ComputePublicApiTests
         Assert.That((string)node.Attribute("Aspects"), Is.EqualTo("Internal"));
         Assert.That((string)node.Element("Patch").Element("ProcessDefinition").Attribute("Aspects"),
             Is.EqualTo("Internal"));
+    }
+
+    [Test]
+    public void LegacyPressureCheckForwardsTheOriginalPinsToTheInternalSolver()
+    {
+        var doc = XElement.Load(Path.Combine(Root, "vl", "Fuse.Simulation.vl"));
+        var patch = doc.Descendants("Node").Single(n => (string)n.Attribute("Name") == "CheckObstacle" &&
+            (string)n.Attribute("Category") == "Main.Pressure3D").Element("Patch");
+        Assert.That((string)patch.Element("ProcessDefinition").Attribute("Aspects"), Is.EqualTo("Obsolete"));
+        var call = patch.Element("Canvas").Elements("Node").Single();
+        var reference = call.Element(Property + "NodeReference");
+        Assert.That((string)reference.Attribute("LastCategoryFullName"), Is.EqualTo("Fuse.Simulation.Fluid.3D.Pressure3D"));
+        Assert.That((string)reference.Elements("Choice").Last().Attribute("Name"), Is.EqualTo("CheckObstacle"));
+        var pins = patch.Elements("Patch").Single(q => (string)q.Attribute("Name") == "Update").Elements("Pin").ToArray();
+        Assert.That(pins.Select(q => (string)q.Attribute("Name")),
+            Is.EqualTo(new[] { "Obstacle", "Input", "Default", "Output", "Mask" }));
+        var edges = patch.Elements("Link").Select(q => ((string)q.Attribute("Ids")).Split(','))
+            .ToDictionary(ids => ids[0], ids => ids[^1]);
+        foreach (var pin in pins)
+        {
+            var inner = call.Elements("Pin").Single(q => (string)q.Attribute("Name") == (string)pin.Attribute("Name"));
+            var pair = (string)pin.Attribute("Kind") == "InputPin" ? (pin, inner) : (inner, pin);
+            Assert.That(edges[edges[(string)pair.Item1.Attribute("Id")]], Is.EqualTo((string)pair.Item2.Attribute("Id")));
+        }
+    }
+
+    [TestCase("FluidOperator", "Obsolete", 3)]
+    [TestCase("FluidOperator (Grid Space)", "Internal", 4)]
+    public void FluidOperatorPreservesTheSavedDelegateArity(string name, string aspect, int arity)
+    {
+        var doc = XElement.Load(Path.Combine(Root, "vl", "Fuse.Simulation.vl"));
+        var patch = doc.Descendants("Node").Single(n => (string)n.Attribute("Name") == name).Element("Patch");
+        Assert.That((string)patch.Element("ProcessDefinition").Attribute("Aspects"), Is.EqualTo(aspect));
+        var invoke = patch.Descendants(Property + "NodeReference").Single(r =>
+            (string)r.Attribute("LastCategoryFullName") == $"Primitive.Delegates.Delegate ({arity} -> 1)");
+        Assert.That(invoke.Parent.Elements("Pin").Count(p => ((string)p.Attribute("Name")).StartsWith("Arg ")),
+            Is.EqualTo(arity));
+        var update = patch.Elements("Patch").Single(q => (string)q.Attribute("Name") == "Update");
+        Assert.That(update.Elements("Pin").Select(q => (string)q.Attribute("Name")), Is.EqualTo(new[] { "Create", "Update" }));
     }
 
     [TestCase("Introduction/Explanation What is ComputeSystem", "ComputeSystem")]
