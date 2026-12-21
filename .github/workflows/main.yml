@@ -8,23 +8,32 @@ on:
         required: false
         type: string
       publish:
-        description: Publish the verified package to NuGet.org
+        description: Publish an existing verified build to NuGet.org
         required: true
         default: false
         type: boolean
+      source_run:
+        description: Successful build run ID from the same commit (publish only)
+        required: false
+        type: string
+      sha256:
+        description: Approved nupkg SHA-256 (publish only)
+        required: false
+        type: string
 
 permissions:
   contents: read
 
 jobs:
   package:
+    if: ${{ !inputs.publish }}
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           lfs: true
           persist-credentials: false
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: '10.0.x'
       - name: Run C# tests
@@ -33,16 +42,57 @@ jobs:
         env:
           PACKAGE_VERSION: ${{ inputs.version }}
         run: ./deployment/Pack.ps1 -Version $env:PACKAGE_VERSION
-      - uses: actions/upload-artifact@v4
+      - name: Identify the release artifact
+        run: |
+          $files = @(Get-ChildItem artifacts -File -Filter '*.nupkg')
+          if ($files.Count -ne 1) { throw 'Expected one package' }
+          $hash = (Get-FileHash -LiteralPath $files[0].FullName -Algorithm SHA256).Hash
+          "Run $env:GITHUB_RUN_ID / $env:GITHUB_SHA / $($files[0].Name) / SHA-256 $hash" >> $env:GITHUB_STEP_SUMMARY
+          Write-Host "Package SHA-256 $hash"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: VL.Fuse
           path: artifacts/*.nupkg
           if-no-files-found: error
           compression-level: 0
-      - name: Publish to NuGet.org
-        if: inputs.publish
+
+  publish:
+    if: inputs.publish
+    runs-on: windows-latest
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - name: Verify the selected build and download its package
+        id: artifact
         env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_RUN: ${{ inputs.source_run }}
+          EXPECTED_HASH: ${{ inputs.sha256 }}
+          PACKAGE_VERSION: ${{ inputs.version }}
+        run: |
+          if ($env:SOURCE_RUN -notmatch '^[0-9]+$' -or $env:EXPECTED_HASH -notmatch '^[0-9a-f]{64}$') {
+            throw 'Publishing requires the build run ID and the package SHA-256'
+          }
+          if ($env:PACKAGE_VERSION -cnotmatch '^\d+\.\d+\.\d+(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$') {
+            throw 'Publishing requires an explicit release version'
+          }
+          $run = gh api "repos/$env:GITHUB_REPOSITORY/actions/runs/$env:SOURCE_RUN" | ConvertFrom-Json
+          if ($LASTEXITCODE -or $run.conclusion -ne 'success' -or $run.head_sha -ne $env:GITHUB_SHA -or
+              $run.path -ne '.github/workflows/main.yml' -or $run.event -ne 'workflow_dispatch') {
+            throw 'Select a successful package workflow run on this exact commit'
+          }
+          gh run download $env:SOURCE_RUN --repo $env:GITHUB_REPOSITORY --name VL.Fuse --dir verified
+          if ($LASTEXITCODE) { throw 'Artifact download failed' }
+          $file = "verified/VL.Fuse.$env:PACKAGE_VERSION.nupkg"
+          if ((Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash -ne $env:EXPECTED_HASH) {
+            throw 'Package SHA-256 does not match the approved file'
+          }
+          "package=$file" >> $env:GITHUB_OUTPUT
+      - name: Publish to NuGet.org
+        env:
+          PACKAGE: ${{ steps.artifact.outputs.package }}
           NUGET_KEY: ${{ secrets.NUGET_KEY }}
         run: |
           if (!$env:NUGET_KEY) { throw 'NUGET_KEY is missing' }
-          dotnet nuget push "artifacts/*.nupkg" --api-key $env:NUGET_KEY --source https://api.nuget.org/v3/index.json
+          dotnet nuget push $env:PACKAGE --api-key $env:NUGET_KEY --source https://api.nuget.org/v3/index.json

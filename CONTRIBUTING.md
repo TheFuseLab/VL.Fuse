@@ -158,7 +158,9 @@ Run `pwsh -File deployment/Pack.ps1` from the repository root. The script builds
 
 For a clean install test, use a project outside the repository. Add the artifacts directory as a package source, reference the selected version of VL.Fuse and export a copy of the ValueNoise example with gamma 8. Check the output on a machine without the source checkout. Test rendering, FBX loading and font atlas generation before publishing.
 
-The manual GitHub workflow uploads the package as an artifact. Publishing to NuGet requires selecting the publish option and configuring the repository secret `NUGET_KEY`.
+Run `.github/workflows/main.yml` on the release branch with `publish=false`. Download the `VL.Fuse` artifact and verify the SHA-256 of the `.nupkg` against the run summary. The artifact ZIP has a different checksum.
+
+After verification, dispatch the same workflow on the same commit with `publish=true`, the explicit `version`, `source_run` (build run ID) and `sha256` (package checksum). This downloads the verified package and publishes that file using the repository secret `NUGET_KEY`. If the branch has moved, build and verify the new commit first. When the default branch has different workflow inputs, use `gh workflow run main.yml --ref <release-branch>` with a separate `-f name=value` for each input.
 
 ### Manual Testing
 
