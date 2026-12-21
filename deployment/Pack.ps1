@@ -46,6 +46,27 @@ try {
     foreach ($path in $required) {
         if (!$archive.GetEntry($path)) { throw "Missing package file $path" }
     }
+    # NuGet.org renders the README outside the repository. Check the packed files offline.
+    function Read-PackageText([string] $Name) {
+        $reader = [IO.StreamReader]::new($archive.GetEntry($Name).Open())
+        try { $reader.ReadToEnd() } finally { $reader.Dispose() }
+    }
+
+    $metadata = ([xml](Read-PackageText 'VL.Fuse.nuspec')).package.metadata
+    $licenseText = Read-PackageText 'LICENSE'
+    if ($metadata.license.type -cne 'expression' -or $metadata.license.InnerText -cne 'MIT' -or
+        $licenseText -cnotmatch '^MIT License\r?\n' -or
+        $licenseText.ReplaceLineEndings() -cne (Get-Content -LiteralPath "$root\LICENSE" -Raw).ReplaceLineEndings()) {
+        throw 'Expected the MIT license expression and the MIT license text'
+    }
+    if ($metadata.readme -cne 'README.md') { throw 'Expected README.md as the package readme' }
+    $html = (ConvertFrom-Markdown -InputObject (Read-PackageText 'README.md')).Html
+    foreach ($link in [regex]::Matches($html, '(?i)\b(?:href|src)="([^"]*)"')) {
+        $target = $link.Groups[1].Value
+        if ($target -notmatch '^https://[^/\s]+' -and $target -notmatch '^#.+') {
+            throw "Use an absolute HTTPS link or a section anchor in the package README: $target"
+        }
+    }
     Write-Host "Verified $($required.Count) files in $package"
 } finally {
     $archive.Dispose()
