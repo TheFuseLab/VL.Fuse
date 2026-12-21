@@ -72,6 +72,16 @@ Use the explicit group when a second stage depends on the first, as in
 [AttributeToBuffer](../help/Compute%20System/General/Reference%20AttributeToBuffer.vl).
 There the position write must run before the copy to the readback buffer.
 
+Leave unused stage pins empty. The runtime skips unconnected pins and stages
+without a graph. Direct stages for the same buffer form one group in pin order.
+A different buffer or an explicit group ends that run. Disabling a stage keeps
+its place in the sequence.
+
+Use **Compute Graph** to control when the bound stage runs. Put assignments
+to buffer and texture fields inside **ShaderNode**. The bound stage already
+contains its reads and stores. An extra field assignment in the surrounding
+region is rejected, including when **Write Attributes** is off.
+
 An explicit **Resource** takes precedence over the enclosing group. Disconnect
 it to use the group again. Switching resources invalidates the stage ticket,
 even if the buffers have identical dimensions. This switches which buffer

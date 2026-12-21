@@ -144,6 +144,101 @@ public class StructuredBufferStorageTests
     }
 
     [Test]
+    public void DirectStagesSkipEmptyPinsConsistentlyAndPreserveOrder()
+    {
+        using var app = new ConsoleAppHost(_ => new object(), state => state);
+        using var frame = app.MakeCurrent();
+        var c = new NodeSubContextFactory(NodeContext.CurrentRoot);
+        using var first = new StructuredBufferStorage(c.NextSubContext(), "First");
+        using var second = new StructuredBufferStorage(c.NextSubContext(), "Second");
+        using var runtime = new ComputeRuntime(_ => { }, _ => { });
+        var position = new StructuredBufferAttribute<Vector3>(c.NextSubContext(), "Position");
+        var age = new StructuredBufferAttribute<float>(c.NextSubContext(), "Age");
+        var size = new StructuredBufferAttribute<float>(c.NextSubContext(), "Size");
+        var writePosition = new AssignValue<Vector3>(c.NextSubContext(), position, new ConstantValue<Vector3>(Vector3.Zero));
+        var writeAge = new AssignValue<float>(c.NextSubContext(), age, new ConstantValue<float>(1f));
+        var writeSize = new AssignValue<float>(c.NextSubContext(), size, new ConstantValue<float>(2f));
+        var stage = new CreateStageSource();
+        stage.Update(first, writePosition, out var a1, out _, out _);
+        stage.Update(first, writeAge, out var a2, out _, out _);
+        stage.Update(first, null, out var aEmpty, out _, out _);
+        stage.Update(second, writeSize, out var b, out _, out _);
+        stage.Update(second, null, out var bEmpty, out _, out _);
+        Assert.That(aEmpty.Graph, Is.Null);
+        Assert.That(aEmpty.Resource, Is.SameAs(first));
+        Assert.That(bEmpty.Graph, Is.Null);
+        Assert.That(bEmpty.Resource, Is.SameAs(second));
+
+        string[] Fields(StructuredBufferStorage storage)
+        {
+            storage.GetBuffer(out var input, out _);
+            return input.Type.Ins.Select(m => m.Name).ToArray();
+        }
+        bool Run(int expected, params IComputeStageInput[] pins)
+        {
+            runtime.Update(pins.ToSpread(), out _, out var changed, out var count);
+            Assert.That(count, Is.EqualTo(expected));
+            return changed;
+        }
+
+        Assert.That(Run(1, a1, null, a2), Is.True);
+        Assert.That(runtime.HasPrepared(first), Is.True);
+        Assert.That(first.Stride, Is.EqualTo(16));
+        Assert.That(Fields(first), Is.EqualTo(new[] { "Position", "Age" }));
+        var generation = first.Generation;
+
+        Assert.That(Run(1, a1, a2), Is.False);
+        Assert.That(Run(1, a1, default(ComputeStageSource), a2), Is.False);
+        Assert.That(Run(1, a1, aEmpty, a2), Is.False);
+        Assert.That(Run(1, a1, bEmpty, a2), Is.False);
+        Assert.That(Run(1, null, aEmpty, a1, default(ComputeStageSource), bEmpty, a2, aEmpty, null), Is.False);
+        Assert.That(first.Generation, Is.EqualTo(generation));
+
+        Assert.That(Run(1, a2, default(ComputeStageSource), a1), Is.True);
+        Assert.That(first.Generation, Is.EqualTo(generation + 1));
+        Assert.That(Fields(first), Is.EqualTo(new[] { "Age", "Position" }));
+        Assert.That(Run(1, null, a2, aEmpty, a1, default(ComputeStageSource)), Is.False);
+
+        Assert.That(Run(2, null, a1, default(ComputeStageSource), a2, aEmpty, b, null), Is.True);
+        Assert.That(Fields(first), Is.EqualTo(new[] { "Position", "Age" }));
+        Assert.That(Fields(second), Is.EqualTo(new[] { "Size" }));
+        Assert.That(Run(2, a1, a2, b), Is.False);
+        Assert.That(Run(0, null, default(ComputeStageSource), aEmpty, bEmpty), Is.True);
+        Assert.That(runtime.PreparedBindings, Is.Null);
+        Assert.That(Run(0, null, aEmpty), Is.False);
+    }
+
+    [Test]
+    public void DirectStageGapsDoNotHideRealGroupBoundariesOrLoseRevisions()
+    {
+        using var app = new ConsoleAppHost(_ => new object(), state => state);
+        using var frame = app.MakeCurrent();
+        var c = new NodeSubContextFactory(NodeContext.CurrentRoot);
+        using var first = new StructuredBufferStorage(c.NextSubContext());
+        using var second = new StructuredBufferStorage(c.NextSubContext());
+        var age = new StructuredBufferAttribute<float>(c.NextSubContext(), "Age");
+        var write = new AssignValue<float>(c.NextSubContext(), age, new ConstantValue<float>(1));
+        new CreateStageSource().Update(first, write, out var a, out _, out _);
+        var b = a with { Resource = second };
+        using var sequence = new StageSequence();
+        IStageBindings Resolve(params IComputeStageInput[] pins) => sequence.Resolve(pins);
+        Assert.That(Resolve(a, null, a, b), Is.SameAs(sequence));
+        var revision = StageSequence.ReadRevision(sequence);
+        Assert.Throws<InvalidOperationException>(() => Resolve(a, null, b, default(ComputeStageSource), a));
+        Assert.Throws<InvalidOperationException>(() => Resolve(a, b with { Enabled = false }, a));
+        Assert.Throws<InvalidOperationException>(() => Resolve(a, b with { Resource = null }, a));
+        Assert.That(Resolve(a, a, b), Is.SameAs(sequence));
+        Assert.That(StageSequence.ReadRevision(sequence), Is.EqualTo(revision));
+        Assert.That(Resolve(a, b), Is.SameAs(sequence));
+        Assert.That(StageSequence.ReadRevision(sequence), Is.EqualTo(revision + 1));
+        Resolve(a);
+        using var group = new StructuredBufferBindings(c.NextSubContext());
+        group.Update(second, new[] { b }.ToSpread(), out var bindings, out _, out _, out _, out _);
+        Assert.Throws<InvalidOperationException>(() => Resolve(a, null, bindings, a));
+        Assert.That(Resolve(a, default(ComputeStageSource), a, bindings), Is.SameAs(sequence));
+    }
+
+    [Test]
     public void VertexSetupPublishesCommittedFieldsFromOneRecordBeforeSpriteExpansion()
     {
         using var app = new ConsoleAppHost(_ => new object(), state => state);

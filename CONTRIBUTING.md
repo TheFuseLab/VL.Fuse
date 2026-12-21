@@ -15,7 +15,7 @@ Thank you for your interest in contributing to VL.Fuse! This guide will help you
 
 1. Clone the repository:
    ```bash
-   git clone https://github.com/TheFuseLab/VL.Fuse.git
+   git clone --branch 1.1 https://github.com/TheFuseLab/VL.Fuse.git
    cd VL.Fuse
    ```
 
@@ -25,7 +25,8 @@ Thank you for your interest in contributing to VL.Fuse! This guide will help you
    dotnet build src/Fuse/Fuse.sln -c Release
    ```
 
-3. Open vvvv gamma and reference the local VL.Fuse package
+3. Open vvvv gamma 8 and reference the local VL.Fuse package. Check which copy gamma resolved before editing a help patch. Keep the checkout and the installed NuGet package in separate test projects.
+4. To reproduce a release, check out its published tag before building. For export tests, use the packed NuGet version in a project outside the checkout. Verify the FBX loader and the font atlas tool on the target machine.
 
 ## How to Contribute
 

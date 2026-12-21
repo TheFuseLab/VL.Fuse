@@ -16,6 +16,7 @@ internal sealed class StageSequence : IStageBindings, IStageRevision, IDisposabl
     private readonly List<int> _revisions = new();
     private readonly List<StructuredBufferBindings> _owned = new();
     private readonly List<ComputeStageSource> _direct = new();
+    private readonly HashSet<StructuredBufferStorage> _seen = new(ReferenceEqualityComparer.Instance);
     private int _revision;
     void IStageRevision.GetRevision(out int revision) => revision = _revision;
 
@@ -30,42 +31,43 @@ internal sealed class StageSequence : IStageBindings, IStageRevision, IDisposabl
 
     internal IStageBindings Resolve(ReadOnlySpan<IComputeStageInput> inputs)
     {
+        ValidateAndDetach(inputs);
         int count = 0;
         bool changed = false;
-        // Release detached resources before an input changes order or owner.
-        for (var i = _owned.Count - 1; i >= 0; --i)
-        {
-            var group = _owned[i];
-            if (group.Resource != null && Uses(inputs, group.Resource)) continue;
-            group.Dispose();
-            _owned.RemoveAt(i);
-        }
-
         for (var i = 0; i < inputs.Length; ++i)
         {
-            if (inputs[i] == null) continue;
+            var input = inputs[i];
+            if (IsEmpty(input)) continue;
             IStageBindings binding;
-            if (inputs[i] is ComputeStageSource source)
+            if (input is ComputeStageSource source)
             {
-                if (source.Graph == null) continue;
-                var resource = source.Resource ??
-                    throw new InvalidOperationException("Connect Resource on ComputeStage or use Group (ComputeStage).");
+                var resource = source.Resource;
                 _direct.Clear();
-                _direct.Add(source);
-                while (i + 1 < inputs.Length && inputs[i + 1] is ComputeStageSource next &&
-                    ReferenceEquals(next.Resource, resource))
+                try
                 {
-                    _direct.Add(next);
-                    i++;
+                    _direct.Add(source);
+                    while (i + 1 < inputs.Length)
+                    {
+                        var nextInput = inputs[i + 1];
+                        if (IsEmpty(nextInput))
+                        {
+                            i++;
+                            continue;
+                        }
+                        if (nextInput is not ComputeStageSource next || !ReferenceEquals(next.Resource, resource))
+                            break;
+                        _direct.Add(next);
+                        i++;
+                    }
+                    var group = FindGroup(resource);
+                    group.UpdateSources(resource, CollectionsMarshal.AsSpan(_direct), out binding, out _, out _, out _, out _);
                 }
-                var group = FindGroup(resource);
-                if (_groups.IndexOf(group, 0, count) >= 0)
-                    throw new InvalidOperationException("Keep direct stages for the same buffer on adjacent pins.");
-                group.UpdateSources(resource, CollectionsMarshal.AsSpan(_direct), out binding, out _, out _, out _, out _);
-                _direct.Clear();
+                finally
+                {
+                    _direct.Clear();
+                }
             }
-            else binding = inputs[i] as IStageBindings ??
-                throw new NotSupportedException("Expected a stage group or ComputeStage.");
+            else binding = (IStageBindings)input;
 
             var revision = ReadRevision(binding);
             if (count == _groups.Count)
@@ -92,13 +94,47 @@ internal sealed class StageSequence : IStageBindings, IStageRevision, IDisposabl
         return count switch { 0 => null, 1 => _groups[0], _ => this };
     }
 
-    private static bool Uses(ReadOnlySpan<IComputeStageInput> inputs, StructuredBufferStorage resource)
+    // Validate before changing a binding. A failed A/B/A update must not leave the
+    // previous A group truncated or silently consume its revision on the next update.
+    private void ValidateAndDetach(ReadOnlySpan<IComputeStageInput> inputs)
     {
-        foreach (var input in inputs)
-            if (input is ComputeStageSource { Graph: not null } source && ReferenceEquals(source.Resource, resource))
-                return true;
-        return false;
+        try
+        {
+            StructuredBufferStorage current = null;
+            foreach (var input in inputs)
+            {
+                if (IsEmpty(input)) continue;
+                if (input is IStageBindings)
+                {
+                    current = null;
+                    continue;
+                }
+                if (input is not ComputeStageSource source)
+                    throw new NotSupportedException("Expected a stage group or ComputeStage.");
+                var resource = source.Resource ??
+                    throw new InvalidOperationException("Connect Resource on ComputeStage or use Group (ComputeStage).");
+                if (!ReferenceEquals(current, resource) && !_seen.Add(resource))
+                    throw new InvalidOperationException("Keep direct stages for the same buffer on adjacent pins.");
+                current = resource;
+            }
+
+            // Release detached resources before an input changes order or owner.
+            for (var i = _owned.Count - 1; i >= 0; --i)
+            {
+                var group = _owned[i];
+                if (group.Resource != null && _seen.Contains(group.Resource)) continue;
+                group.Dispose();
+                _owned.RemoveAt(i);
+            }
+        }
+        finally
+        {
+            _seen.Clear();
+        }
     }
+
+    private static bool IsEmpty(IComputeStageInput input) =>
+        input == null || input is ComputeStageSource { Graph: null };
 
     private StructuredBufferBindings FindGroup(StructuredBufferStorage resource)
     {
@@ -122,6 +158,7 @@ internal sealed class StageSequence : IStageBindings, IStageRevision, IDisposabl
         foreach (var group in _owned) group.Dispose();
         _owned.Clear();
         _direct.Clear();
+        _seen.Clear();
         _groups.Clear();
         _revisions.Clear();
     }

@@ -4,7 +4,10 @@ Use gamma 8.0 on Windows x64. Keep a working copy of the old project, its assets
 
 ## What changed
 
-- **RC2** adds these notes and the [help index](HelpPath.md) to the package and updates the package description and README. It retains the runtime and examples from the internal RC1 build.
+- **RC3** skips empty stage pins between direct stages for the same buffer. Keep stages for that buffer together. A disabled stage with a graph or an explicit group still occupies its place in the sequence.
+- A **Compute Graph** region can wrap a stage in a condition. Assign resource fields inside **ShaderNode**. A field assignment outside the bound stage now reports the field name. Earlier builds could change a local value without storing it in the buffer or texture.
+
+- The package includes a [help index](HelpPath.md) with search terms for the examples in Learn.
 - ComputeSystem keeps the optional AttributeValues input, typed output, Enabled switch and external scheduling option. Use ComputeStage (StructuredBuffer) for indexed buffers and ComputeStage (Texture) for images and volumes.
 - For a fluid simulation, open **Explanation Fluid Introduction** in Learn, then **Example Glowing Fluid**. Use **Example Dissolve Particles Spheres** to follow the velocity into the particle system.
 - IntegrationStage defaults to EulerAccel. Use DirectVelocity when your graph supplies velocity directly. Set any speed limit upstream and leave Force open to preserve that velocity. Position advances by velocity times the step duration. The mode uses index 3.
@@ -13,10 +16,12 @@ Use gamma 8.0 on Windows x64. Keep a working copy of the old project, its assets
 
 ## Upgrade a project copy
 
-1. Open a copy in gamma 8. Select the intended VL.Fuse 1.1 prerelease in the document dependencies. Avoid having a source checkout and an installed package compete for the same name.
-2. Resolve additional packages first. For older examples using VL.Addons or VL.OpenEXR, the tested gamma 8 versions were 0.5.4 and 1.0.1 respectively. Check the actual nodes in your project before removing a reference. A direct reference to a local VL file or a C# project requires its own migration.
+1. Open a copy in gamma 8. Select the intended VL.Fuse 1.1 version in the document dependencies. Avoid having a source checkout and an installed package compete for the same name.
+2. Resolve additional packages first. For examples that explicitly reference VL.Addons or VL.OpenEXR, the tested gamma 8 versions were 0.5.4 and 1.0.1 respectively. Check the actual nodes in your project before removing a reference. A direct reference to a local VL file or a C# project requires its own migration.
 3. Inspect unresolved nodes and pins. Check the cases below before reconnecting wires. Compare the output, including any default values on unconnected pins.
 4. Save the copy, close it and reopen it. Verify the resolved package version, check the image after startup and exercise the controls that matter to your project.
+
+Before changing a project with an older integration node, compare it with **Reference Integration**. Check travel distance, age and the speed limit with the same time step. If you supply velocity directly, check the instructions for DirectVelocity above. Avoid advancing age twice.
 
 ### Known differences in older graphs
 

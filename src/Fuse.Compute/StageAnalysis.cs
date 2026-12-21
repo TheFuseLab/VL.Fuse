@@ -98,6 +98,11 @@ internal sealed class StageAnalysis<TField> where TField : class, IAttribute
         output.PreOrderVisit(visitor, new HashSet<AbstractShaderNode>(ReferenceEqualityComparer.Instance) { input });
         if (!visitor.Renderers.IsEmpty)
             throw new NotSupportedException("Declare renderer callbacks in ShaderNode before wrapping the Compute Graph.");
+        // Stores already belong to the bound input. A wrapper assignment would only
+        // change a local copy, even when it targets the very same field instance.
+        foreach (var field in visitor.Writes)
+            if (field is IStructuredField or ITextureAttribute)
+                throw new NotSupportedException($"Assign '{field.Name}' in ShaderNode, outside the Compute Graph wrapper.");
         foreach (var attribute in visitor.Globals)
             if (!_globals.Any(existing => ReferenceEquals(existing, attribute)))
                 BindGlobal(attribute, scope, contexts, size, write);

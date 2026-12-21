@@ -2,6 +2,7 @@ using System;
 using System.Threading;
 using Fuse;
 using Fuse.compute;
+using Fuse.ComputeSystem;
 using NUnit.Framework;
 using Stride.Core.Mathematics;
 using VL.App.ConsoleHost;
@@ -195,6 +196,90 @@ public class DispatchDomainTests
         region.Wrap = _ => null;
         Assert.Throws<InvalidOperationException>(() => Compile());
         Assert.That(age.InputAbstract, Is.SameAs(original));
+    }
+
+    private static ShaderNode<GpuVoid> WithLocalWrite(NodeSubContextFactory c, ShaderNode<GpuVoid> input)
+    {
+        var local = new DeclareValue<float>(c.NextSubContext(), new ConstantValue<float>(0));
+        var assign = new AssignValue<float>(c.NextSubContext(), local, new ConstantValue<float>(23));
+        return new Group(c.NextSubContext(), [local, assign, input]);
+    }
+
+    [TestCase(true, true)]
+    [TestCase(true, false)]
+    [TestCase(false, true)]
+    [TestCase(false, false)]
+    public void WrapperCannotWriteStructuredFieldsOutsideTheStage(bool before, bool writeAttributes)
+    {
+        using var app = new ConsoleAppHost(_ => new object(), state => state);
+        using var frame = app.MakeCurrent();
+        var c = new NodeSubContextFactory(NodeContext.CurrentRoot);
+        var age = new StructuredBufferAttribute<float>(c.NextSubContext(), "Age");
+        var layout = new DynamicStruct<GpuStruct>(c.NextSubContext(), [age], "Particle", new GpuStruct());
+        var buffer = new BufferInput<GpuStruct>(c.NextSubContext(), new BufferTypeTracker<GpuStruct>(layout), layout);
+        var original = age.InputAbstract;
+        var fields = new StructuredFields(new Group(c.NextSubContext(), [age]));
+        var region = new Region();
+        string Compile() => fields.Bind(c.NextSubContext(), buffer, 37, graph => graph.BuildSourceCode(),
+            writeAttributes: writeAttributes, region: region);
+
+        region.Wrap = input =>
+        {
+            var write = new AssignValue<float>(c.NextSubContext(), age, new ConstantValue<float>(17));
+            return before ? new Group(c.NextSubContext(), [write, input]) : new Group(c.NextSubContext(), [input, write]);
+        };
+        Assert.That(() => Compile(), Throws.TypeOf<NotSupportedException>()
+            .With.Message.Contains("Age").And.Message.Contains("ShaderNode"));
+        Assert.That(age.InputAbstract, Is.SameAs(original));
+
+        // The same assignment inside the stage is legal. Only Write Attributes controls the store.
+        region.Wrap = input => WithLocalWrite(c, input);
+        fields = new StructuredFields(new AssignValue<float>(c.NextSubContext(), age, new ConstantValue<float>(17)));
+        var code = Compile();
+        Assert.That(code, Does.Contain("= 17;").And.Contain("= 23;"));
+        Assert.That(code.Split(buffer.ID + "["), Has.Length.EqualTo(writeAttributes ? 3 : 2));
+        Assert.That(age.InputAbstract, Is.SameAs(original));
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public void WrapperCannotWriteTextureFieldsOutsideTheStage(bool writeAttributes)
+    {
+        using var app = new ConsoleAppHost(_ => new object(), state => state);
+        using var frame = app.MakeCurrent();
+        var c = new NodeSubContextFactory(NodeContext.CurrentRoot);
+        using var device = Stride.Graphics.GraphicsDevice.New();
+        using var texture = Stride.Graphics.Texture.New2D(device, 8, 8, Stride.Graphics.PixelFormat.R32_Float);
+        var host = new ReadHost(texture);
+        var field = new TextureAttribute<float>(c.NextSubContext(), "Density", false);
+        var original = field.InputAbstract;
+        var region = new Region();
+        var fields = new TextureFields(new ComputeStageSource(new Group(c.NextSubContext(), [field]), "Read", true)
+            { WriteAttributes = writeAttributes, Region = region });
+        region.Wrap = input => new Group(c.NextSubContext(), [input,
+            new AssignValue<float>(c.NextSubContext(), field, new ConstantValue<float>(17))]);
+        var compiled = false;
+        void Bind() => fields.Bind(c.NextSubContext(), host, (_, _) => compiled = true);
+        try
+        {
+            Assert.That(Bind, Throws.TypeOf<NotSupportedException>()
+                .With.Message.Contains("Density").And.Message.Contains("ShaderNode"));
+            Assert.That(compiled, Is.False);
+            Assert.That(field.InputAbstract, Is.SameAs(original));
+            region.Wrap = input => WithLocalWrite(c, input);
+            Bind();
+            Assert.That(compiled, Is.True);
+        }
+        finally { fields.Release(); }
+    }
+
+    private sealed class ReadHost(Stride.Graphics.Texture resource) : ITextureStageHost
+    {
+        public void GetTexture(string key, out Stride.Graphics.Texture texture) => texture = resource;
+        public void GetTexturePartner(string key, out Stride.Graphics.Texture texture) => texture = null;
+        public void NextTicket(out int ticket) => ticket = 1;
+        public void DeclareField(IAttribute field) { }
+        public void SwapTextures(string key) => throw new InvalidOperationException();
     }
 
     private sealed class LaneGuard(NodeContext context) : ShaderNode<GpuVoid>(context, "guard")
