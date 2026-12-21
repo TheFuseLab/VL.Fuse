@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: Release version (defaults to the nuspec version)
+        description: Release version (required for login checks and publishing)
         required: false
         type: string
       publish:
@@ -12,12 +12,17 @@ on:
         required: true
         default: false
         type: boolean
+      check_login:
+        description: Verify the build and test Trusted Publishing without uploading (overrides publish)
+        required: false
+        default: false
+        type: boolean
       source_run:
-        description: Successful build run ID from the same commit (publish only)
+        description: Successful build run ID from the same commit (login check or publish)
         required: false
         type: string
       sha256:
-        description: Approved nupkg SHA-256 (publish only)
+        description: Approved nupkg SHA-256 (login check or publish)
         required: false
         type: string
 
@@ -26,7 +31,7 @@ permissions:
 
 jobs:
   package:
-    if: ${{ !inputs.publish }}
+    if: ${{ !inputs.publish && !inputs.check_login }}
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -57,10 +62,13 @@ jobs:
           compression-level: 0
 
   publish:
-    if: inputs.publish
+    name: ${{ inputs.check_login && 'Check NuGet login without pushing' || 'Publish verified package' }}
+    if: inputs.publish || inputs.check_login
+    environment: nuget
     runs-on: windows-latest
     permissions:
       actions: read
+      id-token: write
       contents: read
     steps:
       - name: Verify the selected build and download its package
@@ -72,10 +80,10 @@ jobs:
           PACKAGE_VERSION: ${{ inputs.version }}
         run: |
           if ($env:SOURCE_RUN -notmatch '^[0-9]+$' -or $env:EXPECTED_HASH -notmatch '^[0-9a-f]{64}$') {
-            throw 'Publishing requires the build run ID and the package SHA-256'
+            throw 'Verification requires the build run ID and the package SHA-256'
           }
           if ($env:PACKAGE_VERSION -cnotmatch '^\d+\.\d+\.\d+(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$') {
-            throw 'Publishing requires an explicit release version'
+            throw 'Verification requires an explicit release version'
           }
           $run = gh api "repos/$env:GITHUB_REPOSITORY/actions/runs/$env:SOURCE_RUN" | ConvertFrom-Json
           if ($LASTEXITCODE -or $run.conclusion -ne 'success' -or $run.head_sha -ne $env:GITHUB_SHA -or
@@ -89,10 +97,20 @@ jobs:
             throw 'Package SHA-256 does not match the approved file'
           }
           "package=$file" >> $env:GITHUB_OUTPUT
+      - name: Sign in to NuGet with GitHub OIDC
+        id: login
+        uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1.2.0
+        with:
+          user: ${{ vars.NUGET_USER }}
+      - name: Verify the temporary NuGet credential
+        env:
+          NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:NUGET_API_KEY)) { throw 'NuGet did not issue a temporary API key' }
       - name: Publish to NuGet.org
+        if: inputs.publish && !inputs.check_login
         env:
           PACKAGE: ${{ steps.artifact.outputs.package }}
-          NUGET_KEY: ${{ secrets.NUGET_KEY }}
+          NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
         run: |
-          if (!$env:NUGET_KEY) { throw 'NUGET_KEY is missing' }
-          dotnet nuget push $env:PACKAGE --api-key $env:NUGET_KEY --source https://api.nuget.org/v3/index.json
+          dotnet nuget push $env:PACKAGE --api-key $env:NUGET_API_KEY --source https://api.nuget.org/v3/index.json

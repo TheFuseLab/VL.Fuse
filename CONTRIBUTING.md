@@ -160,7 +160,18 @@ For a clean install test, use a project outside the repository. Add the artifact
 
 Run `.github/workflows/main.yml` on the release branch with `publish=false`. Download the `VL.Fuse` artifact and verify the SHA-256 of the `.nupkg` against the run summary. The artifact ZIP has a different checksum.
 
-After verification, dispatch the same workflow on the same commit with `publish=true`, the explicit `version`, `source_run` (build run ID) and `sha256` (package checksum). This downloads the verified package and publishes that file using the repository secret `NUGET_KEY`. If the branch has moved, build and verify the new commit first. When the default branch has different workflow inputs, use `gh workflow run main.yml --ref <release-branch>` with a separate `-f name=value` for each input.
+### Trusted Publishing
+
+The `nuget` environment must allow the release branch. Set its `NUGET_USER` variable to the NuGet profile name that owns the policy. Configure [NuGet Trusted Publishing](https://www.nuget.org/account/trustedpublishing) for repository `TheFuseLab/VL.Fuse`, workflow file `main.yml` and environment `nuget`. Limit the policy to new versions of `VL.Fuse`. Only the publish job requests a short-lived credential through GitHub OIDC.
+
+Use the same commit, explicit version, successful build run ID and SHA-256 of the downloaded `.nupkg` for both operations. If the branch moves, build and verify the new commit first. Select the release branch explicitly because the default branch can have different inputs.
+
+1. Test the login with `check_login=true` and `publish=false`. This verifies the artifact and requests a temporary key. It skips the push even if both flags are set. A successful login does not test the package's write permission.
+2. To release the verified file, dispatch again with `publish=true` and `check_login=false`. This uses the same artifact without rebuilding it.
+
+```sh
+gh workflow run main.yml --ref "$RELEASE_BRANCH" -f version="$VERSION" -f source_run="$BUILD_ID" -f sha256="$SHA256" -f check_login=true -f publish=false
+```
 
 ### Manual Testing
 
