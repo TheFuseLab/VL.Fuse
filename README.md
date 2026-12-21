@@ -22,6 +22,19 @@ Press **F1**, select **Learn** and search for `Stroke`. Under **Fuse → Signed 
 
 [Explore all 289 help patches by task](https://github.com/TheFuseLab/VL.Fuse/blob/b1a2e92d59f33c62941b78fc229f4d98d3f2f68a/docs/HelpPath.md). The index is also installed as `docs/HelpPath.md`. For compute, search for `What is ComputeSystem` in Learn and follow the stages from top to bottom. Try `Write To Texture` for texture resources or `Fluid Introduction` for a 3D simulation.
 
+## Export a help patch with its files
+
+In gamma 8, use **F10** and select **Relative to output**. Gamma keeps asset paths relative to the executable. Moving just the EXE folder can leave a patch without its textures or models.
+
+In PowerShell 7, start in the installed package folder. Supply the original help patch and the directory containing the exported EXE. Choose a new destination outside the export.
+
+```powershell
+$name = 'HowTo Render Particles With DrawShader'
+./tools/New-HelpBundle.ps1 -Patch "help/Particles/Rendering/$name.vl" -ExportDirectory "D:/Exports/$name/$name" -Destination "D:/Shows/Particles"
+```
+
+Move the **whole destination folder**. Start the EXE at the path printed by the script. It preserves the layout of the example and copies its static resource files and shared library assets. Add any paths you set dynamically yourself. In a source checkout the script is under `deployment`.
+
 ## Upgrade from 1.0
 
 Work on a copy. Check external package references and unresolved pins, especially the texture input on `Texture2DVectorField` and the camera connection on `OctreePlyCull`. The [release and upgrade notes](https://github.com/TheFuseLab/VL.Fuse/blob/b1a2e92d59f33c62941b78fc229f4d98d3f2f68a/docs/Release-1.1.md) include migration examples and known pin changes. You can also read them offline in `docs/Release-1.1.md`.

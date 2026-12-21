@@ -160,6 +160,12 @@ For a clean install test, use a project outside the repository. Add the artifact
 
 Run `.github/workflows/main.yml` on the release branch with `publish=false`. Download the `VL.Fuse` artifact and verify the SHA-256 of the `.nupkg` against the run summary. The artifact ZIP has a different checksum.
 
+### Check help exports
+
+Run `pwsh -File PatchTests/Test-HelpBundle.ps1` to exercise the copy step and check the resource paths of the help collection. Run `./deployment/New-HelpBundle.ps1 -Audit` for one row per patch. The Files column counts distinct files referenced directly, including files in directory inputs. Shared library resources are checked separately.
+
+For a real export follow the README with the matching package version. Move the entire bundle away from the inputs before starting the executable. In the DrawShader particle example look for moving colored particles. The application can start with a nearly black window when `resources/textures/thuglee-03.jpg` is missing.
+
 ### Trusted Publishing
 
 The `nuget` environment must allow the release branch. Set its `NUGET_USER` variable to the NuGet profile name that owns the policy. Configure [NuGet Trusted Publishing](https://www.nuget.org/account/trustedpublishing) for repository `TheFuseLab/VL.Fuse`, workflow file `main.yml` and environment `nuget`. Limit the policy to new versions of `VL.Fuse`. Only the publish job requests a short-lived credential through GitHub OIDC.

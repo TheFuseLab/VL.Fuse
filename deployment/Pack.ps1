@@ -14,6 +14,9 @@ if ($Version -cnotmatch '^\d+\.\d+\.\d+(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$') {
     throw "Invalid release version $Version"
 }
 
+$examples = @(& "$PSScriptRoot/New-HelpBundle.ps1" -Audit)
+Write-Host "Checked resource paths in $($examples.Count) help patches"
+
 foreach ($project in 'Fuse', 'Fuse.IO', 'Fuse.Compute') {
     dotnet build "$root\src\$project\$project.csproj" --configuration Release
     if ($LASTEXITCODE) { throw "Build failed for $project" }
@@ -25,7 +28,7 @@ if ($LASTEXITCODE) { throw 'NuGet pack failed' }
 $package = Join-Path $OutputDirectory "VL.Fuse.$Version.nupkg"
 $required = @(
     'buildTransitive/VL.Fuse.targets', 'VL.Fuse.vl', 'VL.Fuse.HDE.vl', 'README.md', 'LICENSE', 'help/Help.xml',
-    'docs/HelpPath.md', 'docs/Release-1.1.md',
+    'docs/HelpPath.md', 'docs/Release-1.1.md', 'tools/New-HelpBundle.ps1',
     'lib/net10.0/Fuse.dll', 'lib/net10.0/Fuse.xml',
     'lib/net10.0/Fuse.Compute.dll', 'lib/net10.0/Fuse.Compute.xml',
     'lib/net10.0/Fuse.IO.dll', 'lib/net10.0/Fuse.IO.xml',
