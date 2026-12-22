@@ -39,7 +39,7 @@ Move the **whole destination folder**. Start the EXE at the path printed by the 
 
 ## Upgrade from 1.0
 
-Work on a copy. Check external package references and unresolved pins, especially the texture input on `Texture2DVectorField` and the camera connection on `OctreePlyCull`. The [release and upgrade notes](https://github.com/TheFuseLab/VL.Fuse/blob/b1a2e92d59f33c62941b78fc229f4d98d3f2f68a/docs/Release-1.1.md) include migration examples and known pin changes. You can also read them offline in `docs/Release-1.1.md`.
+Work on a copy. Check external package references and unresolved pins, especially the texture input on `Texture2DVectorField` and the camera connection on `OctreePlyCull`. The [release and upgrade notes](https://github.com/TheFuseLab/VL.Fuse/blob/e5c89080da30b2bbda93b9227580f978b0fbb577/docs/Release-1.1.md) include migration examples and known pin changes. You can also read them offline in `docs/Release-1.1.md`.
 
 ## License and community
 
