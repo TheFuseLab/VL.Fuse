@@ -20,7 +20,13 @@ Testing a local build? Add the folder containing the `.nupkg` as a package sourc
 
 Press **F1**, select **Learn** and search for `Stroke`. Under **Fuse → Signed Distance Fields**, open **Draw a Rectangle with Fill and Stroke (2D SDF)**. Compare the mask, fill and outline on the same canvas. [View the patch source on GitHub](https://github.com/TheFuseLab/VL.Fuse/blob/b1a2e92d59f33c62941b78fc229f4d98d3f2f68a/help/Signed%20Distance%20Fields/HowTo%20Draw%20a%20Rectangle%20with%20Fill%20and%20Stroke%20%282D%20SDF%29.vl).
 
-[Explore all 289 help patches by task](https://github.com/TheFuseLab/VL.Fuse/blob/b1a2e92d59f33c62941b78fc229f4d98d3f2f68a/docs/HelpPath.md). The index is also installed as `docs/HelpPath.md`. For compute, search for `What is ComputeSystem` in Learn and follow the stages from top to bottom. Try `Write To Texture` for texture resources or `Fluid Introduction` for a 3D simulation.
+Change **Width** from `0.06` to `0.12`. The cyan outline gets thicker. Why does the texture stay magenta? [Trace the fill and outline branches](https://github.com/TheFuseLab/VL.Fuse/blob/29513b7c97b55732eb5d04b40c03b6da645887f9/docs/guide/DistanceFields.md), then restore `0.06`.
+
+## Learn Fuse
+
+- [Read the illustrated guide](https://github.com/TheFuseLab/VL.Fuse/blob/29513b7c97b55732eb5d04b40c03b6da645887f9/docs/README.md) to follow a shader expression, update a buffer or couple particles to a 3D fluid. In a source checkout, start at `docs/README.md`.
+- [Find examples by node](https://github.com/TheFuseLab/VL.Fuse/blob/29513b7c97b55732eb5d04b40c03b6da645887f9/docs/nodes/README.md) when you know the name of a building block. Bold links flag examples that focus on it.
+- [Explore all 289 help patches by task](https://github.com/TheFuseLab/VL.Fuse/blob/29513b7c97b55732eb5d04b40c03b6da645887f9/docs/HelpPath.md) when you know the result you want. The task index is also installed as `docs/HelpPath.md`.
 
 ## Upgrade from 1.0
 
