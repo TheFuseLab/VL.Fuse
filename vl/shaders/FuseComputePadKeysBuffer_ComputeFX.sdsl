@@ -28,7 +28,10 @@ shader FuseComputePadKeysBuffer_ComputeFX : FuseComputeBitonicSortBase
         {
             // Map IEEE 754 finite keys to signed integer order, reversing the negative half.
             int key = _ExternalKeys[i];
-            _Values[i] = _FloatKeys && key < 0 ? (key ^ 0x7fffffff) : key;
+            // IEEE +0 and -0 are equal. Keep their original index order in both directions.
+            if (_FloatKeys && key < 0)
+                key = (key & 0x7fffffff) == 0 ? 0 : (key ^ 0x7fffffff);
+            _Values[i] = key;
         }
     }
 };
