@@ -377,10 +377,11 @@ public class BufferTypeTracker<T> : GpuTypeTracker<Buffer>
 
     protected override string DefineGpuType(Buffer value)
     {
-        // An indirect-argument buffer can be written by compute and read by draw.
-        // Use its SRV for automatic draw inputs, keeping explicit RW and UAV-only views intact.
+        // Draw reads vertex records through an SRV even when the compute graph writes them.
+        // This mirrors the existing structured draw path. Keep explicit scalar RW and UAV-only views.
         var type = DefineComputeGpuType(value);
-        return BufferType == BufferType.Auto && type == "RWByteAddressBuffer" &&
+        return (BufferType == BufferType.Auto || _type is DynamicStruct<T> { SupportsRawAccess: true }) &&
+               type == "RWByteAddressBuffer" &&
                (value.Flags & BufferFlags.ShaderResource) != 0
             ? "ByteAddressBuffer"
             : type;
@@ -388,6 +389,13 @@ public class BufferTypeTracker<T> : GpuTypeTracker<Buffer>
 
     protected override string DefineComputeGpuType(Buffer value)
     {
+        // Vertex-backed VL resources expose raw views even when the element is a record.
+        if (!RequireStructured && BufferType is BufferType.Auto or BufferType.Normal or BufferType.RW &&
+            TypeHelpers.IsRawBuffer(value) && _type is DynamicStruct<T> { SupportsRawAccess: true })
+            return BufferType == BufferType.RW ||
+                   (BufferType == BufferType.Auto && (value.Flags & BufferFlags.UnorderedAccess) != 0)
+                ? "RWByteAddressBuffer" : "ByteAddressBuffer";
+
         return TypeHelpers.BufferTypeName(value, _type == null ? TypeHelpers.GetGpuType<T>() : _type.TypeName(),
             BufferType, !RequireStructured);
     }

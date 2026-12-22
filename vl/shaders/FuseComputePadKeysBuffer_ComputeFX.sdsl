@@ -6,6 +6,7 @@ shader FuseComputePadKeysBuffer_ComputeFX : FuseComputeBitonicSortBase
 {
     uint _NextPowerOfTwo;
     int _PaddingValue;
+    bool _FloatKeys;
     
     override void Compute()
     {
@@ -25,7 +26,9 @@ shader FuseComputePadKeysBuffer_ComputeFX : FuseComputeBitonicSortBase
         }
         else
         {
-            _Values[i] = _ExternalKeys[i];
+            // Map IEEE 754 finite keys to signed integer order, reversing the negative half.
+            int key = _ExternalKeys[i];
+            _Values[i] = _FloatKeys && key < 0 ? (key ^ 0x7fffffff) : key;
         }
     }
 };

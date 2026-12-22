@@ -35,6 +35,97 @@ public class ShaderGenerationTests
         host?.Dispose();
     }
 
+    [TestCase(64)]
+    [TestCase(124)]
+    public void RawVertexRecordsUseByteOffsetsAndStructuredRecordsKeepIndexing(int stride)
+    {
+        using var device = Stride.Graphics.GraphicsDevice.New();
+        using var raw = Buffer.Raw.New(device, 2 * stride,
+            BufferFlags.VertexBuffer | BufferFlags.UnorderedAccess | BufferFlags.ShaderResource);
+        using var structured = Buffer.New(device, 2 * stride, stride,
+            BufferFlags.StructuredBuffer | BufferFlags.UnorderedAccess | BufferFlags.ShaderResource);
+        var c = new NodeSubContextFactory(NodeContext.CurrentRoot);
+        AbstractShaderNode Field<T>(string name) => new StructuredBufferAttribute<T>(c.NextSubContext(), name);
+        var fields = new List<AbstractShaderNode>
+        {
+            Field<float>("Age"), Field<int>("IsActive"), Field<float>("LifeTime"), Field<int>("Id"),
+            Field<Stride.Core.Mathematics.Vector3>("PPosition"), Field<Stride.Core.Mathematics.Vector3>("Velocity"),
+            Field<float>("Size"), Field<float>("Mass"), Field<Stride.Core.Mathematics.Vector4>("PColor")
+        };
+        if (stride == 124)
+            foreach (var name in new[] { "X", "Y", "Z", "Target", "Size3" })
+                fields.Add(Field<Stride.Core.Mathematics.Vector3>(name));
+        var layout = new DynamicStruct<GpuStruct>(c.NextSubContext(), fields, "Particle", new GpuStruct());
+        var tracker = new BufferTypeTracker<GpuStruct>(layout, BufferType.RW);
+        var input = new BufferInput<GpuStruct>(c.NextSubContext(), tracker, layout) { Value = raw };
+        var slot = new ConstantValue<int>(1);
+        var read = new BufferGet<GpuStruct>(c.NextSubContext(), input, slot, layout);
+        var write = new BufferSet<GpuStruct>(c.NextSubContext(), input, slot, read);
+        Assert.That(layout.Stride, Is.EqualTo(stride));
+        Assert.That(tracker.ComputeGpuType, Is.EqualTo("RWByteAddressBuffer"));
+        Assert.That(read.SourceCode, Does.Contain(".Id = asint(").And.Contain($"* {stride} + 12"));
+        Assert.That(read.SourceCode, Does.Contain(".Velocity = asfloat(").And.Contain(".Load3("));
+        Assert.That(write.SourceCode, Does.Contain(stride == 64 ? ".Store4(" : ".Store3(")
+            .And.Contain(stride == 64 ? "* 64 + 48" : "* 124 + 112"));
+        Assert.That(new BufferGetDimensions<GpuStruct>(c.NextSubContext(), input).SourceCode,
+            Does.Contain($" / {stride};"));
+        input.Value = structured;
+        Assert.That(tracker.CheckDeclaration(structured), Is.True);
+        Assert.That(tracker.ComputeGpuType, Is.EqualTo("RWStructuredBuffer<Particle>"));
+        Assert.That(write.SourceCode, Does.Contain($"[{slot.ID}]").And.Not.Contain(".Store"));
+    }
+
+    [Test]
+    public void NetworkVertexRecordReadsUseSrvWhileComputeRetainsUav()
+    {
+        using var device = Stride.Graphics.GraphicsDevice.New();
+        using var raw = Buffer.Raw.New(device, 40,
+            BufferFlags.VertexBuffer | BufferFlags.UnorderedAccess | BufferFlags.ShaderResource);
+        var c = new NodeSubContextFactory(NodeContext.CurrentRoot);
+        var layout = new DynamicStruct<GpuStruct>(c.NextSubContext(), new AbstractShaderNode[]
+        {
+            new StructuredBufferAttribute<int>(c.NextSubContext(), "Id"),
+            new StructuredBufferAttribute<Stride.Core.Mathematics.Vector3>(c.NextSubContext(), "PPosition"),
+            new StructuredBufferAttribute<int>(c.NextSubContext(), "NeighborCount")
+        }, "NetworkPoint", new GpuStruct());
+        var tracker = new BufferTypeTracker<GpuStruct>(layout, BufferType.RW);
+        var input = new BufferInput<GpuStruct>(c.NextSubContext(), tracker, layout) { Value = raw };
+        tracker.CheckDeclaration(raw);
+        var read = new BufferGet<GpuStruct>(c.NextSubContext(), input, new ConstantValue<int>(1), layout);
+        Assert.That(read.SourceCode, Does.Contain("* 20 + 16"));
+        Assert.That(tracker.ComputeGpuType, Is.EqualTo("RWByteAddressBuffer"));
+        Assert.That(tracker.GpuType, Is.EqualTo("ByteAddressBuffer"));
+    }
+
+    [TestCase(1, 68)]
+    [TestCase(2, 72)]
+    [TestCase(9, 100)]
+    public void FbxRawRecordsTransferAllFourMatrixVectors(int prefixWords, int stride)
+    {
+        using var device = Stride.Graphics.GraphicsDevice.New();
+        using var raw = Buffer.Raw.New(device, 2 * stride,
+            BufferFlags.VertexBuffer | BufferFlags.UnorderedAccess | BufferFlags.ShaderResource);
+        var c = new NodeSubContextFactory(NodeContext.CurrentRoot);
+        var fields = new System.Collections.Generic.List<AbstractShaderNode>();
+        for (int i = 0; i < prefixWords; i++)
+            fields.Add(new StructuredBufferAttribute<int>(c.NextSubContext(), "Id" + i));
+        fields.Add(new StructuredBufferAttribute<Stride.Core.Mathematics.Matrix>(c.NextSubContext(), "Transform"));
+        var layout = new DynamicStruct<GpuStruct>(c.NextSubContext(), fields, "FbxRecord", new GpuStruct());
+        var tracker = new BufferTypeTracker<GpuStruct>(layout, BufferType.RW);
+        var input = new BufferInput<GpuStruct>(c.NextSubContext(), tracker, layout) { Value = raw };
+        var slot = new ConstantValue<int>(1);
+        var read = new BufferGet<GpuStruct>(c.NextSubContext(), input, slot, layout);
+        var write = new BufferSet<GpuStruct>(c.NextSubContext(), input, slot, read);
+        Assert.That(layout.Stride, Is.EqualTo(stride));
+        Assert.That(tracker.ComputeGpuType, Is.EqualTo("RWByteAddressBuffer"));
+        for (int row = 0; row < 4; row++)
+        {
+            string offset = $"* {stride} + {prefixWords * 4 + row * 16})";
+            Assert.That(read.SourceCode, Does.Contain($".Transform[{row}] = asfloat(").And.Contain(offset));
+            Assert.That(write.SourceCode, Does.Contain($".Transform[{row}]").And.Contain(offset));
+        }
+    }
+
     private sealed class ComputeBody : SimpleKeyword
     {
         public ComputeBody(string field) : base(NodeContext.CurrentRoot, "float result = readValue();")

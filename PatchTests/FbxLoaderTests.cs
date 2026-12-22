@@ -31,6 +31,9 @@ public class FbxLoaderTests
         Assert.That(IsDefaultFallback(model), Is.False);
         Assert.That(model.BoneNames.Length, Is.GreaterThan(1));
         Assert.That(model.Skeleton.Parent, Does.Contain(-1));
+        // The GPU traversal relies on FBXLoader's parent-first walk for strict progress.
+        Assert.That(model.Skeleton.Parent.Select((parent, joint) =>
+            parent == -1 || (parent >= 0 && parent < joint)).All(valid => valid), Is.True);
         Assert.That(model.Anim.Clips, Has.Length.EqualTo(3));
         Assert.That(model.Anim.Clips.All(clip => ClipContainsMotion(model, clip)), Is.True);
         AssertValidMesh(model);

@@ -20,14 +20,11 @@ shader FuseComputeBitonicSort_ComputeFX : FuseComputeBitonicSortBase
         int value_i = _Values[key_i];
         int value_j = _Values[key_j];
         
-        if (_Reverse)
-        {
-            value_i = -value_i;
-            value_j = -value_j;
-        }
-        
-        int diff = (value_i - value_j) * ((i & _Dimension) == 0 ? 1 : -1);
-        if (diff > 0)
+        // A subtraction overflows for keys on opposite ends of the signed range.
+        // Preserve the original order of ties so equal padding always sorts last.
+        bool after = value_i == value_j ? key_i > key_j :
+            (_Reverse ? value_i < value_j : value_i > value_j);
+        if (after == ((i & _Dimension) == 0))
         {
             _Keys[i] = key_j;
             _Keys[j] = key_i;

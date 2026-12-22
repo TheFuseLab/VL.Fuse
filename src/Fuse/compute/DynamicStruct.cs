@@ -118,6 +118,48 @@ ${structMembers}
 
     public int Stride { get; private set; }
 
+    // Only tightly packed, fixed-width fields can be transferred with SM5 Load/Store[1-4].
+    internal bool SupportsRawAccess => Stride > 0 && Ins.All(member =>
+    {
+        if (TypeHelpers.IsGpuArray(member)) return false;
+        var type = TypeHelpers.GetGpuType(member);
+        var size = TypeHelpers.GetSizeInBytes(member);
+        if (type == "float4x4") return size == 64;
+        return ByteAddressAccess.Supports(type) && size == 4 * ByteAddressAccess.Dimension(type);
+    });
+
+    internal string RawTransfer(string buffer, string index, string record, bool write)
+    {
+        var source = new StringBuilder();
+        var offset = 0;
+        for (var i = 0; i < Ins.Count; i++)
+        {
+            var field = Ins[i];
+            var type = TypeHelpers.GetGpuType(field);
+            var member = $"{record}.{_memberNames?[i] ?? field.Name}";
+            if (type == "float4x4")
+            {
+                // FBX records pack a transform immediately after one or more 32-bit fields.
+                // Keep the same four rows on read and write, without inserting padding.
+                for (int row = 0; row < 4; row++, offset += 16)
+                {
+                    var rowAddress = $"(({index}) * {Stride} + {offset})";
+                    var rowMember = $"{member}[{row}]";
+                    source.AppendLine(write
+                        ? ByteAddressAccess.StoreAt(buffer, rowAddress, "float4", rowMember)
+                        : $"{rowMember} = {ByteAddressAccess.LoadAt(buffer, rowAddress, "float4")};");
+                }
+                continue;
+            }
+            var address = $"(({index}) * {Stride} + {offset})";
+            source.AppendLine(write
+                ? ByteAddressAccess.StoreAt(buffer, address, type, member)
+                : $"{member} = {ByteAddressAccess.LoadAt(buffer, address, type)};");
+            offset += TypeHelpers.GetSizeInBytes(field);
+        }
+        return source.ToString();
+    }
+
     public override void BuildChildrenSource(StringBuilder source, HashSet<AbstractShaderNode> visited, string prepend)
     {
         // A buffer layout describes types. Its fields can be bound to reads from that very buffer.

@@ -73,9 +73,12 @@ public static class ByteAddressAccess
         return dimension == 1 ? "" : dimension.ToString();
     }
 
-    public static string Load(string theBuffer, string theIndex, string theType)
+    public static string Load(string theBuffer, string theIndex, string theType) =>
+        LoadAt(theBuffer, Offset(theIndex, theType), theType);
+
+    internal static string LoadAt(string theBuffer, string address, string theType)
     {
-        var raw = $"{theBuffer}.Load{Suffix(theType)}({Offset(theIndex, theType)})";
+        var raw = $"{theBuffer}.Load{Suffix(theType)}({address})";
         return BaseType(theType) switch
         {
             "int" => $"asint({raw})",
@@ -85,7 +88,10 @@ public static class ByteAddressAccess
         };
     }
 
-    public static string Store(string theBuffer, string theIndex, string theType, string theValue)
+    public static string Store(string theBuffer, string theIndex, string theType, string theValue) =>
+        StoreAt(theBuffer, Offset(theIndex, theType), theType, theValue);
+
+    internal static string StoreAt(string theBuffer, string address, string theType, string theValue)
     {
         var value = BaseType(theType) switch
         {
@@ -93,7 +99,7 @@ public static class ByteAddressAccess
             "bool" => $"({theValue} ? 1u : 0u)",
             _ => $"asuint({theValue})"
         };
-        return $"{theBuffer}.Store{Suffix(theType)}({Offset(theIndex, theType)}, {value});";
+        return $"{theBuffer}.Store{Suffix(theType)}({address}, {value});";
     }
 
     /// <summary>
@@ -153,6 +159,21 @@ public class BufferGet<T> : ShaderNode<T>
 
     protected override string SourceTemplate()
     {
+        if (_buffer is BufferInput<T> { IsByteAddressBuffer: true, Type: DynamicStruct<T> layout })
+        {
+            var load = layout.RawTransfer(_buffer.ID, _index.ID, ID, false);
+            var record = _buffer.TypeName();
+            if (_count == null) return $"{record} {ID};\n{load}";
+            return $$"""
+                {{record}} {{ID}} = ({{record}})0;
+                uint {{ID}}_bytes;
+                {{_buffer.ID}}.GetDimensions({{ID}}_bytes);
+                [branch] if ({{_index.ID}} >= 0 && {{_index.ID}} < {{_count.ID}} && (uint)({{_index.ID}}) < {{ID}}_bytes / {{layout.Stride}})
+                {
+                    {{load}}
+                }
+                """;
+        }
         if (_buffer.IsByteAddressBuffer)
             return ShaderNodesUtil.Evaluate("${bufferType} ${resultName} = ${load};", new Dictionary<string, string>
             {
@@ -222,6 +243,8 @@ public class BufferSet<T> : ShaderNode<GpuVoid>, IComputeVoid
 
     protected override string SourceTemplate()
     {
+        if (_buffer is BufferInput<T> { IsByteAddressBuffer: true, Type: DynamicStruct<T> layout })
+            return layout.RawTransfer(_buffer.ID, _index.ID, _value.ID, true);
         if (_buffer.IsByteAddressBuffer)
             return ByteAddressAccess.Store(_buffer.ID, _index.ID, _buffer.TypeName(), _value.ID);
 
@@ -324,8 +347,10 @@ public class BufferGetDimensions<T> : ShaderNode<GpuVoid>
         {
             // ByteAddressBuffer.GetDimensions reports the size in bytes, the node reports elements.
             var count = OptionalOutputs[0].ID;
+            var stride = _buffer.Type is DynamicStruct<T> layout
+                ? layout.Stride : 4 * ByteAddressAccess.Dimension(_buffer.TypeName());
             return $"uint {count}_bytes; {_buffer.ID}.GetDimensions({count}_bytes); " +
-                   $"{count} = {count}_bytes / {4 * ByteAddressAccess.Dimension(_buffer.TypeName())};";
+                   $"{count} = {count}_bytes / {stride};";
         }
 
         var result = new Dictionary<string, string>();
