@@ -14,6 +14,10 @@ VL.Fuse is a visual GPU programming library for [vvvv gamma](https://visualprogr
 
 ## Working with help patches
 
+For patching questions, start with the [user guide](docs/README.md). If the question names a node, search the [node index](docs/nodes/README.md) by category and name. Bold links indicate high help priority. Check the linked example for the exact instance and overload. A saved category can be older than the installed package.
+
+Explain the shortest path from the user's control to the observed output. Name the source and destination pins, give the saved value, suggest one reversible change and identify an output that should stay unchanged. Link the guide and editable patch. Distinguish a captured pin preview from a scene capture and state which behavior you actually tested.
+
 Use the [task index](docs/HelpPath.md) to choose a public example by the result you want. It covers the full help collection, including compute, particles, rendering, projection and file import. Check the linked source for the saved values and wiring. The [acceptance checklist](docs/HelpPatches.md#acceptance-checklist-for-a-single-task) separates graph evidence from runtime and editor checks.
 
 Start with the task and look for examples under [help/](help/). [Help.xml](help/Help.xml) lists the browser topics. For a question in another language, try the English action and object used in the patches. Search filenames, native comments and node references. A node with high `HelpFocus` is a useful starting point. Examples without this marker can still be relevant.

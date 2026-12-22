@@ -724,7 +724,7 @@ Start with Tree.ply to see position and colour as individual points. The octree 
 
 | Task | Help patch | Search in Learn | Try this |
 | --- | --- | --- | --- |
-| Draw points from a PLY file | [HowTo Render a PLY Pointcloud](../help/IO/PLY/HowTo%20Render%20a%20PLY%20Pointcloud.vl) | `Render a PLY Pointcloud` | Change Colour divisor from 255 to 100. Look for brighter leaves inside the same frame. Restore 255 and orbit around the tree. |
+| Draw points from a PLY file | [HowTo Render a PLY Pointcloud](../help/IO/PLY/HowTo%20Render%20a%20PLY%20Pointcloud.vl) | `Render a PLY Pointcloud` | Change Color divisor from 255 to 510. The tree gets darker while the bounding box stays fixed. Restore 255 and orbit around the tree. |
 | Twist a PLY point cloud | [HowTo Transform a PLY Pointcloud](../help/IO/PLY/HowTo%20Transform%20a%20PLY%20Pointcloud.vl) | `Transform a PLY Pointcloud` | Set Angle from 0.004 to 0. Compare the trunk and the outer branches. Try 0.01 for a larger twist, then restore 0.004. |
 | Draw several copies of a PLY mesh | [HowTo Render a PLY Pointcloud Multiple Times](../help/IO/PLY/HowTo%20Render%20a%20PLY%20Pointcloud%20Multiple%20Times.vl) | `Pointcloud Multiple Times` | Some trees overlap at first. Orbit to separate the copies. Change Count from 5 to 1, then to 8. Check the placement of the trees and return to 5. |
 | Animate a point cloud with particles | [HowTo Animate Pointcloud](../help/IO/PLY/HowTo%20Animate%20Pointcloud.vl) | `Animate Pointcloud` | Reduce Period from 5 to 2. Watch how quickly the moving band crosses the tree. Restore 5. |

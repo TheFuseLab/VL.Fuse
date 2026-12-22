@@ -1,5 +1,7 @@
 # Writing a VL.Fuse help patch
 
+For examples used in the [user guide](README.md), follow the [guide maintenance steps](GuideMaintenance.md) when changing a name, connection, control or image. Rebuild the [node index](nodes/README.md) after changing node references or help priority.
+
 A reader should be able to open the patch, try one change, explain the result and get back to the starting point. Use English for filenames, on-canvas text and labels. Keep the exact spelling of nodes and pins so the reader can find them again.
 
 ## Acceptance checklist for a single task
