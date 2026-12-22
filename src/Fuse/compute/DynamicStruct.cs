@@ -9,6 +9,7 @@ namespace Fuse.compute;
 public class DynamicStruct<T> : ShaderNode<T>
 {
     private readonly string[] _memberNames;
+    private readonly bool _isValueTuple;
     private readonly string _structName;
 
     private static string SanitizeStructName(string name)
@@ -50,7 +51,10 @@ ${structMembers}
         
         var myStride = 0;
         var call = new StringBuilder();
-        foreach (var input in theInputs)
+        // Use one snapshot for the declaration and byte offsets, including one-shot iterators.
+        var fields = theInputs.ToArray();
+        _memberNames = fields.Select(input => input.Name).ToArray();
+        foreach (var input in fields)
             myStride = checked(myStride + AppendField(call, input.Name, input));
         var structString = ShaderNodesUtil.Evaluate(shaderCode, new Dictionary<string, string>
         {
@@ -64,7 +68,7 @@ ${structMembers}
 
         TypeOverride = _structName;
 
-        SetInputs(theInputs);
+        SetInputs(fields);
     }
 
     public DynamicStruct(NodeContext nodeContext, Dictionary<string, AbstractShaderNode> theInputs, T instance,
@@ -96,6 +100,7 @@ ${structMembers}
             { "structMembers", call.ToString() }
         });
 
+        _isValueTuple = true;
         _memberNames = theInputs.Keys.ToArray();
 
         if(addStructDefinition)SetProperty(Structs, structString);
@@ -136,7 +141,7 @@ ${structMembers}
         {
             var field = Ins[i];
             var type = TypeHelpers.GetGpuType(field);
-            var member = $"{record}.{_memberNames?[i] ?? field.Name}";
+            var member = $"{record}.{_memberNames[i]}";
             if (type == "float4x4")
             {
                 // FBX records pack a transform immediately after one or more 32-bit fields.
@@ -165,12 +170,12 @@ ${structMembers}
         // A buffer layout describes types. Its fields can be bound to reads from that very buffer.
         // Emitting them here would read the element before BufferGet declares it. Value tuples
         // still need their input expressions before the member assignments below.
-        if (_memberNames != null) base.BuildChildrenSource(source, visited, prepend);
+        if (_isValueTuple) base.BuildChildrenSource(source, visited, prepend);
     }
 
     protected override string SourceTemplate()
     {
-        if (_memberNames == null) return "";
+        if (!_isValueTuple) return "";
         // A tuple may be constructed before a stage binds its attributes to buffer reads.
         // Resolve IDs here so that each compilation sees its own field and global bindings.
         var source = new StringBuilder().Append(_structName).AppendLine(" ${resultName};");

@@ -163,12 +163,13 @@ public class BufferGet<T> : ShaderNode<T>
         {
             var load = layout.RawTransfer(_buffer.ID, _index.ID, ID, false);
             var record = _buffer.TypeName();
-            if (_count == null) return $"{record} {ID};\n{load}";
+            // Check the record index before multiplying. Wrapped byte offsets could alias slot zero.
+            var logicalLimit = _count == null ? "" : $"{_index.ID} < {_count.ID} && ";
             return $$"""
                 {{record}} {{ID}} = ({{record}})0;
                 uint {{ID}}_bytes;
                 {{_buffer.ID}}.GetDimensions({{ID}}_bytes);
-                [branch] if ({{_index.ID}} >= 0 && {{_index.ID}} < {{_count.ID}} && (uint)({{_index.ID}}) < {{ID}}_bytes / {{layout.Stride}})
+                [branch] if ({{logicalLimit}}(uint)({{_index.ID}}) < {{ID}}_bytes / {{layout.Stride}})
                 {
                     {{load}}
                 }
@@ -244,7 +245,19 @@ public class BufferSet<T> : ShaderNode<GpuVoid>, IComputeVoid
     protected override string SourceTemplate()
     {
         if (_buffer is BufferInput<T> { IsByteAddressBuffer: true, Type: DynamicStruct<T> layout })
-            return layout.RawTransfer(_buffer.ID, _index.ID, _value.ID, true);
+        {
+            var store = layout.RawTransfer(_buffer.ID, _index.ID, _value.ID, true);
+            return $$"""
+                {
+                    uint recordBytes;
+                    {{_buffer.ID}}.GetDimensions(recordBytes);
+                    [branch] if ((uint)({{_index.ID}}) < recordBytes / {{layout.Stride}})
+                    {
+                        {{store}}
+                    }
+                }
+                """;
+        }
         if (_buffer.IsByteAddressBuffer)
             return ByteAddressAccess.Store(_buffer.ID, _index.ID, _buffer.TypeName(), _value.ID);
 

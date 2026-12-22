@@ -5,6 +5,8 @@ using Fuse.function;
 using System.Linq;
 using Fuse.ShaderFX;
 using NUnit.Framework;
+using SharpDX.D3DCompiler;
+using D = SharpDX.Direct3D11;
 using VL.App.ConsoleHost;
 using VL.Core;
 using VL.Lib.Basics.Resources;
@@ -35,6 +37,95 @@ public class ShaderGenerationTests
         host?.Dispose();
     }
 
+    [TestCase(1)]
+    [TestCase(2)]
+    [TestCase(9)]
+    public void RawMatrixRoundTripChecksIndicesAndPreservesRowOrder(int prefixWords)
+    {
+        using var graphics = Stride.Graphics.GraphicsDevice.New();
+        var c = new NodeSubContextFactory(NodeContext.CurrentRoot);
+        var fields = Enumerable.Range(0, prefixWords)
+            .Select(i => (AbstractShaderNode)new StructuredBufferAttribute<int>(c.NextSubContext(), "Id" + i))
+            .Append(new StructuredBufferAttribute<Stride.Core.Mathematics.Matrix>(c.NextSubContext(), "Transform"));
+        var layout = new DynamicStruct<GpuStruct>(c.NextSubContext(), fields, "Record", new GpuStruct());
+        int words = prefixWords + 16;
+        // Two complete records and one incomplete record. Its first word must not be writable.
+        var data = Enumerable.Range(1, 2 * words + 1).Select(i => (float)i).ToArray();
+        using var raw = Buffer.Raw.New(graphics, data.Length * 4,
+            BufferFlags.VertexBuffer | BufferFlags.UnorderedAccess | BufferFlags.ShaderResource);
+        var tracker = new BufferTypeTracker<GpuStruct>(layout, BufferType.RW);
+        var input = new BufferInput<GpuStruct>(c.NextSubContext(), tracker, layout) { Value = raw };
+        var slot = new Semantic<int>(c.NextSubContext(), "slot");
+        var read = new BufferGet<GpuStruct>(c.NextSubContext(), input, slot, layout);
+        var write = new BufferSet<GpuStruct>(c.NextSubContext(), input, slot, read);
+        var header = "struct Record { " + string.Join(" ", Enumerable.Range(0, prefixWords).Select(i => $"int Id{i};"))
+            + " float4x4 Transform; };\nstruct IndexStream { int slot; };\n";
+        string body = $$"""
+            IndexStream streams;
+            streams.slot = idx;
+            {{read.SourceCode}}
+            """;
+        var draw = header + $"{tracker.GpuType} {input.ID} : register(t0);\n";
+        using var vs = ShaderBytecode.Compile(draw + $$"""
+            float4 main(uint idx : SV_VertexID) : SV_Position {
+                {{body}}
+                return {{read.ID}}.Transform[1];
+            }
+            """, "main", "vs_5_0");
+        using var gs = ShaderBytecode.Compile(draw + $$"""
+            struct V { float4 pos : SV_Position; };
+            [maxvertexcount(1)]
+            void main(point V vertices[1], uint idx : SV_PrimitiveID, inout PointStream<V> outputStream) {
+                {{body}}
+                V v;
+                v.pos = {{read.ID}}.Transform[2];
+                outputStream.Append(v);
+            }
+            """, "main", "gs_5_0");
+
+        using var cs = ShaderBytecode.Compile(header + $$"""
+            {{tracker.ComputeGpuType}} {{input.ID}} : register(u0);
+            [numthreads(1,1,1)]
+            void main() {
+                // Both large indices alias byte zero if multiplied by the stride before checking.
+                int indices[5] = { 1, -1, 2, 1073741824, asint(0x80000000u) };
+                [unroll] for (int i = 0; i < 5; ++i) {
+                    int idx = indices[i];
+                    {{body}}
+                    if (i > 0 && {{read.ID}}.Id0 != 0) {{input.ID}}.Store(0, 0);
+                    {{read.ID}}.Id0 = 0;
+                    {{read.ID}}.Transform[2][1] += 1000;
+                    {{write.SourceCode}}
+                }
+            }
+            """, "main", "cs_5_0");
+        var device = (D.Device)Stride.Graphics.SharpDXInterop.GetNativeDevice(graphics);
+        var native = (D.Buffer)Stride.Graphics.SharpDXInterop.GetNativeResource(raw);
+        using var view = new D.UnorderedAccessView(device, native, new D.UnorderedAccessViewDescription
+        {
+            Dimension = D.UnorderedAccessViewDimension.Buffer, Format = SharpDX.DXGI.Format.R32_Typeless,
+            Buffer = new() { ElementCount = data.Length, Flags = D.UnorderedAccessViewBufferFlags.Raw }
+        });
+        using var kernel = new D.ComputeShader(device, cs);
+        var dc = device.ImmediateContext;
+        dc.UpdateSubresource(data, native);
+        dc.ComputeShader.Set(kernel);
+        dc.ComputeShader.SetUnorderedAccessView(0, view);
+        dc.Dispatch(1, 1, 1);
+        dc.ComputeShader.SetUnorderedAccessView(0, null);
+        using var staging = new D.Buffer(device, data.Length * 4, D.ResourceUsage.Staging, D.BindFlags.None,
+            D.CpuAccessFlags.Read, D.ResourceOptionFlags.None, 0);
+        dc.CopyResource(native, staging);
+        var map = dc.MapSubresource(staging, 0, D.MapMode.Read, D.MapFlags.None);
+        var result = new float[data.Length];
+        try { System.Runtime.InteropServices.Marshal.Copy(map.DataPointer, result, 0, result.Length); }
+        finally { dc.UnmapSubresource(staging, 0); }
+        data[words] = 0;
+        data[words + prefixWords + 9] += 1000;
+        Assert.That(result, Is.EqualTo(data));
+    }
+
+
     [TestCase(64)]
     [TestCase(124)]
     public void RawVertexRecordsUseByteOffsetsAndStructuredRecordsKeepIndexing(int stride)
@@ -63,6 +154,12 @@ public class ShaderGenerationTests
         var write = new BufferSet<GpuStruct>(c.NextSubContext(), input, slot, read);
         Assert.That(layout.Stride, Is.EqualTo(stride));
         Assert.That(tracker.ComputeGpuType, Is.EqualTo("RWByteAddressBuffer"));
+        foreach (var shader in new[] { read.SourceCode, write.SourceCode })
+        {
+            Assert.That(shader, Does.Contain(".GetDimensions(").And.Contain($"(uint)({slot.ID}) < ")
+                .And.Contain($" / {stride})"));
+            Assert.That(shader.IndexOf(".GetDimensions("), Is.LessThan(shader.IndexOf($"* {stride} +")));
+        }
         Assert.That(read.SourceCode, Does.Contain(".Id = asint(").And.Contain($"* {stride} + 12"));
         Assert.That(read.SourceCode, Does.Contain(".Velocity = asfloat(").And.Contain(".Load3("));
         Assert.That(write.SourceCode, Does.Contain(stride == 64 ? ".Store4(" : ".Store3(")
