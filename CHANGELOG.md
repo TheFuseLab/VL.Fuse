@@ -2,7 +2,19 @@
 
 All notable changes to the Fuse project will be documented in this file.
 
-## 1.1.0-rc.2 - Unreleased
+## 1.1.0-rc.4
+
+- Fixed raw particle buffer access on AMD hardware and read-only views for vertex and geometry shaders.
+- Fixed GPU skinning of instanced FBX models and guarded skeleton traversal.
+- Switched depth sorting and ColorHistogram to the Fuse GPU sorter. SortBuffer now accepts floating-point keys and preserves the order of equal keys.
+- Corrected buffer strides, viewer connections, the Liner example and window positions on smaller displays.
+- Added a help export tool and automatic texture export for HowTo Render Particles With DrawShader.
+
+## 1.1.0-rc.3
+
+- Compute graphs skip empty stage pins and report misplaced resource field assignments.
+
+## 1.1.0-rc.2
 
 Requires vvvv gamma 8.0 and .NET 10 on Windows x64. Keep gamma 7.1 projects on the 1.0 series.
 

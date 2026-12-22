@@ -2,7 +2,15 @@
 
 Use gamma 8.0 on Windows x64. Keep a working copy of the old project, its assets and its original package references. For gamma 7.1, stay on the 1.0 build already working in that project.
 
-## What changed
+## Changes in RC4
+
+- Particle simulations and draw shaders now address raw GPU records by byte offset. This fixes overlapping particle data on AMD hardware. For supported packed records, out-of-range reads return zero and writes are skipped.
+- Depth sorting and the ColorHistogram example now use Fuse's GPU sorter. Other CUDA nodes still require compatible hardware. On SortBuffer, leave **Is Float** off for signed integer keys and turn it on for 32-bit floating-point keys. Equal keys keep their input order.
+- GPU skinning reads all four rows of each FBX transform. Custom skeletons must store parents before children, as the bundled loader does.
+- Several buffer examples now specify a four-byte float stride. HowTo Use Viewer and Reference Liner show their intended outputs on startup. Fourteen examples have updated window positions for smaller displays.
+- Export **HowTo Render Particles With DrawShader** with **Relative to output** and keep its original project name to include the particle texture automatically. For renamed projects, see the export instructions in the package README.
+
+## Other changes in 1.1
 
 - **RC3** skips empty stage pins between direct stages for the same buffer. Keep stages for that buffer together. A disabled stage with a graph or an explicit group still occupies its place in the sequence.
 - A **Compute Graph** region can wrap a stage in a condition. Assign resource fields inside **ShaderNode**. A field assignment outside the bound stage now reports the field name. Earlier builds could change a local value without storing it in the buffer or texture.
