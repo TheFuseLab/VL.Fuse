@@ -38,8 +38,9 @@ function Get-FuseAssets([IO.FileInfo] $Document) {
         }
         if (!$seen.Add($path)) { continue }
         # The same literal must resolve inside the package and inside the bundle.
-        if (!$path.StartsWith($prefix, [StringComparison]::Ordinal) -or
-            $path.Substring($prefix.Length) -match '(^|/)\.\.?(/|$)|^/|:') {
+        $base = if ($path.StartsWith('resources/', [StringComparison]::Ordinal)) { 'resources/' } else { $prefix }
+        if (!$path.StartsWith($base, [StringComparison]::Ordinal) -or
+            $path.Substring($base.Length) -match '(^|/)\.\.?(/|$)|^/|:') {
             throw "Unexpected resource path in $Document - $path"
         }
         $item = Get-Item -LiteralPath (Join-Path $Document.DirectoryName $path)
@@ -119,6 +120,9 @@ try {
     Copy-Item -LiteralPath $export -Destination $app -Recurse -Force
     foreach ($copy in $copies) {
         [IO.Directory]::CreateDirectory((Split-Path $copy.Target)) | Out-Null
+        # A buildTransitive target can already have deployed the exact asset.
+        if ([IO.File]::Exists($copy.Target) -and
+            (Get-FileHash -LiteralPath $copy.Target).Hash -eq (Get-FileHash -LiteralPath $copy.Source).Hash) { continue }
         [IO.File]::Copy($copy.Source, $copy.Target, $false)
     }
     [IO.Directory]::Move($stage, $bundle)

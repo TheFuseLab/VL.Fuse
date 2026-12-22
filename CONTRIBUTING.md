@@ -164,7 +164,15 @@ Run `.github/workflows/main.yml` on the release branch with `publish=false`. Dow
 
 Run `pwsh -File PatchTests/Test-HelpBundle.ps1` to exercise the copy step and check the resource paths of the help collection. Run `./deployment/New-HelpBundle.ps1 -Audit` for one row per patch. The Files column counts distinct files referenced directly, including files in directory inputs. Shared library resources are checked separately.
 
-For a real export follow the README with the matching package version. Move the entire bundle away from the inputs before starting the executable. In the DrawShader particle example look for moving colored particles. The application can start with a nearly black window when `resources/textures/thuglee-03.jpg` is missing.
+For a real export, install the locally packed version in a test profile and run this check in PowerShell 7. Point the first argument at that installed version. Use a new destination and the same package sources you used to restore it.
+
+```powershell
+./PatchTests/Test-HelpExport.ps1 -PackageDirectory "$env:NUGET_PACKAGES/vl.fuse/$version" -Destination D:/Exports/FuseCheck -PackageSources "$feed;https://api.nuget.org/v3/index.json"
+```
+
+The check exports ValueNoise and the DrawShader particle example with Gamma 8. It verifies all three managed assemblies and checks that only the particle export contains the expected JPEG. The MSBuild rule uses the original project name. If you rename the project, include the texture yourself or use the bundle script with the original name.
+
+For other exports follow the README with the matching package version. Move the entire bundle away from the inputs before starting the executable. In the DrawShader particle example look for moving colored particles. The application can start with a nearly black window when `resources/textures/thuglee-03.jpg` is missing.
 
 ### Trusted Publishing
 

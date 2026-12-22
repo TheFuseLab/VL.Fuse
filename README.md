@@ -26,6 +26,8 @@ Press **F1**, select **Learn** and search for `Stroke`. Under **Fuse → Signed 
 
 In gamma 8, use **F10** and select **Relative to output**. Gamma keeps asset paths relative to the executable. Moving just the EXE folder can leave a patch without its textures or models.
 
+The **HowTo Render Particles With DrawShader** example automatically includes its sprite texture when exported under its original name with the installed package. For other examples with external assets, use the bundle script below.
+
 In PowerShell 7, start in the installed package folder. Supply the original help patch and the directory containing the exported EXE. Choose a new destination outside the export.
 
 ```powershell

@@ -14,7 +14,10 @@ function Assert-FuseAsset([string] $Name, [string] $Asset) {
     }
 }
 
-Assert-FuseAsset 'HowTo Render Particles With DrawShader' '../../../resources/textures/thuglee-03.jpg'
+Assert-FuseAsset 'HowTo Render Particles With DrawShader' 'resources/textures/thuglee-03.jpg'
+if ((Get-FileHash "$root/help/Particles/Rendering/resources/textures/thuglee-03.jpg").Hash -ne (Get-FileHash "$root/resources/textures/thuglee-03.jpg").Hash) {
+    throw 'The editor and export textures differ'
+}
 Assert-FuseAsset 'Explanation Why to use a Delegate function' '../../../resources/textures/EnviromentMaps/SingaporeAlley2_RC_512_.dds'
 Assert-FuseAsset 'HowTo Sample a Texture' '../../../resources/textures/base_layer.png'
 Assert-FuseAsset 'Example Use Optical Flow' '../../../resources/textures/Flow/00.png'
@@ -63,6 +66,13 @@ try {
     if (!$failed -or (Test-Path "$test/collision") -or (Get-ChildItem $test -Filter '.fuse-*' -Force)) {
         throw 'An output collision must fail without leaving a partial directory'
     }
+    # A byte-identical asset already placed by MSBuild is valid in a bundle.
+    $arguments.Destination = "$test/identical"
+    'unused' | Set-Content "$test/output/resources/skipped.jpg"
+    $same = & $fixture @arguments
+    if ((Get-Content "$(Split-Path $same)/resources/skipped.jpg") -ne 'unused') {
+        throw 'Preinstalled resource changed'
+    }
     $arguments.Destination = "$test/output/nested"
     Assert-FuseFailure { & $fixture @arguments } 'new destination'
     $arguments.ExportDirectory = "$test/output/"
@@ -73,6 +83,8 @@ try {
     '<Document><Pin Name="Path" DefaultValue="assets\Scene1.abc"/></Document>' | Set-Content $patch
     Assert-FuseFailure { & $fixture @arguments } 'External path'
     '<Document><Pad Value="../../../resources/../outside"/></Document>' | Set-Content $patch
+    Assert-FuseFailure { & $fixture @arguments } 'Unexpected resource path'
+    '<Document><Pad Value="resources/../outside"/></Document>' | Set-Content $patch
     Assert-FuseFailure { & $fixture @arguments } 'Unexpected resource path'
     '<Document><Pad Value="../../../resources/missing.png"/></Document>' | Set-Content $patch
     Assert-FuseFailure { & $fixture @arguments } 'missing.png'
